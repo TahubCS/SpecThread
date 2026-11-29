@@ -409,6 +409,16 @@ currently require network access during the web build.
   "Check failed" with the time and log link, an Observer reading without running, phone
   width, and a run GitHub won't start. tests/e2e/projects.spec.ts now uses Settings history
   as its scaffold example.
+- PDF export (ADR-068, US-22). tests/schema/export.spec.ts (API on 5138): active requirements
+  with criteria, evidence status, and the latest decision with the reviewer's name (an outdated
+  one after a criteria change), a milestone filter (trimmed, and unknown is empty), an Observer
+  reading, 404 for outsiders, and a release recorded for the project counting as on the
+  requirement list (ADR-069). tests/api/project-export.spec.ts builds PDFs with pdf-lib and
+  reads them back: every expected line, the link annotations, no "verified", wrapping and more
+  pages for long text, "?" for characters the font lacks, page footers, an empty export,
+  parsing, wording, and file names. tests/e2e/export.spec.ts has a Reviewer export one
+  milestone from the Requirements tab, download the PDF, and check its title and links back to
+  SpecThread, then export everything; an outsider gets 404 and a signed-out request no PDF.
 - Requirement comments (ADR-059). tests/schema/comments.spec.ts (API on 5134): every
   role, Observers included, comments and replies, and the requirement and its decisions
   stay identical; validation (empty, 5,001 characters, NUL on create and edit, unknown
