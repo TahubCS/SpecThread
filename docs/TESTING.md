@@ -26,6 +26,8 @@ CI caches npm packages from `package-lock.json` and NuGet packages from
 `app/api/packages.lock.json`; the API restore remains locked. If the `verify` job
 fails, its Playwright HTML report and `test-results/` directory are uploaded as a
 GitHub Actions artifact for seven days when present.
+The `verify` job may run for up to 60 minutes. The full suite takes about 15 minutes on a
+GitHub runner, so the limit only stops a hung run and never cancels a normal one.
 
 A second CI job, `api-image`, builds the root Dockerfile that Render deploys and runs
 it as Render does: Production, port 8080, no database or issuer. It requires `/health`
