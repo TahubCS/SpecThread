@@ -68,6 +68,7 @@ Observers get 403 with "Your role on this team can read this project but not cha
 | GET | `/requirements/{requirementId}/verification-runs` | member | | 200 `VerificationRun[]`, newest first, at most 50 |
 | POST | `/requirements/{requirementId}/verification-runs` | Owner, Admin, Member | (body ignored) | 201 `VerificationRun` with status `requested`; 409 not set up, set up for another repository, a run still unfinished, archived, or GitHub refused to start it (kept as `not_started`); 502/503 GitHub |
 | POST | `/requirements/{requirementId}/verification-runs/refresh` | Owner, Admin, Member | | 200 `VerificationRun[]` after reading unfinished runs from GitHub |
+| GET | `/projects/{projectId}/export?milestone=` | member, any role | | 200 `ProjectExport`: active requirements, or one milestone's (ADR-068) |
 | GET | `/requirements/{requirementId}/comments` | member | | 200 `Comments` |
 | POST | `/requirements/{requirementId}/comments` | member, any role | `{ body, parentId? }` | 201 `Comment` (409 when archived or the parent was deleted) |
 | PATCH | `/requirements/{requirementId}/comments/{commentId}` | the comment's author | `{ body }` | 200 `Comment` (409 when archived or deleted) |
@@ -295,6 +296,17 @@ type VerificationRun = { id: string; requirementId: string; workflow: string; br
   result: "passed" | "failed" | "cancelled" | "skipped" | "neutral" | "not_started" | null;
   url: string | null; requestedBy: string; requestedAt: string; startedAt: string | null;
   completedAt: string | null; checkedAt: string | null };
+// What a PDF export contains (ADR-068). Active requirements only, oldest first; milestone is the
+// trimmed filter, or null for all. latestDecision names the reviewer (not an ID) so the PDF
+// reads on its own; outdated and criteriaChanged as on the requirement list.
+type ProjectExport = {
+  projectId: string; projectName: string; milestone: string | null; generatedAt: string;
+  requirements: { id: string; title: string; milestone: string | null; criteriaVersion: number | null;
+    acceptanceCriteria: string[]; evidenceComplete: boolean;
+    evidenceMissing: ("issue" | "merged_pull_request" | "passing_checks" | "release")[];
+    latestDecision: { decision: Decision; note: string; reviewerName: string; decidedAt: string;
+      outdated: boolean; criteriaChanged: boolean } | null }[];
+};
 type Decision = "accepted" | "rejected" | "more_evidence";
 type Review = {
   id: string; requirementId: string; decision: Decision; note: string;
