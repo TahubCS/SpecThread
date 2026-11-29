@@ -98,7 +98,7 @@ export type RequirementSummary = {
 /**
  * The parts of the Evidence complete rule, in the order the API lists missing ones (ADR-057): a
  * linked issue; a merged pull request; passing checks on each merged pull request's final commit;
- * and a linked release that includes each merged pull request.
+ * and a linked or recorded release that includes each merged pull request (ADR-069).
  */
 export const EVIDENCE_PARTS = ["issue", "merged_pull_request", "passing_checks", "release"] as const;
 export type EvidencePart = typeof EVIDENCE_PARTS[number];
