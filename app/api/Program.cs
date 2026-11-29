@@ -82,6 +82,7 @@ app.MapFollowUpEndpoints();
 app.MapCommentEndpoints();
 app.MapRequirementEventEndpoints();
 app.MapReleaseEndpoints();
+app.MapVerificationEndpoints();
 app.MapMilestoneEndpoints();
 app.MapTeamEndpoints();
 app.MapTeamManagementEndpoints();
