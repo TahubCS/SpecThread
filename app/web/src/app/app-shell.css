@@ -555,6 +555,8 @@ a.row:focus-visible { outline-offset: -2px; }
 .verification-template { margin-top: 24px; font-size: 13px; }
 .verification-template summary { width: fit-content; color: var(--app-text-2); cursor: pointer; }
 .verification-template pre { max-width: 100%; margin: 10px 0 0; padding: 12px 14px; overflow-x: auto; border: 1px solid var(--app-line); border-radius: 10px; background: var(--app-inset); font-family: var(--app-mono); font-size: 12px; line-height: 1.5; }
+/* The PDF export form (US-22). */
+.export-form { display: grid; gap: 14px; max-width: 420px; margin-top: 20px; }
 /* Finding evidence by title (ADR-054) */
 .evidence-link + .evidence-link { margin-top: 12px; }
 .evidence-link + .evidence-rows, .evidence-link + .muted { margin-top: 8px; }
