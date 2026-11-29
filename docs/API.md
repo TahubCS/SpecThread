@@ -58,6 +58,10 @@ Observers get 403 with "Your role on this team can read this project but not cha
 | DELETE | `/requirements/{requirementId}/follow-ups/{originalRequirementId}` | editor | | 204 |
 | GET | `/requirements/{requirementId}/events` | member | | 200 `RequirementEvent[]`, newest first (ADR-065) |
 | GET | `/projects/{projectId}/audit` | member | | 200 `AuditEntry[]`, the newest 200 across the project, newest first (ADR-065) |
+| GET | `/projects/{projectId}/releases` | member | | 200 `ProjectRelease[]`, newest deployment first (ADR-066) |
+| POST | `/projects/{projectId}/releases` | Owner, Admin, Member | `{ tag, environment, deployedOn }` | 201 `ProjectRelease` (400 on a field, including a tag GitHub has no published release for; 409 without a repository, archived, already recorded for that environment, more than 300 changes to compare, or the repository changing; 502/503 GitHub) |
+| GET | `/releases/{releaseId}` | member | | 200 `ProjectRelease` |
+| POST | `/releases/{releaseId}/refresh` | Owner, Admin, Member | | 200 `ProjectRelease`, compared again with every change linked now (409 archived, no repository, or a different repository) |
 | GET | `/projects/{projectId}/verification` | member | | 200 `VerificationSettings` (ADR-070) |
 | PUT | `/projects/{projectId}/verification` | team Owner, Admin | `{ workflow, branch }` | 200 `VerificationSettings` once GitHub confirms the workflow exists and is active (400 on a field; 409 no repository, disabled, archived) |
 | DELETE | `/projects/{projectId}/verification` | team Owner, Admin | | 204; recorded runs stay |
@@ -264,6 +268,18 @@ type AuditEntry = {
   changes: RequirementEvent["changes"]; milestone: string | null; // requirement
   label: string | null; title: string | null; // evidence: the link as it was
   otherRequirementTitle: string | null; // evidence moves: the other side; follow_up: the original requirement
+};
+// A published GitHub release recorded as deployed to an environment (ADR-066). tag, name, url,
+// sha, author, prerelease, and publishedAt are GitHub's. environment is 1 to 50 characters;
+// deployedOn is a calendar date (YYYY-MM-DD, not after tomorrow in UTC). requirements lists those
+// with a linked commit or merged pull request the release's history includes, as compared at
+// comparedAt (compared changes in all); changes linked later count after a refresh.
+type ProjectRelease = {
+  id: string; projectId: string; tag: string; name: string; url: string; sha: string; author: string | null;
+  prerelease: boolean; publishedAt: string; environment: string; deployedOn: string;
+  recordedBy: string; recordedAt: string; comparedAt: string; compared: number;
+  requirements: { id: string; title: string; archivedAt: string | null;
+    changes: { evidenceId: string; kind: "commit" | "pull_request"; label: string; title: string }[] }[];
 };
 // The project's predefined verification (ADR-070). current is false when it was set up for a
 // repository that is no longer connected; it must then be set up again before it can run.

@@ -87,6 +87,14 @@ scope. Acceptance criteria (ADR-065): each of these changes stores the user and 
 audit entries can't be edited or deleted by users. Every member reads a requirement's changes on
 its History page and the project's newest changes on its audit trail.
 
+Story: record a release or deployment
+
+As a tech lead (Danielle), I want to record a release or deployment and see which requirements it
+includes so that reviewers know the change actually reached staging or production. Source:
+"Design the Box" F3. Acceptance criteria (ADR-066): a release records its name/tag, environment,
+and date; requirements whose linked commits are in the release show it; the release record shows
+who added it.
+
 Story: run the predefined verification
 
 As a tech lead (Danielle), I want to run the project's predefined Playwright verification and
