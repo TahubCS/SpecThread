@@ -82,3 +82,37 @@ test("an export lists active requirements with criteria, evidence status, and th
   expect((await (await as(request, "outsider")).get(`/projects/${project.id}/export`)).status()).toBe(404);
   expect((await owner.get(`/projects/${crypto.randomUUID()}/export`)).status()).toBe(404);
 });
+
+test("an export counts a release recorded for the project toward Evidence complete, as the requirement list does (ADR-069)", async ({ request }) => {
+  const owner = await as(request, "owner");
+  const team = await (await owner.post("/teams", { name: "Recorded release team" })).json();
+  const project = await (await owner.post("/projects", { name: "Shipping", teamId: team.id })).json();
+  const requirement = await (await owner.post(`/projects/${project.id}/requirements`, { title: "Box ships", acceptanceCriteria: ["Label prints"] })).json();
+  const insert = async (kind: string, number: number, extra: Record<string, unknown>) => {
+    const row = { requirement_id: requirement.id, kind, repository_id: 1, repository_owner: "acme", repository_name: "box", number, title: "t",
+      url: "https://github.com/acme/box", github_created_at: new Date(), github_updated_at: new Date(), linked_by: "owner", ...extra };
+    const names = Object.keys(row);
+    const { rows: [inserted] } = await database.pool.query(
+      `INSERT INTO public.requirement_evidence (${names.join(",")}) VALUES (${names.map((_, i) => `$${i + 1}`).join(",")}) RETURNING id`, Object.values(row));
+    return inserted.id as string;
+  };
+  await insert("issue", 1, { state: "open" });
+  const pull = await insert("pull_request", 2, { state: "merged",
+    checks: JSON.stringify([{ name: "ci", result: "passed", url: null, completedAt: null, kind: "check" }]) });
+  const record = (tag: string, contains: Record<string, boolean>) => database.pool.query(
+    `INSERT INTO public.project_releases (project_id,repository_id,tag,name,sha,url,prerelease,published_at,environment,deployed_on,recorded_by,contains,compared_at)
+     VALUES ($1,1,$2,$2,$3,'https://github.com/acme/box/releases/tag/x',false,now(),'Production',current_date,'owner',$4,now())`,
+    [project.id, tag, "a".repeat(40), JSON.stringify(contains)]);
+  const exported = async () => {
+    const [item] = (await (await owner.get(`/projects/${project.id}/export`)).json()).requirements;
+    const listed = (await (await owner.get(`/projects/${project.id}/requirements`)).json())[0];
+    expect(item.evidenceMissing).toEqual(listed.evidenceMissing);
+    return item as { evidenceComplete: boolean; evidenceMissing: string[] };
+  };
+  // Not contained, then contained: only a recorded release that includes the merged pull request counts.
+  expect(await exported()).toMatchObject({ evidenceComplete: false, evidenceMissing: ["release"] });
+  await record("v1", { [pull]: false });
+  expect(await exported()).toMatchObject({ evidenceComplete: false, evidenceMissing: ["release"] });
+  await record("v2", { [pull]: true });
+  expect(await exported()).toMatchObject({ evidenceComplete: true, evidenceMissing: [] });
+});

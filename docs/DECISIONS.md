@@ -1876,7 +1876,8 @@ generated PDF download over a print-to-PDF page (2026-11-28). The scaffold reser
 `/projects/{id}/exports`.
 
 Decision: `GET /projects/{id}/export?milestone=` returns, in one call, the project's active
-requirements (or one milestone's) with their criteria, Evidence complete status (ADR-057), and
+requirements (or one milestone's) with their criteria, Evidence complete status (ADR-057, with
+the project's recorded releases counted as ADR-069 says), and
 latest decision with the reviewer's name. Any member, Observers included, reads it. The web app
 adds the `pdf-lib` dependency (1.17.1, pinned; pure JavaScript, no native code, so it runs on
 Vercel) and builds the PDF in `app/web/src/lib/project-export.ts`: a heading with the project,

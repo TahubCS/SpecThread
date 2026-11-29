@@ -20,6 +20,10 @@
 - Decisions and assumptions: active requirements only; the reviewer's name is in the PDF so it
   reads without SpecThread; links use `BETTER_AUTH_URL`; standard fonts, so characters outside
   Western European text print as "?". No migration or new variable.
+- Update after #42 merged (2026-11-29): the export passes the project's recorded releases to
+  `EvidencePolicy.Missing` like the requirement list (ADR-069), so a PDF's evidence status
+  matches the requirement page; tests/schema/export.spec.ts checks it. `npx playwright test
+  tests/schema/export.spec.ts`: 2 passed.
 - Checks (2026-11-28, local, .NET SDK 10.0.115 with `global.json` pointed at 10.0.100 only
   while checking, not committed): `npm test` 444 passed (it builds the web app with pdf-lib);
   `npm run lint`, `npm run typecheck`, `dotnet format app/api --verify-no-changes --no-restore`,

@@ -395,7 +395,8 @@ currently require network access during the web build.
 - PDF export (ADR-068, US-22). tests/schema/export.spec.ts (API on 5138): active requirements
   with criteria, evidence status, and the latest decision with the reviewer's name (an outdated
   one after a criteria change), a milestone filter (trimmed, and unknown is empty), an Observer
-  reading, and 404 for outsiders. tests/api/project-export.spec.ts builds PDFs with pdf-lib and
+  reading, 404 for outsiders, and a release recorded for the project counting as on the
+  requirement list (ADR-069). tests/api/project-export.spec.ts builds PDFs with pdf-lib and
   reads them back: every expected line, the link annotations, no "verified", wrapping and more
   pages for long text, "?" for characters the font lacks, page footers, an empty export,
   parsing, wording, and file names. tests/e2e/export.spec.ts has a Reviewer export one

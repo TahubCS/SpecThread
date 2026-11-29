@@ -40,11 +40,13 @@ internal static class ExportEndpoints
         var reviewers = reviews.Values.Select(v => v.DecidedBy).Distinct().ToList();
         var names = await db.Set<AuthUser>().AsNoTracking().Where(u => reviewers.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name, cancel);
         var criteriaVersions = await CriteriaVersionEndpoints.LatestNumbersAsync(db, ids, cancel);
+        // Releases recorded for the project count toward the rule as on the requirement list (ADR-069).
+        var recorded = await EvidencePolicy.RecordedReleasesAsync(db, projectId, cancel);
 
         var items = requirements.ConvertAll(r =>
         {
             var links = evidence[r.Id].ToList();
-            var missing = EvidencePolicy.Missing(links);
+            var missing = EvidencePolicy.Missing([.. links, .. recorded]);
             int? criteriaVersion = criteriaVersions.TryGetValue(r.Id, out var number) ? number : null;
             ExportDecision? decision = null;
             if (reviews.TryGetValue(r.Id, out var review))
