@@ -487,7 +487,9 @@ a.row:focus-visible { outline-offset: -2px; }
 .glossary dt { color: var(--app-text); font-weight: 500; }
 .glossary dd { margin: 2px 0 0; color: var(--app-text-2); }
 .evidence-parts { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
-.evidence-parts li { display: flex; align-items: center; gap: 8px; color: var(--app-text-2); }
+.evidence-parts li { position: relative; display: flex; align-items: center; gap: 8px; color: var(--app-text-2); }
+/* In the rule, an explanation opens from the start of its line so it stays on a phone screen. */
+.evidence-parts .term { position: static; }
 .evidence-parts li > svg { flex: none; }
 .evidence-parts .is-met > svg { color: var(--app-ok); }
 .evidence-parts .is-missing > svg { color: var(--app-warn); }
