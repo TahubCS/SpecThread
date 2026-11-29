@@ -11,7 +11,9 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The full Playwright suite takes about 15 minutes and grows with each story. The limit only
+    # stops a hung run; it must stay well above a normal run so checks end in a real result.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
