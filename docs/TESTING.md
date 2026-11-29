@@ -276,6 +276,11 @@ currently require network access during the web build.
   tests/api/project-data.spec.ts. The reviews migration stays applied in the other
   schema specs, so their migration-history counts include it. Not exercised: two
   reviewers deciding at the same moment.
+- Authors of linked work (US-19): tests/api/evidence-authors.spec.ts checks
+  `evidenceAuthors` (pull request and commit authors, commits inside a pull request, names
+  without an account, duplicates, issues and releases left out, alphabetical order).
+  tests/e2e/evidence.spec.ts checks that nothing shows with only an issue linked, then the
+  list after linking a pull request and a commit, without the issue's reporter or any number.
 - Evidence status summary (ADR-067, US-18): tests/schema/milestones.spec.ts checks
   `sharedPullRequests` (shared within the project, an archived requirement counting, another
   project's link and another repository's same number not counting, issues ignored) before the
