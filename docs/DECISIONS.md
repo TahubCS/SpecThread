@@ -1897,6 +1897,22 @@ another repository makes the setting stale until it is set up again. The finish 
 last update of the run. How the real GitHub lists `workflow_dispatch` runs and their
 `display_title` follows its documentation and is not exercised by tests. Rollback drops both tables.
 
+ADR-071: Project settings send members and invitations to the team; no project ownership page
+
+Status: Accepted
+
+Context: US-46 (Jira SPEC-63). The scaffold reserved `/projects/{id}/settings/invitations` and
+`/projects/{id}/settings/ownership`, both marked "if supported". Membership and invitations
+belong to the team, not the project (ADR-031, ADR-040), and the product owner chose not to let a
+project move between teams.
+
+Decision: Both pages are removed from the route catalog; their addresses redirect to the
+project's Settings page. Settings shows "Members and invitations, Managed on <team>" to every
+member, linking to `/teams/{teamId}/members`. No API, data, or permission changes.
+
+Consequences: Old links still land somewhere useful. Moving a project to another team stays
+unsupported; it would need its own decision on access, links, and audit.
+
 ADR-NNN: Title
 
 Status: Proposed, Accepted, Superseded, or Rejected

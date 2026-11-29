@@ -132,7 +132,8 @@ currently require network access during the web build.
   project and landing on its overview, ordering by name, a blank name rejected with a
   message, keyboard submission, and the narrow layout. Project workspace: the details
   panel, recent requirements and the Requirements tab with rows seeded through SQL,
-  the absence of a members page (ADR-031), a planned section inside the project frame,
+  the absence of a members page (ADR-031), Settings linking members and invitations to the team
+  and the former invitations and ownership pages redirecting to Settings (ADR-071), a planned section inside the project frame,
   rename with a rejected blank
   name, archive after confirmation and the archived read-only state, a non-owner member
   seeing no rename or archive controls, and not-found for non-members, unknown IDs, and
