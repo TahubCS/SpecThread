@@ -17,7 +17,8 @@
 - Checks (2026-11-29, local, .NET SDK 10.0.115 with `global.json` pointed at 10.0.100 only while
   checking, not committed): `npm run typecheck`, `npx eslint .`, `dotnet format app/api
   --verify-no-changes --no-restore` passed; `tests/e2e/projects.spec.ts` and
-  `tests/e2e/scaffold.spec.ts` 21 passed; full `npm test`: see the PR.
+  `tests/e2e/scaffold.spec.ts` 21 passed; full `npm test` 474 passed before merging #41 and
+  481 passed after.
 - Known issues and risks: none known.
 - Next step: review and merge; then US-41 (sessions) on its own branch.
 
