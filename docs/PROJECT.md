@@ -87,6 +87,14 @@ scenario "Checking student team progress before sprint review". Acceptance crite
 the project page shows counts of requirements by evidence status; each count opens the list of
 matching requirements; requirements that share the same linked pull request are flagged.
 
+Story: audit important changes
+
+As a tech lead (Danielle), I want every important change (requirement edits, links, releases,
+decisions) timestamped with who made it so that the record can be trusted later. Source: MVP
+scope. Acceptance criteria (ADR-065): each of these changes stores the user and UTC timestamp;
+audit entries can't be edited or deleted by users. Every member reads a requirement's changes on
+its History page and the project's newest changes on its audit trail.
+
 Story: connect a GitHub repository
 
 As a tech lead (Danielle), I want to connect one GitHub repository to a project so that
