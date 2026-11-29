@@ -64,6 +64,7 @@ test("every reserved page participates in navigation", async () => {
     "projects/[projectId]/requirements/new", "projects/[projectId]/requirements/[requirementId]",
     "projects/[projectId]/requirements/[requirementId]/edit", "projects/[projectId]/requirements/[requirementId]/history",
     "projects/[projectId]/requirements/[requirementId]/evidence",
+    "projects/[projectId]/audit",
     "projects/[projectId]/exports",
   ].map(route => path.join(root, route, "page.tsx"));
   async function pagesIn(directory: string): Promise<string[]> {
