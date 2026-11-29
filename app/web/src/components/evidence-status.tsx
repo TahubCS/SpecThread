@@ -8,7 +8,7 @@ const partText: Record<EvidencePart, ReactNode> = {
   issue: <>A linked <Term name="issue">issue</Term></>,
   merged_pull_request: <>A <Term name="merged">merged</Term> <Term name="pull_request">pull request</Term></>,
   passing_checks: <><Term name="check_passed">Checks passed</Term> on the final <Term name="commit">commit</Term> of each merged pull request</>,
-  release: <>A linked <Term name="release">release</Term> that includes each merged pull request</>,
+  release: <>A linked or recorded <Term name="release">release</Term> that includes each merged pull request</>,
 };
 
 /**

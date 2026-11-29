@@ -27,7 +27,7 @@ test("technical words in the evidence rule explain themselves, by keyboard and b
   // The rule reads exactly as before; the words are buttons.
   await expect(rule.getByRole("listitem")).toHaveText([
     "A linked issueMissing", "A merged pull requestMissing", "Checks passed on the final commit of each merged pull requestMissing",
-    "A linked release that includes each merged pull requestMissing",
+    "A linked or recorded release that includes each merged pull requestMissing",
   ]);
   const pullRequest = rule.getByRole("button", { name: "pull request: what does this mean?" });
   await expect(pullRequest).toHaveAttribute("aria-expanded", "false");

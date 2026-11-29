@@ -20,6 +20,6 @@ test("every term a reviewer meets has a short plain-language explanation, and no
   // The Evidence complete rule's wording on screen stays the same words as before.
   expect(Object.values(EVIDENCE_PART_TEXT)).toEqual([
     "A linked issue", "A merged pull request", "Checks passed on the final commit of each merged pull request",
-    "A linked release that includes each merged pull request",
+    "A linked or recorded release that includes each merged pull request",
   ]);
 });
