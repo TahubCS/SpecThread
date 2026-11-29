@@ -56,6 +56,8 @@ Observers get 403 with "Your role on this team can read this project but not cha
 | GET | `/requirements/{requirementId}/follow-ups` | member | | 200 `FollowUps` |
 | POST | `/requirements/{requirementId}/follow-ups` | editor | `{ originalRequirementId }` | 201 `FollowUpLink` |
 | DELETE | `/requirements/{requirementId}/follow-ups/{originalRequirementId}` | editor | | 204 |
+| GET | `/requirements/{requirementId}/events` | member | | 200 `RequirementEvent[]`, newest first (ADR-065) |
+| GET | `/projects/{projectId}/audit` | member | | 200 `AuditEntry[]`, the newest 200 across the project, newest first (ADR-065) |
 | GET | `/projects/{projectId}/verification` | member | | 200 `VerificationSettings` (ADR-070) |
 | PUT | `/projects/{projectId}/verification` | team Owner, Admin | `{ workflow, branch }` | 200 `VerificationSettings` once GitHub confirms the workflow exists and is active (400 on a field; 409 no repository, disabled, archived) |
 | DELETE | `/projects/{projectId}/verification` | team Owner, Admin | | 204; recorded runs stay |
@@ -242,6 +244,27 @@ type Comments = {
   history: { id: string; commentId: string; parentId: string | null; authorId: string;
     action: "created" | "edited" | "deleted"; actor: string; occurredAt: string }[];
 };
+// A recorded change to a requirement itself (ADR-065). Records are only ever added; no endpoint
+// edits or deletes them. version is the requirement's version after the change. changes names what
+// an edit changed ([] for a save that changed nothing); null when it was not recorded (an edit
+// made before the record existed). milestone is set only for "milestone_set". Times are UTC.
+type RequirementEvent = {
+  id: string; requirementId: string;
+  action: "created" | "edited" | "archived" | "restored" | "milestone_set" | "milestone_cleared";
+  version: number | null; changes: ("title" | "description" | "criteria" | "documents")[] | null;
+  milestone: string | null; actor: string; occurredAt: string;
+};
+// One entry of a project's audit trail. area says which record it comes from; action is that
+// record's own action (for "decision", the decision). Comment text is never included.
+type AuditEntry = {
+  id: string; requirementId: string; requirementTitle: string;
+  area: "requirement" | "evidence" | "decision" | "follow_up" | "comment";
+  action: string; actor: string; occurredAt: string;
+  version: number | null;            // requirement: version after the change; decision: version decided on
+  changes: RequirementEvent["changes"]; milestone: string | null; // requirement
+  label: string | null; title: string | null; // evidence: the link as it was
+  otherRequirementTitle: string | null; // evidence moves: the other side; follow_up: the original requirement
+};
 // The project's predefined verification (ADR-070). current is false when it was set up for a
 // repository that is no longer connected; it must then be set up again before it can run.
 type VerificationSettings = { configured: boolean; workflow: string | null; branch: string | null;
@@ -424,9 +447,12 @@ from protected pages to /onboarding, and POST /projects returns 409 with
 `code: "onboarding_required"` for an incomplete existing account. Anonymous requests
 remain 401, and an account without a user row remains 403. Project access follows the containing team as described above.
 
-Not yet available: a general activity and audit history. The only change histories kept
-are criteria versions (ADR-051), follow-up link changes (ADR-052), evidence link changes
-(ADR-054, ADR-056), and comment changes (ADR-059).
+Change histories kept: criteria versions (ADR-051), acceptance decisions (ADR-038), follow-up
+link changes (ADR-052), evidence link changes (ADR-054, ADR-056), comment changes (ADR-059),
+and requirement changes (ADR-065). `GET /projects/{projectId}/audit` merges requirement
+changes, evidence link changes, decisions, follow-up changes, and comment activity into one
+audit trail, newest first (ADR-065). Team, membership, and project settings changes are not
+recorded there.
 
 
 Team management uses authenticated server actions. Role changes require explicit

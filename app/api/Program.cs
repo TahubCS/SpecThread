@@ -80,6 +80,7 @@ app.MapReviewEndpoints();
 app.MapCriteriaVersionEndpoints();
 app.MapFollowUpEndpoints();
 app.MapCommentEndpoints();
+app.MapRequirementEventEndpoints();
 app.MapVerificationEndpoints();
 app.MapMilestoneEndpoints();
 app.MapTeamEndpoints();
