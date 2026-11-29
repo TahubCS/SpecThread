@@ -26,6 +26,8 @@ CI caches npm packages from `package-lock.json` and NuGet packages from
 `app/api/packages.lock.json`; the API restore remains locked. If the `verify` job
 fails, its Playwright HTML report and `test-results/` directory are uploaded as a
 GitHub Actions artifact for seven days when present.
+The `verify` job may run for up to 60 minutes. The full suite takes about 15 minutes on a
+GitHub runner, so the limit only stops a hung run and never cancels a normal one.
 
 A second CI job, `api-image`, builds the root Dockerfile that Render deploys and runs
 it as Render does: Production, port 8080, no database or issuer. It requires `/health`
@@ -392,6 +394,20 @@ currently require network access during the web build.
   reading without recording, and a project without a repository. The migration-history
   counts in evidence, github-repository, and reviews specs include ProjectReleases, and
   tests/e2e/projects.spec.ts lists the Releases tab.
+- Predefined verification (ADR-070, US-15). tests/schema/verification.spec.ts (API on 5139,
+  GitHub stand-in on 5140): settings validation, a missing or disabled workflow, Owner/Admin
+  only, every member reading, removal; a run dispatching only the configured workflow and
+  branch with only the run's ID as input whatever the caller sends, one unfinished run at a
+  time, refresh to running and then failed with times and log link, a second passing run,
+  Reviewers and Observers refused; a dispatch GitHub refuses (422) or fails (500) kept as
+  not started; a changed repository; an archived requirement; and the migration's RLS,
+  grants, constraints, and rollback. The stand-in answers the Actions workflow, dispatch, and
+  runs endpoints as GitHub does. tests/api/verification.spec.ts checks parsing, wording, the
+  file-name rule, and the template. tests/e2e/verification.spec.ts sets up the workflow
+  (a missing one explained), reads the template, runs it from a requirement, refreshes to
+  "Check failed" with the time and log link, an Observer reading without running, phone
+  width, and a run GitHub won't start. tests/e2e/projects.spec.ts now uses Settings history
+  as its scaffold example.
 - PDF export (ADR-068, US-22). tests/schema/export.spec.ts (API on 5138): active requirements
   with criteria, evidence status, and the latest decision with the reviewer's name (an outdated
   one after a criteria change), a milestone filter (trimmed, and unknown is empty), an Observer
