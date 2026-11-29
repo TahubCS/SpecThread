@@ -1930,6 +1930,33 @@ requirements. Archived requirements are not exported. pdf-lib has had no release
 is stable, but a replacement may be needed if it stops working with a future Node.js. Rollback:
 remove the route, page, endpoint, and dependency.
 
+ADR-072: Sessions are listed and signed out through Better Auth, with tokens kept on the server
+
+Status: Accepted
+
+Context: US-41 (Jira SPEC-58) asks to see where one is signed in (browser and operating system,
+when signed in and last active, which is this device, no IP address) and to sign out one other
+session or all others after confirmation. Better Auth (ADR-016) already stores sessions with their
+user agent and IP address and offers list and revoke endpoints. Listing requires a session signed
+in within its fresh age (one day by default) because the list contains session tokens. The product
+owner chose to keep that check and ask older sessions to sign in again (2026-11-29).
+
+Decision: `/settings/sessions` lists sessions on the server with `auth.api.listSessions` and sends
+the browser only each session's ID, a device name read from its user agent
+(`lib/sessions.ts`, no new dependency), when it was signed in, and when it was last refreshed,
+shown as "Last active" to the day (Better Auth refreshes a session at most once a day). This device
+comes first, without a sign-out button; Log out ends it. A server action signs out one other session
+by ID: it finds the token in the caller's own list and refuses IDs that are not there or are this
+device's. "Sign out all other sessions" calls `revokeOtherSessions`, which needs no recent sign-in,
+so it is offered on both views. A session signed in more than a day ago sees "Sign in again to see
+your sessions"; its button signs out and opens sign-in, which returns to Sessions. Both sign-outs ask
+for confirmation. IP addresses are never shown. No API, migration, or Better Auth setting changes.
+
+Consequences: Signing a session out deletes its row, so its next page request goes to sign-in and it
+can't obtain new API tokens (the browser never holds one, ADR-015). An API token already minted for
+a request in flight stays valid until it expires. "Last active" is approximate to a day. Device
+names come from user agents, which browsers can change or fake; unknown ones read "Unknown device".
+
 ADR-NNN: Title
 
 Status: Proposed, Accepted, Superseded, or Rejected

@@ -1,6 +1,33 @@
 # Shared handoff
 
-## Current task: US-22, export requirements as a PDF (2026-11-28)
+## Current task: US-41, see and sign out signed-in sessions (2026-11-29)
+
+- Branch: `feature/sessions`, from `main` at `a2e49f9` (after PR #41). Independent of open PRs
+  #38 to #40 and #44 (US-46); each adds an entry here and an ADR (#44 is ADR-071).
+- Scope: Jira SPEC-58 (US-41), epic F8 (SPEC-52). Sessions lists browser and operating system,
+  signed-in and last-active times, and this device; no IP address; one other session or all
+  others are signed out after confirmation. Recorded as ADR-072.
+- Completed: `lib/sessions.ts` (device names, rows without tokens, the not-fresh check);
+  `app/settings/session-actions.ts` (sign out one by ID, sign out all others);
+  `components/sessions-panel.tsx`; the scaffold Sessions page made real; an `addTestSession`
+  fixture for extra sessions of one user.
+- Changed files: web `lib/sessions.ts` (new), `app/settings/session-actions.ts` (new),
+  `components/sessions-panel.tsx` (new), `app/settings/sessions/page.tsx`,
+  `app/public-pages.css` (two lines); tests new `tests/e2e/sessions.spec.ts`,
+  `tests/api/sessions.spec.ts`, `tests/e2e/fixtures.ts` (`addTestSession`),
+  `tests/e2e/scaffold.spec.ts`; docs DECISIONS (ADR-072), TESTING, this file.
+- Decisions and assumptions: the product owner kept Better Auth's one-day fresh-session rule for
+  listing; older sessions sign in again. "Last active" is the session's last refresh, to the day.
+  No API, migration, or variable.
+- Checks (2026-11-29, local, .NET SDK 10.0.115 with `global.json` pointed at 10.0.100 only while
+  checking, not committed): `npm run typecheck`, `npx eslint`, `dotnet format app/api
+  --verify-no-changes --no-restore` passed; the sessions, scaffold, shell, and protection specs
+  36 passed; full `npm test`: see the PR.
+- Known issues and risks: a failure inside Better Auth while signing out is shown as a general
+  message but not exercised by tests.
+- Next step: review and merge; then US-42 (integrations overview) on its own branch.
+
+## Previous task: US-22, export requirements as a PDF (2026-11-28)
 
 - Branch: `feature/us-22-pdf-export`, from `main` at `d4f0079`. Independent of PRs #34 to #40
   (each adds an entry here and an ADR; this one is ADR-068).
