@@ -113,6 +113,14 @@ includes each requirement's title, acceptance criteria, evidence status, and lat
 reviewer and date; it can be limited to one milestone or sprint; links in the PDF point back to
 SpecThread.
 
+Story: see who worked on a requirement
+
+As an instructor (Angela), I want to see the authors of the commits and pull requests linked to
+each requirement so that I can ask informed questions about who worked on it. Source: scenario
+"Checking student team progress before sprint review". Acceptance criteria: each requirement
+lists the distinct authors of its linked commits and pull requests (including the commits inside
+linked pull requests), alphabetically; no contribution score, count, or ranking is shown.
+
 Story: connect a GitHub repository
 
 As a tech lead (Danielle), I want to connect one GitHub repository to a project so that
@@ -231,6 +239,10 @@ Use precise product language:
 “Evidence complete” means the configured evidence policy is satisfied. Until a configurable policy exists, the team's fixed rule applies (ADR-057, story US-14): an issue is linked; a merged pull request is linked; the checks on the final commit of every merged pull request could be read, at least one passed, and none failed, is still running, or was cancelled (passed, skipped, and neutral are acceptable; only each check's newest run counts, and earlier runs a re-run replaced are shown as history, ADR-063); and every merged pull request is included in a linked release or in a release recorded for the project on its Releases tab (ADR-069). A requirement that is missing any part shows which part. Linked commits and unmerged pull requests neither count toward nor block it. Evidence complete is shown separately from Accepted.
 
 “Accepted” means an authorized human approved the requirement.
+
+The plain-language explanations a reviewer can open on a requirement (story US-17) live in
+app/web/src/lib/glossary.ts: issue, pull request, merged, commit, check, release, and the four
+labels above. Change them there so every page says the same thing.
 
 Do not label a requirement “proven correct.” Passing checks are evidence, not proof of all possible behavior.
 

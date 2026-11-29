@@ -2,8 +2,9 @@
 
 ## Current task: US-41, see and sign out signed-in sessions (2026-11-29)
 
-- Branch: `feature/sessions`, from `main` at `a2e49f9` (after PR #41). Independent of open PRs
-  #38 to #40 and #44 (US-46); each adds an entry here and an ADR (#44 is ADR-071).
+- Branch: `feature/sessions`, from `main` at `a2e49f9` (after PR #41), with `main` at `9abd011`
+  (after #38 and #39) merged in. Independent of open PRs #40 and #44 (US-46); each adds an
+  entry here and an ADR (#44 is ADR-071).
 - Scope: Jira SPEC-58 (US-41), epic F8 (SPEC-52). Sessions lists browser and operating system,
   signed-in and last-active times, and this device; no IP address; one other session or all
   others are signed out after confirmation. Recorded as ADR-072.
@@ -26,6 +27,53 @@
 - Known issues and risks: a failure inside Better Auth while signing out is shown as a general
   message but not exercised by tests.
 - Next step: review and merge; then US-42 (integrations overview) on its own branch.
+
+## Previous task: US-17, plain-language explanations of technical terms (2026-11-28)
+
+- Branch: `feature/us-17-plain-language`, from `main` at `d4f0079`. Independent of PRs #34 to
+  #38 (each adds an entry here).
+- Scope: Jira SPEC-25 (US-17). Terms such as pull request, commit, check, and release have a
+  short explanation available on the page; status labels use the product language (Linked,
+  Check passed, Evidence complete, Accepted).
+- Completed: `app/web/src/lib/glossary.ts` (ten terms and their explanations);
+  `components/glossary.tsx` with `Term` (a word that opens its explanation; keyboard, Escape,
+  and click-away) and `Glossary` (a folded "What do these words mean?" list); the Evidence
+  complete rule's words (issue, merged, pull request, Checks passed, commit, release) use `Term`;
+  the glossary sits under the requirement page's heading; styles.
+- Changed files: web `lib/glossary.ts` (new), `components/glossary.tsx` (new),
+  `components/evidence-status.tsx`, the requirement page, `app/app-shell.css`; tests new
+  `tests/api/glossary.spec.ts`, `tests/e2e/glossary.spec.ts`; docs PROJECT, TESTING, this file.
+- Decisions and assumptions: explanations are written for a client reviewer; the glossary is
+  folded so it doesn't push the requirement down. "Linked", "Evidence complete", and "Accepted"
+  were already the on-screen labels; check results read "Check passed"/"Check failed" once
+  PR #34 (US-12) is merged. No API change, migration, or variable.
+- Checks (2026-11-28, local): `npm test` 441 passed; `npm run lint`, `npm run typecheck`, and
+  `git diff --check` passed. No C# changed.
+- Known issues and risks: other pages (the evidence thread, releases) can add `Term` and
+  `Glossary` once their PRs are merged.
+- Next step: review and PR; then US-18 (project evidence status summary).
+
+## Previous task: US-19, authors of linked commits and pull requests (2026-11-28)
+
+- Branch: `feature/us-19-evidence-authors`, from `main` at `d4f0079`. Independent of PRs #34
+  to #37 (each adds an entry here).
+- Scope: Jira SPEC-27 (US-19). Each requirement lists the distinct authors of its linked
+  commits and pull requests; no contribution score or ranking.
+- Completed: `evidenceAuthors` in `app/web/src/lib/evidence.ts`; `components/evidence-authors.tsx`
+  shown in the requirement page's Evidence section under the Evidence complete status; styles.
+- Changed files: web `lib/evidence.ts`, `components/evidence-authors.tsx` (new), the requirement
+  page, `app/app-shell.css`; tests `tests/api/evidence-authors.spec.ts` (new),
+  `tests/e2e/evidence.spec.ts`; docs PROJECT, TESTING, this file.
+- Decisions and assumptions: authors of the commits inside a linked pull request count too;
+  issue reporters and release authors don't (they are not code authors); a commit author
+  without a GitHub account is listed by the name in the commit; names that differ only in case
+  are listed separately, since they are different GitHub accounts or written names. No API
+  change, migration, or variable.
+- Checks (2026-11-28, local): `npm test` 440 passed; `npm run lint`, `npm run typecheck`, and
+  `git diff --check` passed. No C# changed.
+- Known issues and risks: a pull request lists its first 100 commits (ADR-034), so authors of
+  later commits in a very large pull request are not listed.
+- Next step: review and PR; then US-17 (plain-language explanations).
 
 ## Previous task: US-22, export requirements as a PDF (2026-11-28)
 
