@@ -42,5 +42,5 @@ for (const [from, to, output] of [
   ["RequirementEvents", "RequirementComments", "docs/schema/requirement-events-rollback.sql"],
 ]) {
   execFileSync("dotnet", ["ef", "migrations", "script", from, to, "--project", "app/api", "--configuration", "Release", "--output", output], { env, stdio: "inherit" });
-  writeFileSync(output, readFileSync(output, "utf8").replace(/^﻿/, ""), "utf8");
+  writeFileSync(output, readFileSync(output, "utf8").replace(/^﻿/, "").replace(/\n+$/, "\n"), "utf8");
 }
