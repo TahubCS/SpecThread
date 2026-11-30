@@ -274,7 +274,7 @@ currently require network access during the web build.
   action with the entered text kept, and failed or malformed loads with a retry.
   The parsers, the note rule, and `reviewOutdated` are unit tested in
   tests/api/project-data.spec.ts. The reviews migration stays applied in the other
-  schema specs, so their migration-history counts include it. Not exercised: two
+  schema specs. Not exercised: two
   reviewers deciding at the same moment.
 - Authors of linked work (US-19): tests/api/evidence-authors.spec.ts checks
   `evidenceAuthors` (pull request and commit authors, commits inside a pull request, names
@@ -391,8 +391,7 @@ currently require network access during the web build.
   tests/e2e/audit.spec.ts edits, sets a milestone, archives, and restores through the UI,
   reads the History page's "Requirement changes" and the overview's Audit trail link to
   the project audit trail, follows an entry to its History page, checks phone width, an
-  Observer reading, and an API without the record. The migration-history counts in
-  evidence, github-repository, and reviews specs include RequirementEvents.
+  Observer reading, and an API without the record.
 - Recorded releases meeting the release part (ADR-069): tests/schema/milestones.spec.ts records
   releases for the project directly in the database and checks the list and the single
   requirement agree: one that doesn't contain the merged pull request, or one recorded for
@@ -579,6 +578,10 @@ locators and retrying assertions, not arbitrary sleeps. Browser-free TypeScript
 logic tests can get a separate Playwright project when such logic exists.
 Playwright cannot directly run C# unit tests; a different runner requires an
 explicit team decision. Add meaningful success and failure cases as features land.
+
+A schema spec that checks the migration history compares it with `migrationCount()` from
+tests/support/migrations.ts (the migrations in app/api/Migrations) less the ones it rolled back,
+never with a fixed number, so adding a migration doesn't break other specs.
 
 CI mode rejects test.only, uses one worker, and retries twice. Local runs do not
 retry. Reports in playwright-report and artifacts in test-results are ignored by
