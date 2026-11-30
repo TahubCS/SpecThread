@@ -15,8 +15,8 @@ handoffs, newest first, are in docs/handoff/archive/2026-09-19-to-2026-11-29.md.
   (ADR-068), and the predefined verification (ADR-070).
 - Jira: epics F1 to F7 are Done. F8, personal settings, help, and getting started (SPEC-52 to
   SPEC-63), is in progress: project settings point to the team (US-46, ADR-071), signed-in
-  sessions (US-41, ADR-072), and the integrations overview (US-42, ADR-073) are merged; the rest
-  are on their own branches. The Kanban board (SPEC-36 to SPEC-43) belongs to a teammate.
+  sessions (US-41, ADR-072), the integrations overview (US-42, ADR-073), and the getting started
+  checklist (US-44, ADR-074) are merged; the rest are on their own branches. The Kanban board (SPEC-36 to SPEC-43) belongs to a teammate.
 - Every merge to `main` runs CI, which applies pending migrations and deploys the API
   (ADR-044). Apply nothing to Supabase by hand.
 - The GitHub App has "Actions: Read and write" (ADR-070), accepted on its installations

@@ -1,0 +1,5 @@
+/* Getting started (US-44): a step or project per row, with its status under the text. Scoped under
+   .app-main so these win over the shared badge and link rules there. */
+.step { display: grid; justify-items: start; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+:global(.app-main) .done { border-color: #24533c; color: var(--app-ok); }
+:global(.app-main) .link { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
