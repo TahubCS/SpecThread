@@ -161,6 +161,14 @@ currently require network access during the web build.
   malformed IDs. The api project checks response parsing for projects, requirements, and
   members, name limits, UUID-shaped IDs, date formatting, and reading field messages
   from problem details.
+- Getting started (ADR-074): the Welcome checklist rising from one to four steps as a project is
+  created through Project setup, a repository connected, and a requirement written, with each step
+  linking to where it is done; Repository setup listing active projects by name, marking the
+  connected one, noting where only the Owner or an Admin can connect, and opening repository
+  settings; Project setup telling a Member who can create a project; a repository that can't be read
+  left "Couldn't be checked"; and 390px width (tests/e2e/getting-started.spec.ts). The api project
+  checks the steps, their links, the progress text, and the requirement total
+  (tests/api/getting-started.spec.ts).
 - Project failures (browser, through the test proxy): the list and every project
   section showing the error page for a 500, a dropped connection, a rejected token, and
   a malformed body, with "Try again" recovering; create, rename, and archive keeping

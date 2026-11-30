@@ -2,8 +2,9 @@
 
 ## Current task: US-36, help articles (2026-11-30)
 
-- Branch: `feature/help-articles`, from `main` at `06c598d` (after PRs #44 to #46). Independent of
-  open PRs #47 (US-44, ADR-074) and #49 (US-37, ADR-075); each adds an entry here and an ADR.
+- Branch: `feature/help-articles`, from `main` at `06c598d` (after PRs #44 to #46), with `main` at
+  `4419cf8` (after #47) merged in. Independent of open PR #49 (US-37, ADR-075); both add an entry
+  here and an ADR.
 - Scope: Jira SPEC-53 (US-36), epic F8 (SPEC-52). A searchable Help index and eight articles,
   including a Glossary built from `lib/glossary.ts`, at readable addresses. Recorded as ADR-076.
 - Completed: `lib/help-articles.ts` (articles, `findArticle`, `searchArticles`),
@@ -22,6 +23,31 @@
   full `npm test`: see the PR.
 - Known issues and risks: articles must be kept in step with the rules they describe.
 - Next step: review and merge; then US-45 (project settings history) on its own branch.
+
+## Previous task: US-44, getting started checklist with guided setup (2026-11-30)
+
+- Branch: `feature/getting-started`, from `main` at `56496ba`, with `main` integrated at
+  `06c598d`.
+- Scope: Jira SPEC-61 (US-44), epic F8 (SPEC-52). Welcome shows a checklist from real data; Project
+  setup reuses the create-project form; Repository setup lists projects and opens repository
+  settings, marking connected ones; nothing new is stored. Recorded as ADR-074.
+- Completed: `lib/getting-started.ts` (steps, progress, requirement total),
+  `lib/getting-started-data.ts` (server-only loader over existing endpoints), the three scaffold
+  pages made real, `app/welcome/getting-started.module.css`.
+- Changed files: web `lib/getting-started.ts` (new), `lib/getting-started-data.ts` (new),
+  `app/welcome/{page.tsx,getting-started.module.css (new)}`, `app/onboarding/{project,repository}/page.tsx`;
+  tests new `tests/e2e/getting-started.spec.ts`, `tests/api/getting-started.spec.ts`,
+  `tests/e2e/scaffold.spec.ts`; docs DECISIONS (ADR-074), TESTING, this file.
+- Decisions and assumptions: the first requirement step links to the first active project the user
+  can edit; a repository that can't be read leaves its step "Couldn't be checked". No API,
+  migration, or variable.
+- Checks (2026-11-30, local, .NET SDK 10.0.115 with `global.json` pointed at 10.0.100 only while
+  checking, not committed): `npm run typecheck`, `npx eslint`, `dotnet format app/api
+  --verify-no-changes --no-restore` passed; the getting-started, scaffold, shell, protection, and
+  onboarding specs 40 passed; full `npm test` 499 passed.
+- Known issues and risks: the getting-started and integrations loaders read repository details
+  separately; they could share one helper if this is revisited.
+- Next step: review and merge; then US-37 (preferences) or US-36 (help).
 
 ## Previous task: US-42, integrations overview (2026-11-30)
 
@@ -96,6 +122,7 @@
   481 passed after.
 - Known issues and risks: none known.
 - Next step: review and merge; then US-41 (sessions) on its own branch.
+
 ## Previous task: US-18, evidence status summary across a project (2026-11-28)
 
 - Branch: `feature/us-18-evidence-summary`, from `main` at `d4f0079`. Independent of PRs #34 to
