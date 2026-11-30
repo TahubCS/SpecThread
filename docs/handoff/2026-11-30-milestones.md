@@ -14,7 +14,9 @@
 - Decisions and assumptions: ADR-082. The Jira story's first wording of "Ready for sign-off"
   contradicted itself (no requirement waiting means all are decided); the story was updated to
   the three statuses above. No endpoint, migration, or variable.
-- Checks: see the pull request; run before it was opened.
+- Checks (2026-11-30, local): `npm run typecheck`, `npx eslint`, `dotnet format app/api
+  --verify-no-changes` passed; the milestone-progress, milestones, and scaffold specs 11 passed;
+  full `npm test` 535 passed.
 - Known issues and risks: the overview link sits beside the Traceability matrix link from PR #55
   and the scaffold list changes in PRs #54 and #55, so later merges need small conflict fixes.
   The matrix link shows the placeholder until PR #55 merges.
