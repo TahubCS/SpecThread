@@ -105,7 +105,10 @@ telemetry on, and tests read back what arrived with tests/support/otlp.ts. The t
 tests start their own API on 5127 (and 5128 for a startup failure) sending to that receiver.
 A test calls `failApi` from tests/support/api-faults.ts to make the
 API fail, drop the connection, answer with a wrong body, or respond slowly for that
-test's own user only, so parallel tests are unaffected. Keep these
+test's own user only, so parallel tests are unaffected. A loaded page keeps prefetching its
+links in the background, and each prefetch passes the page gate, so close the page's browser
+context before clearing or changing that user's faults; otherwise a prefetch can reach the API
+in between and set a cookie (such as the onboarded cookie) that the next step observes. Keep these
 ports free; existing servers are not reused. Do not run competing Next.js builds
 or development processes in this checkout: they share app/web/.next. Google Fonts
 currently require network access during the web build.
