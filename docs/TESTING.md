@@ -22,12 +22,16 @@ On Linux CI install browsers with `npx playwright install --with-deps chromium`.
 The GitHub Actions workflow runs these same checks. It does not need Supabase
 credentials. Reinstall Chromium after updating Playwright.
 
-CI caches npm packages from `package-lock.json` and NuGet packages from
-`app/api/packages.lock.json`; the API restore remains locked. If the `verify` job
-fails, its Playwright HTML report and `test-results/` directory are uploaded as a
-GitHub Actions artifact for seven days when present.
-The `verify` job may run for up to 60 minutes. The full suite takes about 15 minutes on a
-GitHub runner, so the limit only stops a hung run and never cancels a normal one.
+CI (ADR-077) runs lint, type checking, and `dotnet format` once in the `static` job, and splits
+the Playwright suite across three `test` jobs with `npm test -- --shard=N/3`; each builds the
+web app and the API itself. The `verify` job passes only when `static` and every shard passed;
+it is the check branch rules and `deploy-api` depend on. Reproduce one shard locally with
+`npm test -- --shard=2/3`. A shard may run for up to 45 minutes, so the limit only stops a hung
+run. A newer push to a pull request cancels that pull request's older run; runs on `main` are
+never cancelled. CI caches npm packages from `package-lock.json` and NuGet packages from
+`app/api/packages.lock.json`; the API restore remains locked. When a shard fails, its
+Playwright HTML report and `test-results/` directory are uploaded as a GitHub Actions artifact
+named for the shard, for seven days.
 
 A second CI job, `api-image`, builds the root Dockerfile that Render deploys and runs
 it as Render does: Production, port 8080, no database or issuer. It requires `/health`
