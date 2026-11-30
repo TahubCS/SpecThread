@@ -91,6 +91,7 @@ test("a tech lead records a release to an environment, sees which requirements i
   await form.getByRole("button", { name: "Record release" }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/releases/[0-9a-f-]{36}$`));
   await expect(page.getByRole("heading", { name: "v1.2 on Production", level: 1 })).toBeVisible();
+  await expect(page.getByText("What do these words mean?")).toBeVisible();
   const details = page.locator("dl.release-details");
   await expect(details).toContainText("Spring release");
   await expect(details).toContainText("Sep 26, 2026");
@@ -158,5 +159,8 @@ test("without a repository the Releases tab says how to connect one", async ({ p
   await page.goto(`/projects/${projectId}/releases`);
   await expect(page.getByText("No releases have been recorded yet.")).toBeVisible();
   await expect(page.getByRole("link", { name: "project settings" })).toHaveAttribute("href", `/projects/${projectId}/settings/repository`);
+  // The Releases tab explains its words in plain language, folded away until asked for (US-17).
+  await page.getByText("What do these words mean?").click();
+  await expect(page.getByRole("term").filter({ hasText: "Release" }).first()).toBeVisible();
   await expect(page.getByRole("form", { name: "Record a release" })).toHaveCount(0);
 });

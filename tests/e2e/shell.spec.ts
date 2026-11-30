@@ -40,7 +40,7 @@ test("profile initials use the name, then the email", () => {
 });
 
 test("settings pages use the settings sidebar and return to the workspace", async ({ page }) => {
-  await page.goto("/help/example-article");
+  await page.goto("/help/glossary");
   const settingsNav = page.getByRole("navigation", { name: "Settings navigation" });
   for (const heading of ["Personal", "Security & data", "Getting started"]) {
     await expect(settingsNav.getByText(heading, { exact: true })).toBeVisible();

@@ -5,7 +5,6 @@ import { navigationFor, scaffoldRoutes } from "../../app/web/src/lib/scaffold-ro
 
 const routes = [
   ["/reviews", "My reviews"],
-  ["/help", "Help"],
 ] as const;
 
 test("scaffold navigation reaches the main product areas", async ({ page }, testInfo) => {
@@ -70,6 +69,7 @@ test("every reserved page participates in navigation", async () => {
     "projects/[projectId]/settings/verification",
     "settings/integrations",
     "projects/[projectId]/exports",
+    "help", "help/[article]",
   ].map(route => path.join(root, route, "page.tsx"));
   async function pagesIn(directory: string): Promise<string[]> {
     const entries = await readdir(directory, { withFileTypes: true });
