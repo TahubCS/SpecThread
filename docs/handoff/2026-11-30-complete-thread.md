@@ -23,6 +23,6 @@
 - Checks (2026-11-30, local): `npm run typecheck`, `npx eslint`, `dotnet format app/api
   --verify-no-changes` passed; full `npm test` 510 passed before merging `main`; after merging,
   the docs and thread specs passed. After the review fix (and `main` with PR #49 merged in by a
-  teammate's agent): the release and thread specs (schema, api) 11 passed; full suite below.
+  teammate's agent): the release and thread specs (schema, api) 11 passed; full `npm test` 536 passed.
 - Known issues and risks: the page makes twelve API reads.
 - Next step: review and PR; then move SPEC-64 to Done once merged.
