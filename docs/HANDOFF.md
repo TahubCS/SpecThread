@@ -19,7 +19,7 @@
 - Checks (2026-11-30, local, .NET SDK 10.0.115 with `global.json` pointed at 10.0.100 only while
   checking, not committed): `npm run typecheck`, `npx eslint`, `dotnet format app/api
   --verify-no-changes --no-restore` passed; the integrations, scaffold, and shell specs 24 passed;
-  full `npm test`: see the PR.
+  full `npm test` 499 passed.
 - Known issues and risks: none known beyond the call count in ADR-073.
 - Next step: review and merge; then US-44 (getting started checklist) on its own branch.
 
