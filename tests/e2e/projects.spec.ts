@@ -130,6 +130,25 @@ test("project tabs show its requirements, planned sections keep the frame, and t
   await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Checkout" })).toBeVisible();
 });
 
+test("project settings point to the team for members and invitations, and the old pages redirect there", async ({ page }, testInfo) => {
+  const projectId = await createProject(page, "Roster");
+  await page.goto(`/projects/${projectId}/settings`);
+  const teamLink = page.getByRole("link", { name: /Members and invitations/ });
+  await expect(teamLink).toContainText("Managed on Test team");
+  await page.screenshot({ path: testInfo.outputPath("project-settings-team-link.png"), fullPage: true });
+  await teamLink.click();
+  await expect(page).toHaveURL(/\/teams\/[0-9a-f-]{36}\/members$/);
+  await expect(page.getByRole("heading", { name: "Members", level: 1 })).toBeVisible();
+
+  // The former "if supported" placeholders: membership is the team's (ADR-031, ADR-040).
+  for (const section of ["invitations", "ownership"]) {
+    await page.goto(`/projects/${projectId}/settings/${section}`);
+    await expect(page, section).toHaveURL(new RegExp(`/projects/${projectId}/settings$`));
+    await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+  }
+  await expect(page.getByText("Product data and actions are not connected yet.")).toHaveCount(0);
+});
+
 test("the owner renames a project, and a blank name is rejected", async ({ page }, testInfo) => {
   const projectId = await createProject(page, "Old name");
   await page.getByRole("navigation", { name: "Project sections" }).getByRole("link", { name: "Settings" }).click();
@@ -183,6 +202,7 @@ test("a member who is not the owner can read the project but not change it", asy
   await expect(memberPage.getByText("Only the team Owner or an Admin can rename or archive this project.")).toBeVisible();
   await expect(memberPage.getByLabel("Project name")).toHaveCount(0);
   await expect(memberPage.getByRole("button", { name: "Archive project" })).toHaveCount(0);
+  await expect(memberPage.getByRole("link", { name: /Members and invitations/ })).toContainText("Managed on Test team");
   await context.close();
 });
 

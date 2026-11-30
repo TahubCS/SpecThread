@@ -43,6 +43,27 @@ export async function createTestSession(displayName: string, onboarded = true) {
 }
 
 /**
+ * Adds another session for an existing test user, as if they had signed in on another device,
+ * and returns its ID and cookie. `ageDays` backdates when it was signed in and last refreshed.
+ */
+export async function addTestSession(userId: string, options: { userAgent?: string; ipAddress?: string; ageDays?: number } = {}) {
+  const secret = process.env.SPECTHREAD_TEST_AUTH_SECRET;
+  if (!secret) throw new Error("Test auth secret is missing");
+  const id = randomUUID();
+  const token = randomUUID();
+  const text = (value: string | undefined) => value === undefined ? "NULL" : `'${value.replaceAll("'", "''")}'`;
+  const at = `now() - interval '${Math.trunc(options.ageDays ?? 0)} days'`;
+  await runTestSql(`INSERT INTO public.session (id,"userId",token,"expiresAt","createdAt","updatedAt","userAgent","ipAddress")
+    VALUES ('${id}','${userId}','${token}',now() + interval '1 day',${at},${at},${text(options.userAgent)},${text(options.ipAddress)});`);
+  const cookie: TestCookie = {
+    name: "better-auth.session_token",
+    value: `${token}.${await makeSignature(token, secret)}`,
+    url: "http://127.0.0.1:3100",
+  };
+  return { id, cookie };
+}
+
+/**
  * Creates a team owned by the user directly in the test database and returns its ID.
  * Projects belong to a team, so tests that create a project need one first.
  */
