@@ -13,12 +13,13 @@ dotnet tool restore
 dotnet build app/api --configuration Release
 ```
 
-`SpecThreadDbContext` maps six Better Auth tables and twenty-six product tables in
+`SpecThreadDbContext` maps six Better Auth tables and twenty-seven product tables in
 `public`, with the migrations listed under "Combined migration order" below, ending
 with RequirementDocuments, RequirementUpdatedBy, RequirementCriteriaVersions,
 RequirementMilestone, RequirementFollowUps, RequirementCriteriaVersionTexts,
 RequirementEvidenceEvents, RequirementEvidenceSuggestions, TeamReviewerObserverRoles,
-RequirementComments, RequirementEvents, ProjectReleases, ProjectVerification, and UserPreferences. Startup never calls `EnsureCreated`, `Migrate`, or a database
+RequirementComments, RequirementEvents, ProjectReleases, ProjectVerification, UserPreferences, and
+NotificationSettings. Startup never calls `EnsureCreated`, `Migrate`, or a database
 query. `/health` checks process liveness only; `/health/ready` runs `SELECT 1` when
 called and answers 503 if the database can't be reached (ADR-061). Resolving the context without
 `ConnectionStrings:Database` fails explicitly. Playwright verifies this failure
@@ -333,7 +334,8 @@ and then the evidence and review scripts. ProjectDocuments comes after all of th
 then RequirementDocuments, RequirementUpdatedBy, RequirementCriteriaVersions,
 RequirementMilestone, RequirementFollowUps, RequirementCriteriaVersionTexts,
 RequirementEvidenceEvents, RequirementEvidenceSuggestions, TeamReviewerObserverRoles,
-RequirementComments, RequirementEvents, ProjectReleases, and ProjectVerification.
+RequirementComments, RequirementEvents, ProjectReleases, ProjectVerification, UserPreferences, and
+NotificationSettings.
 
 ## Project documents migration
 
@@ -669,6 +671,24 @@ The second command adds the RLS statements and generates docs/schema/user-prefer
 -rollback.sql offline. Apply it before deploying the API; the previous API never reads the
 table, and until then the web shows every page in UTC and opens the dashboard. Rollback: the
 rollback script drops the table and every saved preference; everyone goes back to the defaults.
+
+## Notification settings migration
+
+NotificationSettings (ADR-080) adds `notification_settings`: one row per user who has saved
+notification settings (user_id primary key, comment_emails, updated_at default `now()`). A user
+with no row gets comment emails. The user foreign key cascades, so a removed account takes its
+settings. RLS is on with no anon/authenticated grants.
+
+```sh
+dotnet ef migrations add NotificationSettings --project app/api --configuration Release
+node scripts/generate-notification-settings.mjs
+```
+
+The second command adds the RLS statements and generates docs/schema/notification-settings.sql
+and -rollback.sql offline. Apply it before deploying the API; the previous API never reads the
+table. Rollback: the rollback script drops the table and every saved setting, so everyone gets
+comment emails again; roll the API back first, since this API reads the table for project member
+lists.
 
 ## Supabase tooling
 

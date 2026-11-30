@@ -61,7 +61,7 @@ Observers get 403 with "Your role on this team can read this project but not cha
 | GET | `/projects/{projectId}/releases` | member | | 200 `ProjectRelease[]`, newest deployment first (ADR-066) |
 | POST | `/projects/{projectId}/releases` | Owner, Admin, Member | `{ tag, environment, deployedOn }` | 201 `ProjectRelease` (400 on a field, including a tag GitHub has no published release for; 409 without a repository, archived, already recorded for that environment, more than 300 changes to compare, or the repository changing; 502/503 GitHub) |
 | GET | `/releases/{releaseId}` | member | | 200 `ProjectRelease` |
-| POST | `/releases/{releaseId}/refresh` | Owner, Admin, Member | | 200 `ProjectRelease`, compared again with every change linked now (409 archived, no repository, or a different repository) |
+| POST | `/releases/{releaseId}/refresh` | Owner, Admin, Member | | 200 `ProjectRelease`, compared again with every change linked now, keeping included changes since removed (409 archived, no repository, or a different repository) |
 | GET | `/projects/{projectId}/verification` | member | | 200 `VerificationSettings` (ADR-070) |
 | PUT | `/projects/{projectId}/verification` | team Owner, Admin | `{ workflow, branch }` | 200 `VerificationSettings` once GitHub confirms the workflow exists and is active (400 on a field; 409 no repository, disabled, archived) |
 | DELETE | `/projects/{projectId}/verification` | team Owner, Admin | | 204; recorded runs stay |
@@ -278,13 +278,17 @@ type AuditEntry = {
 // deployedOn is a calendar date (YYYY-MM-DD, not after tomorrow in UTC). requirements lists those
 // with a linked commit or merged pull request the release's history includes, as compared at
 // comparedAt (compared changes in all); changes linked later count after a refresh.
+// formerRequirements lists those whose included change has since been removed or moved away,
+// named from the link history (ADR-078); they don't count toward Evidence complete, and a
+// refresh keeps the answer for an included change that has since been removed.
 type ProjectRelease = {
   id: string; projectId: string; tag: string; name: string; url: string; sha: string; author: string | null;
   prerelease: boolean; publishedAt: string; environment: string; deployedOn: string;
   recordedBy: string; recordedAt: string; comparedAt: string; compared: number;
-  requirements: { id: string; title: string; archivedAt: string | null;
-    changes: { evidenceId: string; kind: "commit" | "pull_request"; label: string; title: string }[] }[];
+  requirements: ReleaseRequirement[]; formerRequirements: ReleaseRequirement[];
 };
+type ReleaseRequirement = { id: string; title: string; archivedAt: string | null;
+  changes: { evidenceId: string; kind: "commit" | "pull_request"; label: string; title: string }[] };
 // The project's predefined verification (ADR-070). current is false when it was set up for a
 // repository that is no longer connected; it must then be set up again before it can run.
 type VerificationSettings = { configured: boolean; workflow: string | null; branch: string | null;
@@ -328,7 +332,7 @@ type Document = {
   id: string; projectId: string; title: string; fileName: string; contentType: string; sizeBytes: number;
   uploadedBy: string; uploadedByName: string; uploadedAt: string; archivedAt: string | null;
 };
-type ProjectMember = { userId: string; name: string; email: string; joinedAt: string; isOwner: boolean; role: "owner" | "admin" | "member" | "reviewer" | "observer" };
+type ProjectMember = { userId: string; name: string; email: string; joinedAt: string; isOwner: boolean; role: "owner" | "admin" | "member" | "reviewer" | "observer"; commentEmails: boolean };
 type AvailableRepository = {
   installationId: number; repositoryId: number; owner: string; name: string; fullName: string; isPrivate: boolean;
 };
@@ -574,3 +578,17 @@ three, `startTeamId` missing for `team`, given otherwise, or not one of the call
 missing `showArchivedRequirements`; 403 when the token's user has no account record. The save is
 one upsert, so concurrent first saves don't conflict. GET answers `dashboard` with a null team
 when the stored team is one the caller has left.
+
+## Notification settings (ADR-080)
+
+| Method | Path | Who | Body | Success |
+|---|---|---|---|---|
+| GET | `/me/notification-settings` | any signed-in user | | 200 `NotificationSettings`; comment emails on until first saved |
+| PUT | `/me/notification-settings` | existing account | `{ commentEmails }` | 200 `NotificationSettings` |
+
+`NotificationSettings` is `{ commentEmails: boolean, updatedAt: string | null }`. A caller only
+ever reads and writes their own. PUT answers 400 with a field error when `commentEmails` is
+missing or null (a value of another type fails request binding, also 400) and 403 when the
+token's user has no account record. The save is one upsert. `ProjectMember.commentEmails` says
+whether each member wants comment emails, so the web server action that sends them (ADR-059)
+skips those who don't.
