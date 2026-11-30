@@ -104,6 +104,14 @@ scope. Acceptance criteria (ADR-065): each of these changes stores the user and 
 audit entries can't be edited or deleted by users. Every member reads a requirement's changes on
 its History page and the project's newest changes on its audit trail.
 
+Story: an inbox of other people's changes
+
+As a tech lead (Danielle), I want one inbox listing the latest changes other people made across my
+projects so that I see new decisions, links, edits, follow-ups, and comments without opening
+each audit trail. Source: MVP audit scope. Acceptance criteria (ADR-084, US-50): newest first,
+my own changes left out, filterable by kind, each opening its requirement, comment text never
+shown, at most 100 with a note when there are more.
+
 Story: record a release or deployment
 
 As a tech lead (Danielle), I want to record a release or deployment and see which requirements it
@@ -120,6 +128,15 @@ Source: MVP scope. Acceptance criteria (ADR-070): only the predefined verificati
 run, and arbitrary tests are out of scope; the result, time, and run log are stored as evidence on
 the linked requirement. The verification runs in the project's own GitHub Actions, not on
 SpecThread's servers.
+
+Story: milestone progress toward sign-off
+
+As a client reviewer (Robert), I want each milestone or sprint listed with how many of its
+requirements are Evidence complete and Accepted so that I know which milestone is ready for me
+to sign off. Source: scenario "Signing off a contract milestone". Acceptance criteria (ADR-082,
+US-51): each milestone shows its counts and one status (Accepted only when every requirement is
+Accepted; otherwise Ready for sign-off when every one is Evidence complete; otherwise In
+progress); each opens its filtered requirement list, matrix, and PDF export.
 
 Story: export requirements as a PDF
 

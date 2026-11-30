@@ -339,6 +339,10 @@ currently require network access during the web build.
   the Requirements tab and the overview, the row at 390px, and the error page for a
   list whose count is missing, text, or negative. The parser and wording are unit
   tested in tests/api/project-data.spec.ts.
+- Milestones (ADR-082, US-51): tests/api/milestone-progress.spec.ts checks the counts, the
+  three statuses (never Accepted unless every requirement is), the project's order, and the
+  no-milestone group. tests/e2e/milestones.spec.ts opens the page from the overview, reads each
+  card, follows the filtered links, and covers a project without milestones and an Observer.
 - Traceability matrix (ADR-081, US-49): tests/api/traceability.spec.ts checks each part met or
   missing, Evidence complete, the decision wording, and "Not available" when the API sent no
   evidence status. tests/e2e/matrix.spec.ts opens it from the overview, reads the headings and
@@ -516,8 +520,12 @@ currently require network access during the web build.
   tests/api/project-data.spec.ts checks the member field, defaulting to on when an older API
   omits it. tests/e2e/notification-settings.spec.ts turns the switch off with the keyboard and
   back on, keeps the choice after a failed save, shows the error page when the setting can't be
-  read, redirects `/notifications`, checks that no Inbox link is left on desktop or phone, and
-  checks 390px width. scaffold and shell specs no longer use `/notifications` as a placeholder.
+  read, and checks that the Settings sidebar opens the email preference at 390px width.
+- Inbox (ADR-084, US-50): tests/api/inbox.spec.ts checks merging trails newest first, excluding
+  the user's own changes and archived projects, the area filter, and the 100 limit.
+  tests/e2e/inbox.spec.ts has a Reviewer comment and decide. The owner opens the inbox from the
+  sidebar and the header bell. The test checks entry wording, comment privacy, filtering,
+  requirement links, an unreadable project, and phone width.
 - PDF export (ADR-068, US-22). tests/schema/export.spec.ts (API on 5138): active requirements
   with criteria, evidence status, and the latest decision with the reviewer's name (an outdated
   one after a criteria change), a milestone filter (trimmed, and unknown is empty), an Observer

@@ -65,10 +65,11 @@ test("every reserved page participates in navigation", async () => {
     "welcome", "onboarding/project", "onboarding/repository",
     "projects/[projectId]/audit", "projects/[projectId]/matrix",
     "projects/[projectId]/releases", "projects/[projectId]/releases/[releaseId]",
-    "settings", "settings/notifications",
+    "settings", "settings/notifications", "notifications",
     "projects/[projectId]/settings/verification",
     "settings/integrations",
     "projects/[projectId]/exports",
+    "projects/[projectId]/milestones",
     "reviews",
     "help", "help/[article]",
   ].map(route => path.join(root, route, "page.tsx"));
