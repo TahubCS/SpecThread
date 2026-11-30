@@ -26,7 +26,7 @@ heading opens that team's projects view, which shows only that team's projects.
 Every team member can read its projects, requirements, evidence, and decisions.
 Owners, Admins, and Members work on requirements and links. A Reviewer, such as a
 client signing off a milestone, also records review decisions but cannot edit
-requirements or links. An Observer, such as an instructor, only reads (ADR-058), except
+requirements or links. Nobody accepts a requirement they wrote (ADR-085). An Observer, such as an instructor, only reads (ADR-058), except
 that every member, Observers included, can discuss a requirement in its comments without
 changing its status or decision; the requirement's author and thread participants are
 emailed about new comments and replies (ADR-059).
@@ -138,6 +138,15 @@ Source: MVP scope. Acceptance criteria (ADR-070): only the predefined verificati
 run, and arbitrary tests are out of scope; the result, time, and run log are stored as evidence on
 the linked requirement. The verification runs in the project's own GitHub Actions, not on
 SpecThread's servers.
+
+Story: milestone progress toward sign-off
+
+As a client reviewer (Robert), I want each milestone or sprint listed with how many of its
+requirements are Evidence complete and Accepted so that I know which milestone is ready for me
+to sign off. Source: scenario "Signing off a contract milestone". Acceptance criteria (ADR-082,
+US-51): each milestone shows its counts and one status (Accepted only when every requirement is
+Accepted; otherwise Ready for sign-off when every one is Evidence complete; otherwise In
+progress); each opens its filtered requirement list, matrix, and PDF export.
 
 Story: export requirements as a PDF
 
@@ -293,7 +302,7 @@ Use precise product language:
 
 “Evidence complete” means the configured evidence policy is satisfied. Until a configurable policy exists, the team's fixed rule applies (ADR-057, story US-14): an issue is linked; a merged pull request is linked; the checks on the final commit of every merged pull request could be read, at least one passed, and none failed, is still running, or was cancelled (passed, skipped, and neutral are acceptable; only each check's newest run counts, and earlier runs a re-run replaced are shown as history, ADR-063); and every merged pull request is included in a linked release or in a release recorded for the project on its Releases tab (ADR-069). A requirement that is missing any part shows which part. Linked commits and unmerged pull requests neither count toward nor block it. Evidence complete is shown separately from Accepted.
 
-“Accepted” means an authorized human approved the requirement.
+“Accepted” means an authorized human other than the requirement's author approved it (ADR-085).
 
 The plain-language explanations a reviewer can open on a requirement (story US-17) live in
 app/web/src/lib/glossary.ts: issue, pull request, merged, commit, check, release, and the four

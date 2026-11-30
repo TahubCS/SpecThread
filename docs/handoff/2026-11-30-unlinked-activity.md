@@ -19,7 +19,10 @@
   `docs/decisions/ADR-087-unlinked-activity.md`, this file.
 - Decisions and assumptions: ADR-087. No migration and no new configuration. Items linked only by
   archived requirements count as unlinked. Only issues and pull requests are listed.
-- Checks: see the pull request; run before it was opened.
+- Checks: `npm run typecheck`, `npx eslint`, `dotnet format app/api --verify-no-changes`, and the
+  API build passed; full `npm test` 571 passed before merging `main` (PRs #57, #59); after the
+  merge, typecheck, lint, and the scaffold, unlinked, milestones, projects, and evidence tests (45)
+  passed.
 - Known issues and risks: each visit makes one GitHub search call (30 a minute per installation);
   only the 50 most recently updated items are checked.
 - Next step: review and PR; after merging, move SPEC-71 to Done.
