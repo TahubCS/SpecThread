@@ -1,12 +1,14 @@
+.filter { margin: 12px 0 16px; }
 .frame { overflow-x: auto; border: 1px solid var(--app-line); border-radius: 8px; }
 .frame:focus-visible { outline: 2px solid #b5a9f5; outline-offset: 2px; }
-.matrix { width: 100%; min-width: 860px; border-collapse: collapse; text-align: left; font-size: 13px; }
+.matrix { width: 100%; min-width: 760px; border-collapse: collapse; text-align: left; font-size: 13px; }
 .matrix caption { padding: 12px; text-align: left; color: var(--app-text-2); }
-.matrix :is(th, td) { padding: 10px 12px; border-top: 1px solid var(--app-line); vertical-align: top; }
-.matrix thead th { color: var(--app-text-2); font-weight: 500; white-space: nowrap; }
-.matrix tbody th { font-weight: 500; min-width: 200px; }
+.matrix :is(th, td) { padding: 10px; border-top: 1px solid var(--app-line); vertical-align: top; }
+.matrix td { white-space: nowrap; }
+.matrix thead th { color: var(--app-text-2); font-weight: 500; vertical-align: bottom; }
+.matrix tbody th { font-weight: 500; min-width: 160px; }
 .matrix tbody th a { color: var(--app-text); }
 .met { color: var(--app-ok); }
 .missing { color: var(--app-danger); }
 .unknown { color: var(--app-text-2); }
-.cell { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.cell { display: inline-flex; align-items: center; gap: 6px; }

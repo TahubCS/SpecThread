@@ -44,7 +44,7 @@ export default async function Page({ params, searchParams }: PageProps<"/project
         Each active requirement against every part of the Evidence complete rule and its latest decision.
       </p>
       {options.length > 0 && (
-        <form className="requirement-filter" action={`${base}/matrix`} method="get" aria-label="Filter the matrix">
+        <form className={`requirement-filter ${styles.filter}`} action={`${base}/matrix`} method="get" aria-label="Filter the matrix">
           <label htmlFor="milestone-filter">Milestone or sprint</label>
           <select id="milestone-filter" name="milestone" defaultValue={milestone}>
             <option value="">All requirements</option>
