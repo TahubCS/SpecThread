@@ -134,7 +134,8 @@ test("Teams migration locks down browser roles and rolls back without touching e
     await client.query("BEGIN; GRANT SELECT ON teams TO authenticated; SET LOCAL ROLE authenticated;");
     expect((await client.query("SELECT count(*)::int AS count FROM teams")).rows[0].count).toBe(0);
   } finally { await client.query("ROLLBACK"); client.release(); }
-  // Remove the newer project FK before exercising earlier migration rollbacks.
+  // Remove the newer foreign keys to teams and projects before exercising earlier migration rollbacks.
+  await database.pool.query(await readFile("docs/schema/user-preferences-rollback.sql", "utf8"));
   await database.pool.query(await readFile("docs/schema/team-invitations-rollback.sql", "utf8"));
   await database.pool.query(await readFile("docs/schema/team-projects-rollback.sql", "utf8"));
   await database.pool.query(`INSERT INTO projects (name,owner_user_id) VALUES ('Preserved project','owner')`);
@@ -157,4 +158,5 @@ test("Teams migration locks down browser roles and rolls back without touching e
   await database.pool.query(await readFile("docs/schema/team-navigation.sql", "utf8"));
   await database.pool.query(await readFile("docs/schema/team-projects.sql", "utf8"));
   await database.pool.query(await readFile("docs/schema/team-invitations.sql", "utf8"));
+  await database.pool.query(await readFile("docs/schema/user-preferences.sql", "utf8"));
 });
