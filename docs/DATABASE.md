@@ -13,12 +13,12 @@ dotnet tool restore
 dotnet build app/api --configuration Release
 ```
 
-`SpecThreadDbContext` maps six Better Auth tables and twenty-five product tables in
+`SpecThreadDbContext` maps six Better Auth tables and twenty-six product tables in
 `public`, with the migrations listed under "Combined migration order" below, ending
 with RequirementDocuments, RequirementUpdatedBy, RequirementCriteriaVersions,
 RequirementMilestone, RequirementFollowUps, RequirementCriteriaVersionTexts,
 RequirementEvidenceEvents, RequirementEvidenceSuggestions, TeamReviewerObserverRoles,
-RequirementComments, RequirementEvents, ProjectReleases, and ProjectVerification. Startup never calls `EnsureCreated`, `Migrate`, or a database
+RequirementComments, RequirementEvents, ProjectReleases, ProjectVerification, and UserPreferences. Startup never calls `EnsureCreated`, `Migrate`, or a database
 query. `/health` checks process liveness only; `/health/ready` runs `SELECT 1` when
 called and answers 503 if the database can't be reached (ADR-061). Resolving the context without
 `ConnectionStrings:Database` fails explicitly. Playwright verifies this failure
@@ -650,6 +650,25 @@ The second command adds the RLS statements and generates docs/schema/project-ver
 and -rollback.sql offline. Apply it before deploying the API; the previous API never reads the
 tables, and the web hides verification when the previous API answers 404. Rollback: the
 rollback script drops both tables, every setting, and every recorded run.
+
+## User preferences migration
+
+UserPreferences (ADR-075) adds `user_preferences`: one row per user who has saved preferences
+(user_id primary key, time_zone default `UTC`, start_page default `dashboard`, start_team_id,
+show_archived_requirements default false, updated_at). Check constraints limit the zone name to
+1 to 64 characters and the start page to `dashboard`, `projects`, or `team`, with start_team_id
+set exactly for `team`. The user foreign key cascades, so a removed account takes its
+preferences; the team foreign key restricts. RLS is on with no anon/authenticated grants.
+
+```sh
+dotnet ef migrations add UserPreferences --project app/api --configuration Release
+node scripts/generate-user-preferences.mjs
+```
+
+The second command adds the RLS statements and generates docs/schema/user-preferences.sql and
+-rollback.sql offline. Apply it before deploying the API; the previous API never reads the
+table, and until then the web shows every page in UTC and opens the dashboard. Rollback: the
+rollback script drops the table and every saved preference; everyone goes back to the defaults.
 
 ## Supabase tooling
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTimeZone } from "@/lib/preference-data";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, Lock } from "lucide-react";
 import { RepositoryDisconnect, RepositoryPicker } from "@/components/repository-connect";
@@ -15,6 +16,7 @@ const external = { target: "_blank", rel: "noreferrer" } as const;
  * GitHub says they can reach through the SpecThread app, or disconnects it.
  */
 export default async function Page({ params }: PageProps<"/projects/[projectId]/settings/repository">) {
+  const timeZone = await getTimeZone();
   const { projectId } = await params;
   const [project, repository, members] = await Promise.all([
     requireProject(projectId), getProjectRepository(projectId), listMembers(projectId),
@@ -36,7 +38,7 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]/
             {repository.isPrivate && <span className="badge"><Lock size={11} aria-hidden="true" /> Private</span>}
             <p>
               Connected by {members.find(member => member.userId === repository.connectedBy)?.name ?? "a former member"} on{" "}
-              <time dateTime={repository.connectedAt}>{formatDate(repository.connectedAt)}</time>
+              <time dateTime={repository.connectedAt}>{formatDate(repository.connectedAt, timeZone)}</time>
             </p>
           </div>
           {canChange && <RepositoryDisconnect projectId={project.id} fullName={repository.fullName} />}

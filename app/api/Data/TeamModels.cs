@@ -27,6 +27,18 @@ public sealed class UserOnboarding
     public DateTime CompletedAt { get; set; }
 }
 
+// A user's own settings (US-37, ADR-075). Absent until first saved; the API then answers defaults.
+// StartTeamId is set exactly when StartPage is "team".
+public sealed class UserPreferences
+{
+    public required string UserId { get; set; }
+    public required string TimeZone { get; set; }
+    public required string StartPage { get; set; }
+    public Guid? StartTeamId { get; set; }
+    public bool ShowArchivedRequirements { get; set; }
+    public DateTime UpdatedAt { get; set; }
+}
+
 public sealed class TeamInvitation
 {
     public Guid Id { get; set; }

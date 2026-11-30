@@ -24,10 +24,10 @@ test("safeNextPath keeps same-site paths and rejects everything else", () => {
     // Stricter inputs that Better Auth's own callbackURL check rejects with 403.
     "/teams?q=a\\b", "/a%2Fb", "/a%2fb", "/a%5Cb", "/a%5cb", "/tea\u0085ms",
   ]) {
-    expect(safeNextPath(bad), JSON.stringify(bad).slice(0, 40)).toBe("/dashboard");
+    expect(safeNextPath(bad), JSON.stringify(bad).slice(0, 40)).toBe("/start");
   }
   for (const bad of [undefined, null, 42, ["/teams"], { path: "/teams" }]) {
-    expect(safeNextPath(bad)).toBe("/dashboard");
+    expect(safeNextPath(bad)).toBe("/start");
   }
 });
 

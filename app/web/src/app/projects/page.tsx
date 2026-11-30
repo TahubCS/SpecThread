@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTimeZone } from "@/lib/preference-data";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import { Box, ChevronRight } from "lucide-react";
@@ -12,6 +13,7 @@ export const metadata: Metadata = { title: "Projects" };
  * team's heading opens that team's own project list. A failed request reaches the error page.
  */
 export default async function Page() {
+  const timeZone = await getTimeZone();
   const response = await apiFetch("/projects");
   if (!response.ok) throw new Error(`List projects returned ${response.status}.`);
   const projects = parseProjects(await response.json());
@@ -50,7 +52,7 @@ export default async function Page() {
                     <Link className="row" href={`/projects/${project.id}`}>
                       <Box size={16} strokeWidth={1.75} aria-hidden="true" />
                       <span className="row-title">{project.name}</span>
-                      <time className="row-meta" dateTime={project.createdAt}>Created {formatDate(project.createdAt)}</time>
+                      <time className="row-meta" dateTime={project.createdAt}>Created {formatDate(project.createdAt, timeZone)}</time>
                     </Link>
                   </li>
                 ))}

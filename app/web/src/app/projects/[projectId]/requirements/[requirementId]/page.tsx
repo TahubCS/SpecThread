@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTimeZone } from "@/lib/preference-data";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { ArrowLeft, FileText, Pencil } from "lucide-react";
@@ -39,6 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * edit and archive while it can change and the viewer's team role allows it (ADR-058).
  */
 export default async function Page({ params }: Props) {
+  const timeZone = await getTimeZone();
   const { projectId, requirementId } = await params;
   // One round of parallel reads. Each is authorized by the API, and requireRequirement still
   // shows the not-found page before anything renders when the requirement is in another project.
@@ -74,8 +76,8 @@ export default async function Page({ params }: Props) {
         {editable && <Link className="button secondary" href={`${base}/${requirement.id}/edit`}><Pencil size={14} aria-hidden="true" /> Edit</Link>}
       </header>
       <p className="requirement-meta">
-        Version {requirement.version} · Created by {nameOf(requirement.createdBy)} on <time dateTime={requirement.createdAt}>{formatDate(requirement.createdAt)}</time>
-        {" "}· Updated by {nameOf(requirement.updatedBy)} on <time dateTime={requirement.updatedAt}>{formatDate(requirement.updatedAt)}</time>
+        Version {requirement.version} · Created by {nameOf(requirement.createdBy)} on <time dateTime={requirement.createdAt}>{formatDate(requirement.createdAt, timeZone)}</time>
+        {" "}· Updated by {nameOf(requirement.updatedBy)} on <time dateTime={requirement.updatedAt}>{formatDate(requirement.updatedAt, timeZone)}</time>
         {requirement.criteriaVersion !== null && <>
           {" "}· <Link href={`${base}/${requirement.id}/history`}>Criteria version {requirement.criteriaVersion}</Link>
         </>}
@@ -84,7 +86,7 @@ export default async function Page({ params }: Props) {
       <Glossary />
       {requirement.archivedAt && (
         <p className="notice">
-          This requirement was archived on {formatDate(requirement.archivedAt)}. It can&apos;t be edited or reviewed until it is restored.
+          This requirement was archived on {formatDate(requirement.archivedAt, timeZone)}. It can&apos;t be edited or reviewed until it is restored.
         </p>
       )}
       <section className="requirement-section" aria-labelledby="description-heading">

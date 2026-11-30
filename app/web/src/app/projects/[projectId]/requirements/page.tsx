@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Archive, ArrowLeft, FileDown, Plus } from "lucide-react";
 import { RequirementRows } from "@/components/requirement-rows";
+import { displayPreferences } from "@/lib/preference-data";
 import { listMilestones, listRequirements, requireProject } from "@/lib/project-data";
 import { canEditProject, EVIDENCE_FILTER_TEXT, matchesEvidence, parseEvidenceFilter, requirementCounts } from "@/lib/projects";
 
@@ -13,6 +14,8 @@ export const metadata: Metadata = { title: "Requirements" };
  * With `?milestone=` it lists only that milestone or sprint, and the counts above the list say
  * how many of them are Evidence complete and how many are Accepted (ADR-053). With `?evidence=` it
  * lists only those with that evidence status, as the project overview's counts link to (US-18).
+ * When the user's preferences show archived requirements by default (US-37, ADR-075), the active
+ * list is followed by an Archived section with the same filters.
  */
 export default async function Page({ params, searchParams }: PageProps<"/projects/[projectId]/requirements">) {
   const { projectId } = await params;
@@ -20,10 +23,14 @@ export default async function Page({ params, searchParams }: PageProps<"/project
   const archived = query.archived === "true";
   const milestone = typeof query.milestone === "string" ? query.milestone.trim() : "";
   const evidence = parseEvidenceFilter(query.evidence);
-  const [project, listed, milestones] = await Promise.all([
-    requireProject(projectId), listRequirements(projectId, archived, milestone), listMilestones(projectId),
+  const [project, listed, milestones, preferences] = await Promise.all([
+    requireProject(projectId), listRequirements(projectId, archived, milestone), listMilestones(projectId), displayPreferences(),
   ]);
-  const requirements = evidence ? listed.filter(requirement => matchesEvidence(requirement, evidence)) : listed;
+  const timeZone = preferences.timeZone;
+  const filter = (items: typeof listed) => evidence ? items.filter(requirement => matchesEvidence(requirement, evidence)) : items;
+  const requirements = filter(listed);
+  const alsoArchived = !archived && preferences.showArchivedRequirements
+    ? filter(await listRequirements(projectId, true, milestone)) : null;
   const base = `/projects/${project.id}/requirements`;
   const counts = requirementCounts(requirements);
   // A label used only on archived requirements is not offered, but stays selected when it is in the address.
@@ -79,7 +86,16 @@ export default async function Page({ params, searchParams }: PageProps<"/project
             : milestone ? `${archived ? "No archived requirements" : "No requirements"} in ${milestone}.`
             : archived ? "This project has no archived requirements." : "This project has no requirements yet."
         }</p>
-        : <RequirementRows requirements={requirements} label={archived ? "Archived requirements" : "Requirements"} />}
+        : <RequirementRows requirements={requirements} label={archived ? "Archived requirements" : "Requirements"} timeZone={timeZone} />}
+      {alsoArchived && (
+        <section className="requirement-archived" aria-labelledby="archived-heading">
+          <h2 id="archived-heading">Archived <span className="count">{alsoArchived.length}</span></h2>
+          <p className="muted">Shown because your <Link href="/settings">preferences</Link> show archived requirements.</p>
+          {alsoArchived.length === 0
+            ? <p className="empty">No archived requirements{milestone ? ` in ${milestone}` : ""}.</p>
+            : <RequirementRows requirements={alsoArchived} label="Archived requirements" timeZone={timeZone} />}
+        </section>
+      )}
     </section>
   );
 }
