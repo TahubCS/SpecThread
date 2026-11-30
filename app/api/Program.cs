@@ -43,6 +43,9 @@ builder.Services.AddDbContext<SpecThreadDbContext>(options =>
 });
 
 builder.Services.AddHttpClient<IGitHubClient, GitHubClient>(GitHubClient.Configure);
+// GitHub webhook deliveries queue refreshes that run after the delivery is answered (ADR-086).
+builder.Services.AddSingleton<GitHubWebhookQueue>();
+builder.Services.AddHostedService<GitHubWebhookWorker>();
 
 var app = builder.Build();
 
@@ -84,6 +87,7 @@ app.MapCommentEndpoints();
 app.MapRequirementEventEndpoints();
 app.MapReleaseEndpoints();
 app.MapVerificationEndpoints();
+app.MapGitHubWebhookEndpoints();
 app.MapExportEndpoints();
 app.MapMilestoneEndpoints();
 app.MapTeamEndpoints();

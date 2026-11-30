@@ -65,6 +65,7 @@ Observers get 403 with "Your role on this team can read this project but not cha
 | GET | `/projects/{projectId}/verification` | member | | 200 `VerificationSettings` (ADR-070) |
 | PUT | `/projects/{projectId}/verification` | team Owner, Admin | `{ workflow, branch }` | 200 `VerificationSettings` once GitHub confirms the workflow exists and is active (400 on a field; 409 no repository, disabled, archived) |
 | DELETE | `/projects/{projectId}/verification` | team Owner, Admin | | 204; recorded runs stay |
+| POST | `/github/webhooks` | anonymous; signed by GitHub | the GitHub App's webhook delivery | 202 (refreshes are queued; other events and unlinked items are ignored), 400 when the body isn't JSON, 401 without a valid `X-Hub-Signature-256`, 413 over 1 MB, 503 when `GitHub:WebhookSecret` isn't set (ADR-086) |
 | GET | `/requirements/{requirementId}/verification-runs` | member | | 200 `VerificationRun[]`, newest first, at most 50 |
 | POST | `/requirements/{requirementId}/verification-runs` | Owner, Admin, Member | (body ignored) | 201 `VerificationRun` with status `requested`; 409 not set up, set up for another repository, a run still unfinished, archived, or GitHub refused to start it (kept as `not_started`); 502/503 GitHub |
 | POST | `/requirements/{requirementId}/verification-runs/refresh` | Owner, Admin, Member | | 200 `VerificationRun[]` after reading unfinished runs from GitHub |
