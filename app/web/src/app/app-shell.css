@@ -555,6 +555,7 @@ a.row:focus-visible { outline-offset: -2px; }
 .milestone-status.is-ready { border-color: var(--app-warn); color: var(--app-warn); }
 .milestone-counts { margin: 0; color: var(--app-text-2); font-size: 13px; }
 .milestone-links { display: flex; flex-wrap: wrap; gap: 14px; margin: 0; font-size: 13px; }
+.milestone-links a { text-decoration: underline; text-underline-offset: 3px; }
 .audit-list { display: grid; margin: 0; padding: 0; border: 1px solid var(--app-line); border-radius: 10px; list-style: none; }
 .audit-list > li { display: flex; align-items: flex-start; gap: 12px; padding: 10px 14px; }
 .audit-list > li + li { border-top: 1px solid var(--app-line); }
