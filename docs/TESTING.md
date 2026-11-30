@@ -277,6 +277,25 @@ currently require network access during the web build.
   tests/api/project-data.spec.ts. The reviews migration stays applied in the other
   schema specs, so their migration-history counts include it. Not exercised: two
   reviewers deciding at the same moment.
+- Authors of linked work (US-19): tests/api/evidence-authors.spec.ts checks
+  `evidenceAuthors` (pull request and commit authors, commits inside a pull request, names
+  without an account, duplicates, issues and releases left out, alphabetical order).
+  tests/e2e/evidence.spec.ts checks that nothing shows with only an issue linked, then the
+  list after linking a pull request and a commit, without the issue's reporter or any number.
+- Plain-language explanations (US-17): tests/api/glossary.spec.ts checks that every term has
+  a short explanation without "verified" or "proven", the four product labels are covered, and
+  the Evidence complete rule's wording is unchanged. tests/e2e/glossary.spec.ts opens a word's
+  explanation with Enter and closes it with Escape, opens another by click and closes it by
+  clicking elsewhere, checks `aria-expanded`/`aria-controls`, the phone width, and the folded
+  glossary's ten terms.
+- Evidence status summary (ADR-067, US-18): tests/schema/milestones.spec.ts checks
+  `sharedPullRequests` (shared within the project, an archived requirement counting, another
+  project's link and another repository's same number not counting, issues ignored) before the
+  migration rollback test that drops the milestone column. tests/api/evidence-summary.spec.ts
+  checks the counts, matching, and address parsing; tests/api/project-data.spec.ts the new
+  field's parsing. tests/e2e/evidence-summary.spec.ts checks the overview's six counts, a
+  count opening its filtered list, the "Shares #9" flag, the milestone filter keeping the
+  status, Show all, an unknown status, phone width, and no summary without requirements.
 - Evidence count on requirement lists: tests/schema/reviews.spec.ts checks that the
   list's `evidenceCount` is 0 with nothing linked, counts issues, commits, and
   releases, follows a removed link, and leaves out other requirements' links.

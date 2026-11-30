@@ -21,6 +21,79 @@
   481 passed after.
 - Known issues and risks: none known.
 - Next step: review and merge; then US-41 (sessions) on its own branch.
+## Current task: US-18, evidence status summary across a project (2026-11-28)
+
+- Branch: `feature/us-18-evidence-summary`, from `main` at `d4f0079`. Independent of PRs #34 to
+  #39 (each adds an entry here and an ADR; this one is ADR-067).
+- Scope: Jira SPEC-26 (US-18): counts of requirements by evidence status on the project page,
+  each opening the matching requirements, and requirements sharing a linked pull request flagged.
+- Completed: API `RequirementEndpoints.List` adds `sharedPullRequests` (`SharedPullRequestsAsync`);
+  web `lib/projects.ts` (`EVIDENCE_FILTERS`, `EVIDENCE_FILTER_TEXT`, `parseEvidenceFilter`,
+  `matchesEvidence`, `evidenceSummary`, the new field), the overview's Evidence status counts,
+  the Requirements tab's `?evidence=` filter with Show all, the "Shares #9" row flag, and
+  requirement rows wrapping instead of cutting titles.
+- Changed files: API `Requirements/RequirementEndpoints.cs`; web `lib/projects.ts`,
+  `lib/requirements.ts`, `components/requirement-rows.tsx`, the project overview and
+  Requirements pages, `app/app-shell.css`; tests new `tests/api/evidence-summary.spec.ts`,
+  `tests/e2e/evidence-summary.spec.ts`, updated `tests/api/project-data.spec.ts`,
+  `tests/schema/milestones.spec.ts`; docs DECISIONS (ADR-067), API, PROJECT, TESTING, this file.
+- Decisions and assumptions: counts are of active requirements; sharing is within one project
+  and repository and includes archived requirements; the filter is applied in the web app.
+  No migration or variable.
+- Checks (2026-11-28, local, .NET SDK 10.0.115 with `global.json` pointed at 10.0.100 only
+  while checking, not committed): `npm test` 443 passed; `npm run lint`, `npm run typecheck`,
+  `dotnet format app/api --verify-no-changes --no-restore`, and `git diff --check` passed.
+- Known issues and risks: none known. Note for test authors: tests/schema/milestones.spec.ts
+  rolls back the milestone migration in a later test, so tests that create requirements must
+  come before it.
+- Next step: review and PR.
+
+## Previous task: US-17, plain-language explanations of technical terms (2026-11-28)
+
+- Branch: `feature/us-17-plain-language`, from `main` at `d4f0079`. Independent of PRs #34 to
+  #38 (each adds an entry here).
+- Scope: Jira SPEC-25 (US-17). Terms such as pull request, commit, check, and release have a
+  short explanation available on the page; status labels use the product language (Linked,
+  Check passed, Evidence complete, Accepted).
+- Completed: `app/web/src/lib/glossary.ts` (ten terms and their explanations);
+  `components/glossary.tsx` with `Term` (a word that opens its explanation; keyboard, Escape,
+  and click-away) and `Glossary` (a folded "What do these words mean?" list); the Evidence
+  complete rule's words (issue, merged, pull request, Checks passed, commit, release) use `Term`;
+  the glossary sits under the requirement page's heading; styles.
+- Changed files: web `lib/glossary.ts` (new), `components/glossary.tsx` (new),
+  `components/evidence-status.tsx`, the requirement page, `app/app-shell.css`; tests new
+  `tests/api/glossary.spec.ts`, `tests/e2e/glossary.spec.ts`; docs PROJECT, TESTING, this file.
+- Decisions and assumptions: explanations are written for a client reviewer; the glossary is
+  folded so it doesn't push the requirement down. "Linked", "Evidence complete", and "Accepted"
+  were already the on-screen labels; check results read "Check passed"/"Check failed" once
+  PR #34 (US-12) is merged. No API change, migration, or variable.
+- Checks (2026-11-28, local): `npm test` 441 passed; `npm run lint`, `npm run typecheck`, and
+  `git diff --check` passed. No C# changed.
+- Known issues and risks: other pages (the evidence thread, releases) can add `Term` and
+  `Glossary` once their PRs are merged.
+- Next step: review and PR; then US-18 (project evidence status summary).
+
+## Previous task: US-19, authors of linked commits and pull requests (2026-11-28)
+
+- Branch: `feature/us-19-evidence-authors`, from `main` at `d4f0079`. Independent of PRs #34
+  to #37 (each adds an entry here).
+- Scope: Jira SPEC-27 (US-19). Each requirement lists the distinct authors of its linked
+  commits and pull requests; no contribution score or ranking.
+- Completed: `evidenceAuthors` in `app/web/src/lib/evidence.ts`; `components/evidence-authors.tsx`
+  shown in the requirement page's Evidence section under the Evidence complete status; styles.
+- Changed files: web `lib/evidence.ts`, `components/evidence-authors.tsx` (new), the requirement
+  page, `app/app-shell.css`; tests `tests/api/evidence-authors.spec.ts` (new),
+  `tests/e2e/evidence.spec.ts`; docs PROJECT, TESTING, this file.
+- Decisions and assumptions: authors of the commits inside a linked pull request count too;
+  issue reporters and release authors don't (they are not code authors); a commit author
+  without a GitHub account is listed by the name in the commit; names that differ only in case
+  are listed separately, since they are different GitHub accounts or written names. No API
+  change, migration, or variable.
+- Checks (2026-11-28, local): `npm test` 440 passed; `npm run lint`, `npm run typecheck`, and
+  `git diff --check` passed. No C# changed.
+- Known issues and risks: a pull request lists its first 100 commits (ADR-034), so authors of
+  later commits in a very large pull request are not listed.
+- Next step: review and PR; then US-17 (plain-language explanations).
 
 ## Previous task: US-22, export requirements as a PDF (2026-11-28)
 

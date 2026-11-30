@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { ArrowLeft, FileText, Pencil } from "lucide-react";
+import { EvidenceAuthors } from "@/components/evidence-authors";
 import { EvidenceHistory, EvidencePanel } from "@/components/evidence-panel";
 import { EvidenceStatus } from "@/components/evidence-status";
+import { Glossary } from "@/components/glossary";
 import { RequirementArchive, RequirementRestore } from "@/components/requirement-archive";
 import { RequirementComments } from "@/components/requirement-comments";
 import { RequirementFollowUps } from "@/components/requirement-follow-ups";
@@ -79,6 +81,7 @@ export default async function Page({ params }: Props) {
         </>}
         {" "}· <Link href={`${base}/${requirement.id}/evidence`}>Evidence thread</Link>
       </p>
+      <Glossary />
       {requirement.archivedAt && (
         <p className="notice">
           This requirement was archived on {formatDate(requirement.archivedAt)}. It can&apos;t be edited or reviewed until it is restored.
@@ -132,6 +135,7 @@ export default async function Page({ params }: Props) {
       <section className="requirement-section" aria-labelledby="evidence-heading">
         <h2 id="evidence-heading">Evidence</h2>
         <EvidenceStatus complete={requirement.evidenceComplete} missing={requirement.evidenceMissing} />
+        <EvidenceAuthors evidence={evidence} />
         {repository || evidence.length > 0 ? (
           <EvidencePanel projectId={project.id} requirementId={requirement.id} evidence={evidence} history={evidenceHistory}
             suggestions={suggestions} moveTargets={moveTargets}

@@ -5,4 +5,3 @@ DELETE FROM "__EFMigrationsHistory"
 WHERE "MigrationId" = '20261128072910_RequirementEvents';
 
 COMMIT;
-
