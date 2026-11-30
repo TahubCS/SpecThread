@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTimeZone } from "@/lib/preference-data";
 import Link from "next/link";
 import {
   ArrowLeft, CircleCheck, CircleDashed, CircleDot, CircleX, FilePlus2, GitCommitHorizontal, GitPullRequest, Link2, ListChecks, Scale, Tag,
@@ -38,6 +39,7 @@ function iconFor(event: ThreadEvent): LucideIcon {
  * search several systems. It is read-only; changes are made on the requirement page.
  */
 export default async function Page({ params }: PageProps<"/projects/[projectId]/requirements/[requirementId]/evidence">) {
+  const timeZone = await getTimeZone();
   const { projectId, requirementId } = await params;
   const [project, requirement, members, evidence, history, reviews, versions] = await Promise.all([
     requireProject(projectId), requireRequirement(projectId, requirementId), listMembers(projectId), listEvidence(requirementId),
@@ -94,7 +96,7 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]/
                   </p>
                   <p className="thread-meta">
                     {event.source === "github" ? (event.actor === "GitHub" ? "Reported by GitHub" : `By ${event.actor} on GitHub`) : `By ${event.actor}`}
-                    {" · "}<time dateTime={event.at}>{formatDateTime(event.at)}</time>
+                    {" · "}<time dateTime={event.at}>{formatDateTime(event.at, timeZone)}</time>
                   </p>
                   {event.detail && <p className="thread-detail">{event.detail}</p>}
                 </div>

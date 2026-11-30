@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { FolderKanban } from "lucide-react";
+import { formatDate } from "@/lib/projects";
 import type { TeamProject } from "@/lib/team-projects";
 import styles from "./teams.module.css";
 import { RestoreProjectButton } from "./restore-project-button";
 
-export function TeamProjectTable({ projects, teamName, archived = false, canRestore = false }: {
-  projects: TeamProject[]; teamName: string; archived?: boolean; canRestore?: boolean;
+export function TeamProjectTable({ projects, teamName, archived = false, canRestore = false, timeZone = "UTC" }: {
+  projects: TeamProject[]; teamName: string; archived?: boolean; canRestore?: boolean; timeZone?: string;
 }) {
   if (!projects.length) return (
     <div className={styles.empty}>
@@ -22,7 +23,7 @@ export function TeamProjectTable({ projects, teamName, archived = false, canRest
           <tr key={project.id}>
             <td><Link href={`/projects/${project.id}`} className={styles.projectName}><FolderKanban size={17} aria-hidden="true" />{project.name}</Link></td>
             <td>{project.requirementCount}</td>
-            <td><time dateTime={project.createdAt}>{new Date(project.createdAt).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}</time></td>
+            <td><time dateTime={project.createdAt}>{formatDate(project.createdAt, timeZone)}</time></td>
             {archived && canRestore && <td><RestoreProjectButton project={project} /></td>}
           </tr>
         ))}</tbody>

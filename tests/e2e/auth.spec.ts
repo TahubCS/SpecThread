@@ -52,7 +52,7 @@ for (const path of ["/login", "/signup"]) {
     let attempts = 0;
     await page.route("**/api/auth/sign-in/social", async route => {
       expect(new URL(route.request().url()).origin).toBe("http://127.0.0.1:3100");
-      expect(route.request().postDataJSON()).toMatchObject({ provider: "github", callbackURL: "/dashboard", errorCallbackURL: "/auth/error" });
+      expect(route.request().postDataJSON()).toMatchObject({ provider: "github", callbackURL: "/start", errorCallbackURL: "/auth/error" });
       attempts++;
       await route.fulfill({ status: attempts === 1 ? 500 : 429, json: { message: "private-provider-detail" } });
     });
@@ -121,7 +121,7 @@ test("Google sign-in requests the Google provider", async ({ page }) => {
   await expect(alert).toHaveText("Unable to start Google sign-in. Please try again.");
   // Errors use a distinct color from neutral status notices.
   await expect(alert).toHaveCSS("color", "rgb(255, 201, 204)");
-  expect(body).toMatchObject({ provider: "google", callbackURL: "/dashboard", errorCallbackURL: "/auth/error" });
+  expect(body).toMatchObject({ provider: "google", callbackURL: "/start", errorCallbackURL: "/auth/error" });
 });
 
 test("email login handles wrong passwords, throttling and unverified email by keyboard", async ({ page }) => {
@@ -148,7 +148,7 @@ test("email login handles wrong passwords, throttling and unverified email by ke
   await expect(page.getByText("private-detail")).toHaveCount(0);
   await page.getByRole("button", { name: "Resend verification email" }).click();
   await expect(page.getByRole("status")).toContainText("a new email is on its way");
-  expect(resent).toMatchObject({ email: "person@example.invalid", callbackURL: "/dashboard" });
+  expect(resent).toMatchObject({ email: "person@example.invalid", callbackURL: "/start" });
 });
 
 test("only an unverified email asks the user to check their email, and only a used reset link counts as expired", async ({ page }) => {
@@ -184,7 +184,7 @@ test("sign-up validates the password and then asks the user to check their email
   await page.getByLabel("Password", { exact: true }).fill("a long enough password");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
-  expect(body).toMatchObject({ name: "Person", email: "person@example.invalid", callbackURL: "/dashboard" });
+  expect(body).toMatchObject({ name: "Person", email: "person@example.invalid", callbackURL: "/start" });
 });
 
 test("forgot password never reveals whether an account exists", async ({ page }) => {

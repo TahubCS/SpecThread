@@ -1,5 +1,6 @@
 "use client";
 
+import { useTimeZone } from "@/components/time-zone";
 import { useActionState, useState } from "react";
 import { addComment, deleteComment, editComment, type CommentState } from "@/app/projects/comment-actions";
 import { COMMENT_MAX, canDeleteComment, canEditComment, threadComments, type Comment, type Comments } from "@/lib/comments";
@@ -78,6 +79,7 @@ function nameOf(context: Context, userId: string) {
 
 /** One comment with its author, time, and the Reply, Edit, and Delete actions the viewer may use. */
 function CommentItem({ comment, context }: { comment: Comment; context: Context }) {
+  const timeZone = useTimeZone();
   const bind = <T,>(action: (p: string, r: string, s: CommentState, f: FormData) => Promise<T>) =>
     action.bind(null, context.projectId, context.requirementId);
   const [edited, edit, editing] = useActionState(bind(editComment), initial);
@@ -107,8 +109,8 @@ function CommentItem({ comment, context }: { comment: Comment; context: Context 
     <article className="comment" aria-label={`${label === "comment" ? "Comment" : "Reply"} by ${author}`}>
       <p className="comment-meta">
         <strong>{author}</strong>{" "}
-        <time dateTime={comment.createdAt}>{formatDateTime(comment.createdAt)}</time>
-        {comment.editedAt && <span className="muted"> · Edited <time dateTime={comment.editedAt}>{formatDateTime(comment.editedAt)}</time></span>}
+        <time dateTime={comment.createdAt}>{formatDateTime(comment.createdAt, timeZone)}</time>
+        {comment.editedAt && <span className="muted"> · Edited <time dateTime={comment.editedAt}>{formatDateTime(comment.editedAt, timeZone)}</time></span>}
       </p>
       {mode === "edit" ? (
         <form action={edit}>

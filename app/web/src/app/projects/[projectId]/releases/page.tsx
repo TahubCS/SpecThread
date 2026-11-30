@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTimeZone } from "@/lib/preference-data";
 import Link from "next/link";
 import { Rocket } from "lucide-react";
 import { RecordReleaseForm } from "@/components/release-controls";
@@ -19,6 +20,7 @@ export const maxDuration = 60;
  * it, and how many requirements it includes. Owners, Admins, and Members record one here.
  */
 export default async function Page({ params }: PageProps<"/projects/[projectId]/releases">) {
+  const timeZone = await getTimeZone();
   const { projectId } = await params;
   const project = await requireProject(projectId);
   const [releases, members, repository] = await Promise.all([listReleases(project.id), listMembers(project.id), getProjectRepository(project.id)]);
@@ -57,7 +59,7 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]/
                     <span className="badge">{release.environment}</span>
                     <span className="row-meta">
                       Deployed {formatDeployedOn(release.deployedOn)} · {includedText(release)} · Recorded by{" "}
-                      {people[release.recordedBy] ?? "a former member"} on <time dateTime={release.recordedAt}>{formatDateTime(release.recordedAt)}</time>
+                      {people[release.recordedBy] ?? "a former member"} on <time dateTime={release.recordedAt}>{formatDateTime(release.recordedAt, timeZone)}</time>
                     </span>
                   </Link>
                 </li>

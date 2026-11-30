@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { saveMemberRole, removeTeamMember } from "@/app/teams/[teamId]/actions";
 import { assignableRoles, canManageTeam, teamRoleLabels, type AssignableRole, type Team, type TeamMember } from "@/lib/team-types";
 import { initialsOf } from "@/lib/app-navigation";
+import { formatDate } from "@/lib/projects";
+import { useTimeZone } from "@/components/time-zone";
 import { TeamConfirmation } from "./team-confirmation";
 import styles from "./teams.module.css";
 
@@ -17,6 +19,7 @@ export function TeamMembersTable({ members, team, callerId }: { members: TeamMem
 }
 
 function MemberRow({ member, team, callerId }: { member: TeamMember; team: Team; callerId: string }) {
+  const timeZone = useTimeZone();
   const router = useRouter();
   const [role, setRole] = useState(member.role);
   const [open, setOpen] = useState(false);
@@ -41,7 +44,7 @@ function MemberRow({ member, team, callerId }: { member: TeamMember; team: Team;
       <button className={styles.secondary} type="submit" disabled={saving || role === member.role}>{saving ? "Saving…" : "Save"}</button>
       {saved.message && <span className={styles.error} role="alert">{saved.message}</span>}
     </form> : teamRoleLabels[member.role]}</td>
-    <td><time dateTime={member.joinedAt}>{new Date(member.joinedAt).toLocaleDateString("en", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" })}</time></td>
+    <td><time dateTime={member.joinedAt}>{formatDate(member.joinedAt, timeZone)}</time></td>
     {canManageTeam(team.role) && <td>{canRemove && <>
       <button type="button" className={styles.secondary} aria-label={`Remove ${member.name}`} onClick={() => setOpen(true)}>Remove</button>
       <TeamConfirmation open={open} onClose={() => setOpen(false)} title={`Remove ${member.name}?`}

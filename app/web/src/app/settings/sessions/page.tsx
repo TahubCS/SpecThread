@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SessionsPanel } from "@/components/sessions-panel";
+import { TimeZoneProvider } from "@/components/time-zone";
+import { getTimeZone } from "@/lib/preference-data";
 import { auth } from "@/lib/auth";
 import { isSessionNotFresh, toSessionRows, type SessionRow } from "@/lib/sessions";
 
@@ -23,5 +25,5 @@ export default async function SessionsPage() {
     if (!isSessionNotFresh(error)) throw error;
     rows = null;
   }
-  return <SessionsPanel rows={rows} />;
+  return <TimeZoneProvider timeZone={await getTimeZone()}><SessionsPanel rows={rows} /></TimeZoneProvider>;
 }

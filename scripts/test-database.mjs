@@ -67,6 +67,7 @@ export async function startTestDatabase() {
     await pool.query(await readSql("docs/schema/requirement-events.sql"));
     await pool.query(await readSql("docs/schema/project-releases.sql"));
     await pool.query(await readSql("docs/schema/project-verification.sql"));
+    await pool.query(await readSql("docs/schema/user-preferences.sql"));
     return { name, connectionString, pool, stop };
   } catch (error) {
     await stop();

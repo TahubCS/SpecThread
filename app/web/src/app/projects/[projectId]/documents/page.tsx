@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTimeZone } from "@/lib/preference-data";
 import Link from "next/link";
 import { FileText, Upload } from "lucide-react";
 import { documentTypeLabel, formatFileSize } from "@/lib/documents";
@@ -9,6 +10,7 @@ export const metadata: Metadata = { title: "Documentation" };
 
 /** Lists a project's active reference documents, newest first, each linking to its page. */
 export default async function Page({ params }: PageProps<"/projects/[projectId]/documents">) {
+  const timeZone = await getTimeZone();
   const { projectId } = await params;
   const [project, documents] = await Promise.all([requireProject(projectId), listDocuments(projectId)]);
 
@@ -31,7 +33,7 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]/
                 <FileText size={16} strokeWidth={1.75} aria-hidden="true" />
                 <span className="row-title">{document.title}</span>
                 <span className="row-meta">{documentTypeLabel(document.contentType)} · {formatFileSize(document.sizeBytes)}</span>
-                <time className="row-meta document-row-date" dateTime={document.uploadedAt}>Uploaded {formatDate(document.uploadedAt)}</time>
+                <time className="row-meta document-row-date" dateTime={document.uploadedAt}>Uploaded {formatDate(document.uploadedAt, timeZone)}</time>
               </Link>
             </li>
           ))}

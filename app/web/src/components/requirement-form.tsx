@@ -1,5 +1,6 @@
 "use client";
 
+import { useTimeZone } from "@/components/time-zone";
 import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
@@ -41,6 +42,7 @@ export function RequirementForm({ action, initial, documents, documentsHref, sub
   accepted?: AcceptedCriteria | null;
   milestones?: string[];
 }) {
+  const timeZone = useTimeZone();
   const [state, formAction, pending] = useActionState(action, { errors: null });
   const [title, setTitle] = useState(initial.title);
   const [description, setDescription] = useState(initial.description);
@@ -190,7 +192,7 @@ export function RequirementForm({ action, initial, documents, documentsHref, sub
           <p>
             {accepted
               ? <>This requirement was accepted on criteria version {accepted.criteriaVersion} by {accepted.decidedBy} on{" "}
-                  <time dateTime={accepted.decidedAt}>{formatDate(accepted.decidedAt)}</time>. </>
+                  <time dateTime={accepted.decidedAt}>{formatDate(accepted.decidedAt, timeZone)}</time>. </>
               : <>The current acceptance criteria of this requirement have been accepted. </>}
             That acceptance applies to the previous criteria, not to your changes. If you save, your criteria become a new
             version, the requirement will need a new review, and the earlier decision stays in its history.

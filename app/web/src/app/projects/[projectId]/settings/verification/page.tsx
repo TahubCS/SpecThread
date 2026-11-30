@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTimeZone } from "@/lib/preference-data";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { RemoveVerification, VerificationSettingsForm } from "@/components/verification";
@@ -18,6 +19,7 @@ export const maxDuration = 60;
  * member reads it. A template workflow that runs a predefined Playwright scenario is shown.
  */
 export default async function Page({ params }: PageProps<"/projects/[projectId]/settings/verification">) {
+  const timeZone = await getTimeZone();
   const { projectId } = await params;
   const project = await requireProject(projectId);
   const [settings, repository, members] = await Promise.all([getVerificationSettings(project.id), getProjectRepository(project.id), listMembers(project.id)]);
@@ -41,7 +43,7 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]/
           {settings.configured && (
             <div className="side-card repository-card">
               <p><strong>{settings.workflow}</strong> on <strong>{settings.branch}</strong></p>
-              <p>Set up by {nameOf(settings.configuredBy!)} on <time dateTime={settings.configuredAt!}>{formatDate(settings.configuredAt!)}</time></p>
+              <p>Set up by {nameOf(settings.configuredBy!)} on <time dateTime={settings.configuredAt!}>{formatDate(settings.configuredAt!, timeZone)}</time></p>
               {!settings.current && <p className="notice">This was set up for a repository that is no longer connected. Set it up again.</p>}
             </div>
           )}

@@ -1,0 +1,3 @@
+/* Preferences (US-37): the checkbox sits beside its label, which wraps under itself. */
+.checkbox { display: flex; align-items: flex-start; gap: 8px; font-weight: 500; }
+.checkbox input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--app-text); }

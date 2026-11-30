@@ -1,5 +1,6 @@
 "use client";
 
+import { useTimeZone } from "@/components/time-zone";
 import { useActionState, useState } from "react";
 import { CircleDot, GitCommitHorizontal, GitPullRequest, RefreshCw, Tag, X } from "lucide-react";
 import {
@@ -42,6 +43,7 @@ export function EvidencePanel({ projectId, requirementId, evidence, history = nu
   people: Record<string, string>;
   editable: boolean;
 }) {
+  const timeZone = useTimeZone();
   const [link, linkAction, linking] = useActionState(linkEvidence.bind(null, projectId, requirementId), { reference: "", error: null, linked: 0 });
   const [refreshed, refreshAction, refreshing] = useActionState(refreshEvidence.bind(null, projectId, requirementId), { error: null });
   const [unlinked, unlinkAction, unlinking] = useActionState(unlinkEvidence.bind(null, projectId, requirementId), { error: null });
@@ -74,7 +76,7 @@ export function EvidencePanel({ projectId, requirementId, evidence, history = nu
                     </span>
                   ) : <span className="badge">{item.kind === "release" ? (item.prerelease ? "Pre-release" : "Release") : "Commit"}</span>}
                   <span className="row-meta">
-                    {item.author ? `${item.author} · ` : ""}<time dateTime={item.githubCreatedAt}>{formatDate(item.githubCreatedAt)}</time>
+                    {item.author ? `${item.author} · ` : ""}<time dateTime={item.githubCreatedAt}>{formatDate(item.githubCreatedAt, timeZone)}</time>
                   </span>
                   {editable && moveTargets.length > 0 && (
                     <button type="button" className="button secondary" aria-expanded={movingId === item.id} aria-label={`Move link to ${label}`}
@@ -96,7 +98,7 @@ export function EvidencePanel({ projectId, requirementId, evidence, history = nu
                 {inReleases.length > 0 && <p className="evidence-changes">In {inReleases.length === 1 ? "release" : "releases"} {inReleases.join(", ")}</p>}
                 <p className="evidence-changes">
                   {item.source === "suggested" ? "Suggested, confirmed" : "Linked"} by {people[item.linkedBy] ?? "a former member"} on{" "}
-                  <time dateTime={item.linkedAt}>{formatDate(item.linkedAt)}</time>
+                  <time dateTime={item.linkedAt}>{formatDate(item.linkedAt, timeZone)}</time>
                 </p>
                 {movingId === item.id && (
                   <MoveForm evidenceId={item.id} label={label} targets={moveTargets} action={moveAction} pending={moving}
@@ -112,7 +114,7 @@ export function EvidencePanel({ projectId, requirementId, evidence, history = nu
       {evidence.length > 0 && (
         <form className="evidence-refresh" action={refreshAction}>
           <span className="muted">
-            From {repository}. {lastChecked && <>Last read from GitHub <time dateTime={lastChecked}>{formatDate(lastChecked)}</time>.</>}
+            From {repository}. {lastChecked && <>Last read from GitHub <time dateTime={lastChecked}>{formatDate(lastChecked, timeZone)}</time>.</>}
           </span>
           {editable && (
             <button className="button secondary" type="submit" disabled={refreshing}>
@@ -221,13 +223,14 @@ function Suggestions({ projectId, requirementId, suggestions, editable }: {
 
 /** Lists changes to the evidence links, newest first, with who made each change and when. */
 export function EvidenceHistory({ history, people }: { history: EvidenceEvent[]; people: Record<string, string> }) {
+  const timeZone = useTimeZone();
   return (
     <ol className="follow-up-history" aria-label="Evidence link changes">
       {history.map(event => (
         <li key={event.id}>
           <span>{evidenceEventText(event)}</span>{" "}
           <span className="muted">
-            by {people[event.actor] ?? "a former member"} on <time dateTime={event.occurredAt}>{formatDate(event.occurredAt)}</time>
+            by {people[event.actor] ?? "a former member"} on <time dateTime={event.occurredAt}>{formatDate(event.occurredAt, timeZone)}</time>
           </span>
         </li>
       ))}
@@ -304,6 +307,7 @@ function SearchForm({ projectId, requirementId, repository, evidence, linkAction
 
 /** Renders a pull request's totals with its commits, which open on demand. */
 function PullRequestCommits({ item, changes }: { item: Evidence; changes: string | null }) {
+  const timeZone = useTimeZone();
   const commits = item.commits ?? [];
   const total = item.commitCount ?? commits.length;
   const summary = `${total === 1 ? "1 commit" : `${total} commits`}${changes ? `, ${changes}` : ""}`;
@@ -317,7 +321,7 @@ function PullRequestCommits({ item, changes }: { item: Evidence; changes: string
             <span className="evidence-number">{commit.sha.slice(0, 7)}</span>
             <a href={commit.url} {...external}>{commit.message}<span className="sr-only"> (opens GitHub in a new tab)</span></a>
             <span className="row-meta">
-              {commit.author ? `${commit.author} · ` : ""}<time dateTime={commit.date}>{formatDate(commit.date)}</time>
+              {commit.author ? `${commit.author} · ` : ""}<time dateTime={commit.date}>{formatDate(commit.date, timeZone)}</time>
             </span>
           </li>
         ))}
@@ -334,6 +338,7 @@ function PullRequestCommits({ item, changes }: { item: Evidence; changes: string
  * marked "Earlier run" (ADR-063). Renders nothing for issues.
  */
 function Checks({ item }: { item: Evidence }) {
+  const timeZone = useTimeZone();
   const summary = checkSummary(item);
   if (!summary) return null;
   const checks = item.checks ?? [];
@@ -351,8 +356,8 @@ function Checks({ item }: { item: Evidence }) {
               : <span className="check-name">{check.name}</span>}
             {check.superseded && <span className="badge">Earlier run</span>}
             {check.completedAt
-              ? <span className="row-meta">Finished <time dateTime={check.completedAt}>{formatDateTime(check.completedAt)}</time></span>
-              : check.startedAt && <span className="row-meta">Started <time dateTime={check.startedAt}>{formatDateTime(check.startedAt)}</time></span>}
+              ? <span className="row-meta">Finished <time dateTime={check.completedAt}>{formatDateTime(check.completedAt, timeZone)}</time></span>
+              : check.startedAt && <span className="row-meta">Started <time dateTime={check.startedAt}>{formatDateTime(check.startedAt, timeZone)}</time></span>}
           </li>
         ))}
       </ul>

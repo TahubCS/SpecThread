@@ -556,3 +556,21 @@ framework messages include raw token URLs. Production proxy logs must also avoid
 recording invitation secrets. Project management writes share the team transaction
 lock with role/removal/transfer changes and construct their response before commit,
 so concurrent revocation cannot commit a write and then fail its membership read.
+
+## Preferences (ADR-075)
+
+| Method | Path | Who | Body | Success |
+|---|---|---|---|---|
+| GET | `/me/preferences` | any signed-in user | | 200 `Preferences`; the defaults until first saved |
+| PUT | `/me/preferences` | existing account | `{ timeZone, startPage, startTeamId, showArchivedRequirements }` | 200 `Preferences` |
+| GET | `/time-zones` | any signed-in user | | 200 `string[]`: the IANA zones this server accepts, UTC first |
+
+`Preferences` is `{ timeZone, startPage: "dashboard" | "projects" | "team", startTeamId: uuid | null,
+showArchivedRequirements: boolean, updatedAt: string | null }`. Defaults are UTC, dashboard, no
+team, false, and a null `updatedAt`. A caller only ever reads and writes their own. PUT replaces
+every value and answers 400 with field errors for a zone that isn't an IANA name this server
+knows (Windows names such as "Eastern Standard Time" are refused), a start page other than the
+three, `startTeamId` missing for `team`, given otherwise, or not one of the caller's teams, and a
+missing `showArchivedRequirements`; 403 when the token's user has no account record. The save is
+one upsert, so concurrent first saves don't conflict. GET answers `dashboard` with a null team
+when the stored team is one the caller has left.
