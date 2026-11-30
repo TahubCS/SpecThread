@@ -60,7 +60,8 @@ const runResult: Partial<Record<NonNullable<VerificationRun["result"]>, Evidence
  * restore, milestone set or cleared), each saved version of its acceptance criteria, every change
  * to its evidence links and follow-up links, what GitHub reported for the work that is linked now
  * (issues and pull requests opened, merged, or closed; commits; every finished check run; releases
- * published), the releases recorded for the project that include it, every verification run
+ * published), the releases recorded for the project that include it or did through a change since
+ * unlinked or moved away, every verification run
  * requested and how it finished, every comment posted, edited, or deleted (never its text), and
  * every review decision with its note.
  *
@@ -157,14 +158,19 @@ export function buildThread({
       text: followUpEventText(event, requirement.id), actor: nameOf(event.actor), page: requirementPath(other) });
   }
 
+  // A release that included a change since unlinked or moved away still happened, so it stays,
+  // saying the change no longer counts here.
   for (const release of releases ?? []) {
     const included = release.requirements.find(item => item.id === requirement.id);
-    if (!included) continue;
+    const former = included ? undefined : release.formerRequirements.find(item => item.id === requirement.id);
+    if (!included && !former) continue;
+    const labels = (included ?? former)!.changes.map(change => change.label).join(", ");
     const name = release.name && release.name !== release.tag ? ` “${release.name}”` : "";
     add({ id: `deployment-${release.id}`, at: release.recordedAt, kind: "deployment", source: "specthread",
       text: `Release ${release.tag}${name} recorded as deployed to ${release.environment} on ${formatDeployedOn(release.deployedOn)}`,
       actor: nameOf(release.recordedBy), page: `${projectPath}/releases/${release.id}`,
-      detail: included.changes.length > 0 ? `Includes ${included.changes.map(change => change.label).join(", ")}` : null });
+      detail: !labels ? null : included ? `Includes ${labels}` : `Included ${labels}, since unlinked from this requirement`,
+    });
   }
 
   for (const run of runs ?? []) {

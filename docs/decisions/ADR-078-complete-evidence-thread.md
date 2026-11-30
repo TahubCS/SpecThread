@@ -28,12 +28,18 @@ Each has its own marker. On the page, each of these sources and the earlier link
 criteria versions is read on its own: when one fails for any reason, the rest of the thread
 shows and a notice names the part that is missing.
 
-Consequences: The page makes twelve API reads instead of seven. As with GitHub's events, a
-recorded release is listed by the links as they are now: the API works out a release's
-requirements from the changes still linked, so a release whose only linked change was later
-unlinked or moved no longer shows on this requirement's thread (it still shows on the Releases
-tab). The API lists at most the newest 50 verification runs, so a requirement with more says
-that only the newest 50 are shown. The page's note says both. The thread shows comment
-activity but not comment text, so a reviewer reads the discussion on the requirement page. A
-recorded release is placed by when it was recorded, not its deployment date, which has no time
-of day. Rollback: revert the web change; nothing is stored.
+A recorded release also stays on the thread of a requirement whose included change was since
+removed or moved away, saying "Included #9, since unlinked from this requirement". For that, the
+release response gains `formerRequirements`: requirements a change was linked to when the release
+was found to include it, named from the link history (removed and moved-out events keep the
+change's ID, label, and title). A refresh keeps the answer for an included change that has since
+been removed, so the history survives it; a moved change is still linked and is compared again.
+Former requirements never count toward Evidence complete and aren't listed on the Releases tab.
+
+Consequences: The page makes twelve API reads instead of seven. Listing a release reads the link
+history of its included changes. `compared` counts the removed changes a refresh kept. The API
+lists at most the newest 50 verification runs, so a requirement with more says that only the
+newest 50 are shown. A recorded release is placed by when it was recorded, not its deployment
+date, which has no time of day. Rollback: revert the web change and the API change; the only
+stored difference is the removed changes a refresh kept in a release's comparison, which the
+previous API ignores.

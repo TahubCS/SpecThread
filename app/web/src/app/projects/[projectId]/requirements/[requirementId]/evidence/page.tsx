@@ -151,7 +151,7 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]/
           <p className="muted thread-note">Only the newest {VERIFICATION_RUNS_MAX} verification runs are shown.</p>
         )}
         <p className="muted thread-note">
-          GitHub events and recorded releases are those of the work linked now, as of the last read from GitHub. Times are in UTC.{" "}
+          GitHub events are those of the work linked now, as of the last read from GitHub.{" "}
           <Link href={detail}>Change links or record a decision</Link> on the requirement page.
         </p>
       </section>

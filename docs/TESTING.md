@@ -346,7 +346,10 @@ currently require network access during the web build.
   directions, and comment changes without their text, each with its link; and a browser
   test that posts a comment, seeds a milestone, a recorded release, and a finished run,
   checks their wording and links, then fails the release list and sees the notice while
-  the rest of the thread stays.
+  the rest of the thread stays. tests/schema/releases.spec.ts moves one included change
+  and removes another, and checks `formerRequirements`, that a refresh keeps it, and that
+  it doesn't count toward Evidence complete; the thread test words such a release as
+  "since unlinked from this requirement", and the 50-run note is checked in the browser.
 - API: health response without database credentials, development OpenAPI, and
   unknown routes (401 anonymous, 404 authenticated).
 - API JWT validation: valid tokens identify the user; missing, malformed,

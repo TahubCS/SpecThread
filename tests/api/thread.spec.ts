@@ -129,6 +129,7 @@ test("the thread also lists requirement changes, recorded releases, verification
     prerelease: false, publishedAt: "2026-09-14T10:00:00Z", environment: "Production", deployedOn: "2026-09-15", recordedBy: "u1",
     recordedAt: tag === "v1.3" ? "2026-09-15T12:00:00Z" : "2026-09-16T12:00:00Z", comparedAt: "2026-09-15T12:00:00Z", compared: 1,
     requirements: included ? [{ id: "r1", title: "Guest pays", archivedAt: null, changes: [{ evidenceId: "e-pr", kind: "pull_request", label: "#9", title: "Add guest checkout" }] }] : [],
+    formerRequirements: [],
   });
   const run = (id: string, status: VerificationRun["status"], result: VerificationRun["result"], requestedAt: string, completedAt: string | null): VerificationRun => ({
     id, requirementId: "r1", workflow: "specthread.yml", branch: "main", status, result, requestedBy: "u1", requestedAt,
@@ -148,7 +149,11 @@ test("the thread also lists requirement changes, recorded releases, verification
       { id: "c2", requirementId: "r1", action: "edited", version: 2, changes: ["title", "criteria"], milestone: null, actor: "u1", occurredAt: "2026-09-02T10:00:00Z" },
       { id: "c1", requirementId: "r1", action: "created", version: 1, changes: null, milestone: null, actor: "u1", occurredAt: "2026-09-01T10:00:00Z" },
     ],
-    releases: [release("rel-2", "v1.4", false), release("rel-1", "v1.3", true)],
+    releases: [
+      { ...release("rel-3", "v1.5", false), recordedAt: "2026-09-16T13:00:00Z",
+        formerRequirements: [{ id: "r1", title: "Guest pays", archivedAt: null, changes: [{ evidenceId: "e-old", kind: "commit", label: "abc1234", title: "Old fix" }] }] },
+      release("rel-2", "v1.4", false), release("rel-1", "v1.3", true),
+    ],
     runs,
     followUps: [
       { id: "f2", requirementId: "r2", requirementTitle: "Guest refunds", originalRequirementId: "r1", originalTitle: "Guest pays", action: "added",
@@ -173,6 +178,8 @@ test("the thread also lists requirement changes, recorded releases, verification
     ["2026-09-12T10:00:00Z", "Deleted Robert’s reply", "Danielle", null],
     // Only releases that include this requirement, with the linked changes that put it there.
     ["2026-09-15T12:00:00Z", "Release v1.3 “Summer” recorded as deployed to Production on Sep 15, 2026", "Danielle", "Includes #9"],
+    // A release that included a change since unlinked or moved away stays, and says so.
+    ["2026-09-16T13:00:00Z", "Release v1.5 recorded as deployed to Production on Sep 15, 2026", "Danielle", "Included abc1234, since unlinked from this requirement"],
     ["2026-09-17T10:00:00Z", "Verification requested: specthread.yml on main", "Danielle", null],
     ["2026-09-17T10:05:00Z", "Check passed: verification specthread.yml on main", "GitHub", null],
     ["2026-09-18T10:00:00Z", "Verification requested: specthread.yml on main", "Danielle", null],
@@ -185,7 +192,7 @@ test("the thread also lists requirement changes, recorded releases, verification
   expect(unfinishedRuns(runs)).toBe(1);
   expect(unfinishedRuns(null)).toBe(0);
   // Releases, follow-ups, and comments open their SpecThread page; a finished run opens its log on GitHub.
-  expect(thread.find(event => event.kind === "deployment")).toMatchObject({ page: "/projects/p1/releases/rel-1", url: null, source: "specthread" });
+  expect(thread.find(event => event.id === "deployment-rel-1")).toMatchObject({ page: "/projects/p1/releases/rel-1", url: null, source: "specthread" });
   expect(thread.filter(event => event.kind === "follow_up").map(event => event.page))
     .toEqual(["/projects/p1/requirements/r0", "/projects/p1/requirements/r2"]);
   expect(thread.filter(event => event.kind === "comment").every(event => event.page === "/projects/p1/requirements/r1#comments")).toBe(true);
