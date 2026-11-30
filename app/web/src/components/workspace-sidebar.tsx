@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 import {
-  FileText, FolderKanban, House, Plus, Search, Users, X,
+  FileText, FolderKanban, House, Inbox, Plus, Search, Users, X,
   type LucideIcon,
 } from "lucide-react";
 import { AppNavLink } from "./app-nav-link";
@@ -13,6 +13,7 @@ import { TeamSidebarLinks } from "./teams/team-sidebar-links";
 
 const destinations = [
   { label: "Overview", href: "/dashboard", icon: House },
+  { label: "Inbox", href: "/notifications", icon: Inbox },
   { label: "Reviews", href: "/reviews", icon: FileText },
   { label: "Projects", href: "/projects", icon: FolderKanban },
   { label: "Teams", href: "/teams", icon: Users },
@@ -23,6 +24,7 @@ export function workspaceTitleFor(pathname: string) {
   if (pathname.startsWith("/projects")) return "Projects";
   if (pathname.startsWith("/teams")) return "Teams";
   if (pathname.startsWith("/reviews")) return "Reviews";
+  if (pathname.startsWith("/notifications")) return "Inbox";
   return "Overview";
 }
 
@@ -66,6 +68,7 @@ export function WorkspaceSidebar() {
         <div className="app-nav-group">
           <p className="app-nav-heading">My work</p>
           {link("/dashboard", "Overview", House, true)}
+          {link("/notifications", "Inbox", Inbox)}
           {link("/reviews", "Reviews", FileText)}
         </div>
         <div className="app-nav-group">
