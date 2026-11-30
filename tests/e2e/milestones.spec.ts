@@ -29,14 +29,21 @@ async function createProject(page: Page, requirements: { title: string; mileston
   return { projectId, urls };
 }
 
-test("milestones count their requirements, say when one is Accepted, and open its filtered views", async ({ page }, testInfo) => {
+test("milestones count their requirements, say when one is Accepted, and open its filtered views", async ({ page, browser }, testInfo) => {
   const { projectId, urls } = await createProject(page, [
     { title: "Guest pays", milestone: "Sprint 1" }, { title: "Order ships", milestone: "Sprint 2" }, { title: "Refunds", milestone: null },
   ]);
-  await page.goto(urls[0]);
-  await page.getByRole("radio", { name: "Accept", exact: true }).check();
-  await page.getByRole("button", { name: "Record decision" }).click();
-  await expect(page.getByRole("button", { name: "Record decision" })).toBeEnabled();
+  // A Reviewer accepts "Guest pays", since nobody accepts a requirement they wrote (no-self-accept rule).
+  const reviewer = await createTestSession("Robert Client");
+  await addTestTeamMember(projectId, reviewer.userId, "reviewer");
+  const context = await browser.newContext({ baseURL: new URL(page.url()).origin });
+  await context.addCookies([reviewer.cookie]);
+  const robert = await context.newPage();
+  await robert.goto(urls[0]);
+  await robert.getByRole("radio", { name: "Accept", exact: true }).check();
+  await robert.getByRole("button", { name: "Record decision" }).click();
+  await expect(robert.getByRole("button", { name: "Record decision" })).toBeEnabled();
+  await context.close();
 
   await page.goto(`/projects/${projectId}`);
   await page.getByRole("link", { name: "Milestones", exact: true }).click();
