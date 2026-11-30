@@ -13,7 +13,9 @@
   `tests/e2e/scaffold.spec.ts`; docs PROJECT, TESTING, `docs/decisions/ADR-080-traceability-matrix.md`,
   this file.
 - Decisions and assumptions: ADR-080. No endpoint, migration, or variable.
-- Checks: see the pull request; run before it was opened.
+- Checks (2026-11-30, local): `npm run typecheck`, `npx eslint`, `dotnet format app/api
+  --verify-no-changes` passed; the traceability, matrix, and scaffold specs 10 passed; full
+  `npm test` 536 passed.
 - Known issues and risks: `teams.module.css` uses `var(--app-muted)`, which no stylesheet
   defines, so those captions inherit the text colour; not changed here.
 - Next step: review and PR; then move SPEC-66 to Done once merged.
