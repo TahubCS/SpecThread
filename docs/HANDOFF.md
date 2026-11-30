@@ -21,7 +21,7 @@
 - Checks (2026-11-30, local, .NET SDK 10.0.115 with `global.json` pointed at 10.0.100 only while
   checking, not committed): `npm run typecheck`, `npx eslint`, `dotnet format app/api
   --verify-no-changes --no-restore` passed; the getting-started, scaffold, shell, protection, and
-  onboarding specs 40 passed; full `npm test`: see the PR.
+  onboarding specs 40 passed; full `npm test` 499 passed.
 - Known issues and risks: `lib/integration-data.ts` in #46 reads repositories the same way; once both
   merge, the two small readers could share one helper.
 - Next step: review and merge; then US-37 (preferences) once #44 to #46 are in, or US-36 (help).
