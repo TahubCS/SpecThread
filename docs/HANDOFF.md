@@ -31,7 +31,8 @@
 - Checks (2026-11-30, local, .NET SDK 10.0.115 with `global.json` pointed at 10.0.100 only while
   checking, not committed): `npm run typecheck`, `npx eslint`, `dotnet format app/api
   --verify-no-changes --no-restore` passed; `dotnet ef migrations has-pending-model-changes`
-  reported none; the preferences specs (schema 5, api 4, e2e 6) passed; full `npm test`: see the PR.
+  reported none; the preferences specs (schema 5, api 4, e2e 6) passed; full `npm test` 507 passed
+  after merging `main` at `d50262e`, and 523 after merging it at `06c598d`.
 - Known issues and risks: other branches that add a migration must bump the same counts; #46 and
   #47 add date-free pages, so they don't need the zone.
 - Next step: review and merge; then US-39 (comment email opt-out) on its own branch.
