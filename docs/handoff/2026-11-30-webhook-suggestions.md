@@ -10,7 +10,8 @@
   suggestion story), `docs/TESTING.md`, this file.
 - Decisions and assumptions: none new; ADR-056 and ADR-086 already cover it. Suggestions are never
   linked on their own (ADR-036).
-- Checks: see the pull request; run before it was opened.
+- Checks: `tests/schema/github-webhooks.spec.ts` 6 passed, `npm run typecheck` and `npx eslint`
+  passed. The full suite wasn't run locally because only a test and docs changed; CI runs it.
 - Known issues and risks: none known. It works only once the webhook is set up in production
   (docs/DEPLOYMENT.md).
 - Next step: review and PR; after merging, move SPEC-74 to Done.
