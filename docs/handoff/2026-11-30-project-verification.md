@@ -15,7 +15,8 @@
   `tests/e2e/project-verification.spec.ts` (new), `tests/e2e/scaffold.spec.ts`; docs API, PROJECT,
   HANDOFF, `docs/decisions/ADR-089-project-verification-runs.md`, this file.
 - Decisions and assumptions: ADR-089. No migration, no configuration, no GitHub calls.
-- Checks: see the pull request; run before it was opened.
+- Checks: `npm run typecheck`, `npx eslint`, `dotnet format app/api --verify-no-changes`, and the
+  API build passed; full `npm test` 579 passed.
 - Known issues and risks: counts describe only the newest 100 runs. PRs #61 and #62 change the
   same HANDOFF placeholder line, so whichever merges later resolves it.
 - Next step: review and PR; after merging, move SPEC-73 to Done.
