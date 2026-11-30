@@ -343,6 +343,11 @@ currently require network access during the web build.
   three statuses (never Accepted unless every requirement is), the project's order, and the
   no-milestone group. tests/e2e/milestones.spec.ts opens the page from the overview, reads each
   card, follows the filtered links, and covers a project without milestones and an Observer.
+- Traceability matrix (ADR-081, US-49): tests/api/traceability.spec.ts checks each part met or
+  missing, Evidence complete, the decision wording, and "Not available" when the API sent no
+  evidence status. tests/e2e/matrix.spec.ts opens it from the overview, reads the headings and
+  rows, filters one milestone, opens a requirement, checks phone width, the empty states, and
+  an Observer reading it.
 - My reviews (ADR-083, US-48): tests/api/review-queue.spec.ts checks which requirements wait
   (no decision, criteria changed, changed since) and which don't (a current decision of any
   kind, archived requirements, archived projects, Observer projects), the order (Evidence

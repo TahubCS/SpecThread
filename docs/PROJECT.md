@@ -87,6 +87,15 @@ scenario "Checking student team progress before sprint review". Acceptance crite
 the project page shows counts of requirements by evidence status; each count opens the list of
 matching requirements; requirements that share the same linked pull request are flagged.
 
+Story: a traceability matrix
+
+As an instructor (Angela), I want one table with a row per requirement and a column for each part
+of the evidence rule and the review decision so that I can see where every requirement stands
+before sprint review. Source: scenario "Checking student team progress before sprint review".
+Acceptance criteria (ADR-081, US-49): each evidence cell says Met, Missing, or Not available in
+words; the matrix can be limited to one milestone; each requirement opens its page; every
+member can read it.
+
 Story: audit important changes
 
 As a tech lead (Danielle), I want every important change (requirement edits, links, releases,
