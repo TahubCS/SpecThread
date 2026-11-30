@@ -30,7 +30,7 @@
   committed): `npm run typecheck`, `npx eslint`, `dotnet format app/api --verify-no-changes`
   passed; `dotnet ef migrations has-pending-model-changes` reports none; the notification
   settings (schema and e2e), preferences, comments, project data, scaffold, shell, and docs specs
-  passed; full `npm test`: see the PR.
+  passed; full `npm test` 541 passed.
 - Known issues and risks: Help (#52) also edits `tests/e2e/scaffold.spec.ts` next to the
   `/notifications` line, so whichever merges second needs that small conflict resolved. Emails
   are only logged in tests, so the skip is covered by the recipient unit test and the member-list
