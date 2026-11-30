@@ -2,9 +2,8 @@
 
 ## Current task: US-44, getting started checklist with guided setup (2026-11-30)
 
-- Branch: `feature/getting-started`, from `main` at `56496ba` (after PR #40). Independent of open
-  PRs #44 (US-46, ADR-071), #45 (US-41, ADR-072), and #46 (US-42, ADR-073); each adds an entry here
-  and an ADR.
+- Branch: `feature/getting-started`, from `main` at `56496ba`, with `main` integrated at
+  `06c598d`.
 - Scope: Jira SPEC-61 (US-44), epic F8 (SPEC-52). Welcome shows a checklist from real data; Project
   setup reuses the create-project form; Repository setup lists projects and opens repository
   settings, marking connected ones; nothing new is stored. Recorded as ADR-074.
@@ -22,10 +21,83 @@
   checking, not committed): `npm run typecheck`, `npx eslint`, `dotnet format app/api
   --verify-no-changes --no-restore` passed; the getting-started, scaffold, shell, protection, and
   onboarding specs 40 passed; full `npm test` 499 passed.
-- Known issues and risks: `lib/integration-data.ts` in #46 reads repositories the same way; once both
-  merge, the two small readers could share one helper.
-- Next step: review and merge; then US-37 (preferences) once #44 to #46 are in, or US-36 (help).
+- Known issues and risks: the getting-started and integrations loaders read repository details
+  separately; they could share one helper if this is revisited.
+- Next step: review and merge; then US-37 (preferences) or US-36 (help).
 
+## Previous task: US-42, integrations overview (2026-11-30)
+
+- Branch: `feature/integrations-overview`, from `main` at `56496ba` (after PR #40), with current
+  `main` integrated at `cce804a` (after PRs #44 and #45). Their entries and ADRs are preserved below.
+- Scope: Jira SPEC-59 (US-42), epic F8 (SPEC-52). A read-only overview: GitHub sign-in linked or
+  not, every project of the user's teams with its repository or "Not connected", archived ones
+  marked, grouped by team; Atlassian (Jira) and GitLab as "Not available yet". Recorded as ADR-073.
+- Completed: `lib/integrations.ts` (grouping, count, planned services), `lib/integration-data.ts`
+  (server-only loader over existing endpoints), the scaffold Integrations page made real, styles at
+  the end of `app/public-pages.css`.
+- Changed files: web `lib/integrations.ts` (new), `lib/integration-data.ts` (new),
+  `app/settings/integrations/page.tsx`, `app/public-pages.css`; tests new
+  `tests/e2e/integrations.spec.ts`, `tests/api/integrations.spec.ts`, `tests/e2e/scaffold.spec.ts`;
+  docs DECISIONS (ADR-073), TESTING, this file.
+- Decisions and assumptions: one API call per team and per project (no new endpoint); a repository
+  that can't be read is shown on its row instead of failing the page. No API, migration, or variable.
+- Checks (2026-11-30, local, .NET SDK 10.0.115 with `global.json` pointed at 10.0.100 only while
+  checking, not committed): `npm run typecheck`, `npx eslint`, `dotnet format app/api
+  --verify-no-changes --no-restore` passed; the integrations, scaffold, and shell specs 24 passed;
+  full `npm test` 499 passed.
+- Known issues and risks: none known beyond the call count in ADR-073.
+- Next step: review and merge; then US-44 (getting started checklist) on its own branch.
+
+## Previous task: US-41, see and sign out signed-in sessions (2026-11-29)
+
+- Branch: `feature/sessions`, from `main` at `a2e49f9` (after PR #41), with `main` merged in at
+  `56496ba` (after #38, #39, and #40) and at `d50262e` (after #44, US-46). Independent of open PRs
+  #46 and #47; each adds an entry here and an ADR.
+- Scope: Jira SPEC-58 (US-41), epic F8 (SPEC-52). Sessions lists browser and operating system,
+  signed-in and last-active times, and this device; no IP address; one other session or all
+  others are signed out after confirmation. Recorded as ADR-072.
+- Completed: `lib/sessions.ts` (device names, rows without tokens, the not-fresh check);
+  `app/settings/session-actions.ts` (sign out one by ID, sign out all others);
+  `components/sessions-panel.tsx`; the scaffold Sessions page made real; an `addTestSession`
+  fixture for extra sessions of one user.
+- Changed files: web `lib/sessions.ts` (new), `app/settings/session-actions.ts` (new),
+  `components/sessions-panel.tsx` (new), `app/settings/sessions/page.tsx`,
+  `app/public-pages.css` (two lines); tests new `tests/e2e/sessions.spec.ts`,
+  `tests/api/sessions.spec.ts`, `tests/e2e/fixtures.ts` (`addTestSession`),
+  `tests/e2e/scaffold.spec.ts`; docs DECISIONS (ADR-072), TESTING, this file.
+- Decisions and assumptions: the product owner kept Better Auth's one-day fresh-session rule for
+  listing; older sessions sign in again. "Last active" is the session's last refresh, to the day.
+  No API, migration, or variable.
+- Checks (2026-11-29, local, .NET SDK 10.0.115 with `global.json` pointed at 10.0.100 only while
+  checking, not committed): `npm run typecheck`, `npx eslint`, `dotnet format app/api
+  --verify-no-changes --no-restore` passed; the sessions, scaffold, shell, and protection specs
+  36 passed; full `npm test` 488 passed, 494 after merging `main` at `9abd011`, and 499 after
+  merging `main` at `56496ba`.
+- Known issues and risks: a failure inside Better Auth while signing out is shown as a general
+  message but not exercised by tests.
+- Next step: review and merge; then US-42 (integrations overview) on its own branch.
+
+## Previous task: US-46, project settings point to the team for members and invitations (2026-11-29)
+
+- Branch: `feature/project-settings-team-link`, from `main` at `82b1932` (after PR #43), with
+  `main` at `a2e49f9` (after PR #41) merged in. Independent of open PRs #38 to #40.
+- Scope: Jira SPEC-63 (US-46), first story of epic F8 (SPEC-52). The project invitations and
+  ownership placeholders are removed and redirect to project Settings; Settings links to the
+  team's Members page; projects can't move between teams. Recorded as ADR-071.
+- Completed: redirect pages for `settings/invitations` and `settings/ownership`; a "Members and
+  invitations" row on project Settings; both routes dropped from `lib/scaffold-routes.ts`.
+- Changed files: web `app/projects/[projectId]/settings/{page,invitations/page,ownership/page}.tsx`,
+  `lib/scaffold-routes.ts`; tests `tests/e2e/projects.spec.ts`; docs DECISIONS (ADR-071),
+  TESTING, this file.
+- Decisions and assumptions: every member sees the row; the team Members page already allows
+  every member to read it. No API, migration, or variable.
+- Checks (2026-11-29, local, .NET SDK 10.0.115 with `global.json` pointed at 10.0.100 only while
+  checking, not committed): `npm run typecheck`, `npx eslint .`, `dotnet format app/api
+  --verify-no-changes --no-restore` passed; `tests/e2e/projects.spec.ts` and
+  `tests/e2e/scaffold.spec.ts` 21 passed; full `npm test` 474 passed before merging #41 and
+  481 passed after.
+- Known issues and risks: none known.
+- Next step: review and merge; then US-41 (sessions) on its own branch.
 ## Previous task: US-18, evidence status summary across a project (2026-11-28)
 
 - Branch: `feature/us-18-evidence-summary`, from `main` at `d4f0079`. Independent of PRs #34 to
@@ -1131,7 +1203,7 @@
 - Exact next step: merge PR #19, change `DATABASE_URL`, and compare Vercel request durations
   and error logs before and after.
 
-## Current task: Signed-in pages answered a bare 500 (2026-10-18)
+## Previous task: Signed-in pages answered a bare 500 (2026-10-18)
 
 - Branch: `fix/onboarding-gate-failure`, from `main` at `5173f56`.
 - Problem: on spec-thread.com, a signed-in user's landing **Dashboard** link did nothing and
@@ -1158,7 +1230,7 @@
 - Exact next step: merge, then confirm Render `Auth__Issuer` equals Vercel `BETTER_AUTH_URL`
   (`https://spec-thread.com`) and that Vercel logs show no "Onboarding check failed" line.
 
-## Current task: Apply migrations and deploy the API from CI (2026-10-18)
+## Previous task: Apply migrations and deploy the API from CI (2026-10-18)
 
 - Branch: `feature/ci-db-migrations`, from `main` at `3d8d68e`, with `main` merged in at
   `3868cef` (PR #17, page load time). One pull request into `main`.
@@ -1776,7 +1848,7 @@
 - Next step: the user reviews the look and the workspace. Then build creating and
   editing requirements inside the Requirements tab.
 
-## Current task: Projects list and create-project pages (2026-10-07)
+## Previous task: Projects list and create-project pages (2026-10-07)
 
 - Branch: `feature/project-ui`, created from `main` at `11285c2`. Changes are uncommitted.
 - Scope agreed with the user: projects only (list, create, then an overview with rename
@@ -2292,7 +2364,7 @@
   push to the existing PR only after explicit user approval. Merge into `main`
   through the pull request.
 
-## Current task: Resolve PR #7 conflicts with main (2026-09-26)
+## Previous task: Resolve PR #7 conflicts with main (2026-09-26)
 
 - Branch: `scaffolding`; merge of `origin/main` (`077b80d`) is resolved locally
   and remains uncommitted.
@@ -2317,7 +2389,7 @@
   only with explicit user approval; GitHub PR #7 requires the updated branch
   before it can be merged into `main` through the PR.
 
-## Current task: Review PR docstring coverage (2026-09-26)
+## Previous task: Review PR docstring coverage (2026-09-26)
 
 - Branch: `scaffolding`; CodeRabbit committed the docstring update as `f898fef`.
 - Completed: reviewed the generated JSDoc across 82 frontend files and
@@ -2339,7 +2411,7 @@
   inspect the separate task's delivery issue, and commit this handoff only with
   user approval.
 
-## Current task: Fix scaffold navigation test after landing redesign (2026-09-26)
+## Previous task: Fix scaffold navigation test after landing redesign (2026-09-26)
 
 - Branch: `scaffolding`.
 - Completed: start the main product navigation test at `/dashboard`, where the
@@ -2356,7 +2428,7 @@
 - Exact next step: review the diff, then commit and push the fix to the open
   pull request with explicit user approval for the commit.
 
-## Current task: Implement the landing page layout and navigation (2026-09-25)
+## Previous task: Implement the landing page layout and navigation (2026-09-25)
 
 - Branch: `scaffolding`; follows public page design concepts.
 - Completed: implemented the simplified landing page based on `docs/landing-design/landing-v2.png`, including the dark charcoal hero, lavender accent typography, interactive ST-104 evidence thread demo, dedicated landing navigation with session awareness and mobile menu, and quiet landing footer. Removed leftover v1 demo captions and aligned styling to the v2 concept.
@@ -2366,7 +2438,7 @@
 - Known limits: authentication pages (`/login` and `/signup`) remain on the previous scaffold and have not yet been updated to match `docs/landing-design/{login-v2,signup-v2}.png`.
 - Exact next step: review and approve changes, then decide whether to proceed with updating the `/login` and `/signup` authentication pages.
 
-## Current task: Simplify the public page concepts (2026-09-25)
+## Previous task: Simplify the public page concepts (2026-09-25)
 
 - Branch: `scaffolding`; no application code was changed.
 - Completed: revised all three public-page concepts with less visual weight and
@@ -2383,7 +2455,7 @@
 - Exact next step: collect feedback on the simpler set before implementing
   responsive, accessible landing and authentication pages.
 
-## Current task: Public page design concepts (2026-09-25)
+## Previous task: Public page design concepts (2026-09-25)
 
 - Branch: `scaffolding`; no application code was changed for this task.
 - Completed: generated matching landing, login, and signup visual concepts and
@@ -2401,7 +2473,7 @@
 - Exact next step: get the team's feedback on these concepts, then implement
   the selected direction with responsive and accessible behavior.
 
-## Current task: Show the brand mark in the public header (2026-09-25)
+## Previous task: Show the brand mark in the public header (2026-09-25)
 
 - Branch: `scaffolding`; this follows the browser icon correction.
 - Completed: the landing page and other public pages now show the existing
@@ -2417,7 +2489,7 @@
 - Exact next step: confirm whether the user wants a full landing page redesign;
   if so, treat it as a separate visual feature and retain the shared header.
 
-## Current task: Replace the template browser icon (2026-09-24)
+## Previous task: Replace the template browser icon (2026-09-24)
 
 - Branch: `scaffolding`; this is a follow-up to the dashboard shell work.
 - Completed: removed the default Next.js/Vercel `favicon.ico` and installed
@@ -2433,7 +2505,7 @@
 - Exact next step: continue the project and requirement data contract work;
   merge branch changes through a pull request, not directly into `main`.
 
-## Current task: Build the dashboard shell and preview (2026-09-24)
+## Previous task: Build the dashboard shell and preview (2026-09-24)
 
 - Branch: `scaffolding`; the shell is committed as `9b7f652` and the dashboard
   preview as `a68e465`. The QA artifacts and documentation are in a separate
@@ -2470,7 +2542,7 @@
   then replace the preview rows and example team with real accessible data. Do
   request explicit approval for future commits; merge through a pull request only.
 
-## Current task: Navigate the frontend scaffold (2026-09-24)
+## Previous task: Navigate the frontend scaffold (2026-09-24)
 
 - Branch: `scaffolding`, continuing the user's routing work. Changes remain
   uncommitted; no CSS or backend product endpoint was changed.
@@ -2504,7 +2576,7 @@
   then replace example links with IDs from accessible projects. Do not commit
   without explicit user approval; merge to `main` only through a pull request.
 
-## Current task: Refine frontend route hierarchy (2026-09-24)
+## Previous task: Refine frontend route hierarchy (2026-09-24)
 
 - Branch: `scaffolding`, continuing the route task on the user-selected branch.
   Changes are uncommitted.
@@ -2530,7 +2602,7 @@
   then replace the relevant placeholders. Do not commit without the user's
   explicit approval; merge to `main` only through a pull request.
 
-## Current task: Frontend route scaffolding (2026-09-24)
+## Previous task: Frontend route scaffolding (2026-09-24)
 
 - Branch: `scaffolding`, created from `main`. Changes are uncommitted. The
   pre-existing modifications to `package.json`, `package-lock.json`, and
@@ -2566,7 +2638,7 @@
   this branch uncommitted until the user approves a commit; use a pull request
   for any merge into `main`.
 
-## Current task: Email/password and Google sign-in with account linking (2026-09-25)
+## Previous task: Email/password and Google sign-in with account linking (2026-09-25)
 
 - Branch: feature/email-google-auth (from main). Committed and opened as a PR. Nothing deployed; no database schema changes.
   - Independent of the open feature/api-jwt-validation PR, which uses ADR-015. This task uses ADR-016.
@@ -2607,7 +2679,7 @@
   - Before merging, a teammate with Vercel access sets `RESEND_API_KEY`, `EMAIL_FROM` (sender on mail.spec-thread.com) and, optionally, the Google credentials, and makes the GitHub App public.
   - Still to verify manually: verify link then password login, password reset, linking GitHub or Google from `/account`, and Google sign-in.
 
-## Current task: API JWT validation (2026-09-23)
+## Previous task: API JWT validation (2026-09-23)
 
 - Branch: feature/api-jwt-validation, merged into main through PR #5 (840ed6a). Nothing was deployed and no Supabase changes were made.
   - better-auth stays pinned to exactly 1.7.5. A commit loosening it to ^1.7.5 (fe77b92) was reverted in 7188a73, because the key-selection behavior behind the rollout was verified only against 1.7.5.
@@ -2642,7 +2714,7 @@
   - Team follow-ups:
     - Make the GitHub App public if non-owners will sign in on Vercel.
     - Consider trimming the JWT payload to the user id with Better Auth's `definePayload`. By default the token carries name, email, and avatar URL.
-## Current task: Skill-guided auth configuration improvements (2026-09-21)
+## Previous task: Skill-guided auth configuration improvements (2026-09-21)
 
 - Branch: auth/optimize, explicitly selected; already checked out at task start.
   Changes grouped into user-authorized skills, test harness, and auth commits.

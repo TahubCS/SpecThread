@@ -59,7 +59,7 @@ test("planned-page links reuse a real project and skip project pages elsewhere",
 test("every reserved page participates in navigation", async () => {
   const root = path.join(process.cwd(), "app/web/src/app");
   // Pages that no longer use the placeholder stay in the route catalog.
-  const connected = ["dashboard", "settings/account", "projects", "projects/new", "projects/[projectId]",
+  const connected = ["dashboard", "settings/account", "settings/sessions", "projects", "projects/new", "projects/[projectId]",
     "projects/[projectId]/requirements", "projects/[projectId]/settings", "projects/[projectId]/settings/repository",
     "projects/[projectId]/requirements/new", "projects/[projectId]/requirements/[requirementId]",
     "projects/[projectId]/requirements/[requirementId]/edit", "projects/[projectId]/requirements/[requirementId]/history",
@@ -68,6 +68,7 @@ test("every reserved page participates in navigation", async () => {
     "projects/[projectId]/audit",
     "projects/[projectId]/releases", "projects/[projectId]/releases/[releaseId]",
     "projects/[projectId]/settings/verification",
+    "settings/integrations",
     "projects/[projectId]/exports",
   ].map(route => path.join(root, route, "page.tsx"));
   async function pagesIn(directory: string): Promise<string[]> {

@@ -8,7 +8,10 @@ import { canManageProject } from "@/lib/projects";
 
 export const metadata: Metadata = { title: "Settings" };
 
-/** Lets the team's Owner or an Admin rename or archive the project. Other members and archived projects see why they cannot. */
+/**
+ * Lets the team's Owner or an Admin rename or archive the project. Other members and archived projects see why they cannot.
+ * Links to the repository, verification, and the team's Members page, where members and invitations are managed.
+ */
 export default async function Page({ params }: PageProps<"/projects/[projectId]/settings">) {
   const { projectId } = await params;
   const [project, repository, verification] = await Promise.all([
@@ -31,6 +34,14 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]/
         <span>
           <strong>Verification</strong>
           <span>{verification?.configured ? `${verification.workflow} on ${verification.branch}` : "Not set up"}</span>
+        </span>
+        <ChevronRight size={16} aria-hidden="true" />
+      </Link>
+      {/* Membership belongs to the team, not the project (ADR-031, ADR-040). */}
+      <Link className="settings-link" href={`/teams/${project.teamId}/members`}>
+        <span>
+          <strong>Members and invitations</strong>
+          <span>Managed on {project.teamName}</span>
         </span>
         <ChevronRight size={16} aria-hidden="true" />
       </Link>

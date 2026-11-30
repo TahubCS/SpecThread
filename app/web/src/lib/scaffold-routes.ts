@@ -54,8 +54,6 @@ export const scaffoldRoutes = [
   ["/projects/[projectId]/settings/repository", "Repository settings"],
   ["/projects/[projectId]/settings/verification", "Verification settings"],
   ["/projects/[projectId]/settings/audit", "Settings history"],
-  ["/projects/[projectId]/settings/invitations", "Project invitations"],
-  ["/projects/[projectId]/settings/ownership", "Project ownership"],
   ["/projects/[projectId]/matrix", "Traceability matrix"],
   ["/projects/[projectId]/coverage", "Evidence coverage"],
   ["/projects/[projectId]/saved-views", "Saved views"],
@@ -82,7 +80,6 @@ const examples: RouteParams = {
 const relatedRoutes: Partial<Record<RoutePattern, RoutePattern[]>> = {
   "/teams/[teamId]/projects": ["/projects/[projectId]", "/projects"],
   "/teams/[teamId]/invitations": ["/invites/[token]"],
-  "/projects/[projectId]/settings/invitations": ["/invites/[token]"],
   "/projects/[projectId]/reviews": ["/projects/[projectId]/requirements/[requirementId]/review"],
   "/reviews": ["/projects/[projectId]/requirements/[requirementId]/review"],
   "/onboarding/project": ["/projects/new"],
