@@ -1,6 +1,29 @@
 # Shared handoff
 
-## Current task: US-42, integrations overview (2026-11-30)
+## Current task: US-36, help articles (2026-11-30)
+
+- Branch: `feature/help-articles`, from `main` at `06c598d` (after PRs #44 to #46). Independent of
+  open PRs #47 (US-44, ADR-074) and #49 (US-37, ADR-075); each adds an entry here and an ADR.
+- Scope: Jira SPEC-53 (US-36), epic F8 (SPEC-52). A searchable Help index and eight articles,
+  including a Glossary built from `lib/glossary.ts`, at readable addresses. Recorded as ADR-076.
+- Completed: `lib/help-articles.ts` (articles, `findArticle`, `searchArticles`),
+  `components/help-index.tsx` (search), `components/help.module.css`, the two scaffold Help pages
+  made real.
+- Changed files: web `lib/help-articles.ts` (new), `components/{help-index.tsx,help.module.css}`
+  (new), `app/help/page.tsx`, `app/help/[article]/page.tsx`; tests new `tests/e2e/help.spec.ts`,
+  `tests/api/help.spec.ts`, `tests/e2e/{scaffold,shell}.spec.ts`; docs DECISIONS (ADR-076),
+  TESTING, this file.
+- Decisions and assumptions: the article text follows the ADRs as they stand on `main`; the
+  Preferences and Getting started pages in #49 and #47 aren't described yet. No API, migration,
+  or variable.
+- Checks (2026-11-30, local, .NET SDK 10.0.115 with `global.json` pointed at 10.0.100 only while
+  checking, not committed): `npm run typecheck`, `npx eslint`, `dotnet format app/api
+  --verify-no-changes --no-restore` passed; the help, scaffold, shell, and protection specs passed;
+  full `npm test`: see the PR.
+- Known issues and risks: articles must be kept in step with the rules they describe.
+- Next step: review and merge; then US-45 (project settings history) on its own branch.
+
+## Previous task: US-42, integrations overview (2026-11-30)
 
 - Branch: `feature/integrations-overview`, from `main` at `56496ba` (after PR #40), with current
   `main` integrated at `cce804a` (after PRs #44 and #45). Their entries and ADRs are preserved below.

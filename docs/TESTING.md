@@ -114,6 +114,13 @@ currently require network access during the web build.
   menu (signed out, loading, signed in, and failed log out), and scaffold/auth
   pages at mobile width. Desktop/mobile screenshots are saved inside the ignored
   test-results directory.
+- Help (ADR-076, US-36): the index listing all eight articles, search narrowing them ("deploy" to
+  Releases and deployments) or saying nothing matches, an article opening from the index with its
+  sections, Related links and the way back, the Glossary article's terms, an unknown article
+  answering 404, and keyboard use at 390px (tests/e2e/help.spec.ts). The api project checks the
+  article list and addresses, that no article says proven or verified, that related links point
+  to known pages, that the Glossary article matches lib/glossary.ts, and search
+  (tests/api/help.spec.ts).
 - Landing page: navbar links to the About and How it works sections, redirects
   from the former About pages, public Privacy and Terms pages without the app
   sidebar, the hero animation with its pause control, evidence gathering and
