@@ -8,12 +8,13 @@ export type ReleaseRequirement = { id: string; title: string; archivedAt: string
  * A release recorded as deployed to an environment (ADR-066, docs/API.md): GitHub's tag, name,
  * commit, link, author, and publish date; the environment and calendar date it was deployed;
  * who recorded it and when; and the requirements whose linked changes its history includes, as
- * compared at `comparedAt` (`compared` changes in all).
+ * compared at `comparedAt` (`compared` changes in all). `formerRequirements` are those whose
+ * included change has since been unlinked or moved away (ADR-078); they no longer count for it.
  */
 export type ProjectRelease = {
   id: string; projectId: string; tag: string; name: string; url: string; sha: string; author: string | null; prerelease: boolean;
   publishedAt: string; environment: string; deployedOn: string; recordedBy: string; recordedAt: string; comparedAt: string;
-  compared: number; requirements: ReleaseRequirement[];
+  compared: number; requirements: ReleaseRequirement[]; formerRequirements: ReleaseRequirement[];
 };
 
 export const RELEASE_TAG_MAX = 255;
@@ -52,12 +53,15 @@ export function parseRelease(value: unknown): ProjectRelease {
       typeof item.sha !== "string" || !/^[0-9a-f]{40}$/.test(item.sha) || (item.author !== null && typeof item.author !== "string") ||
       typeof item.prerelease !== "boolean" || !isDate(item.publishedAt) || typeof item.environment !== "string" || !item.environment ||
       !isDay(item.deployedOn) || typeof item.recordedBy !== "string" || !isDate(item.recordedAt) || !isDate(item.comparedAt) ||
-      typeof item.compared !== "number" || !Number.isInteger(item.compared) || item.compared < 0 || !Array.isArray(item.requirements)) fail();
+      typeof item.compared !== "number" || !Number.isInteger(item.compared) || item.compared < 0 || !Array.isArray(item.requirements) ||
+      (item.formerRequirements !== undefined && !Array.isArray(item.formerRequirements))) fail();
   return {
     id: item.id, projectId: item.projectId, tag: item.tag, name: item.name, url: item.url, sha: item.sha, author: item.author,
     prerelease: item.prerelease, publishedAt: item.publishedAt, environment: item.environment, deployedOn: item.deployedOn,
     recordedBy: item.recordedBy, recordedAt: item.recordedAt, comparedAt: item.comparedAt, compared: item.compared,
     requirements: item.requirements.map(parseRequirement),
+    // An API older than ADR-078 doesn't send it.
+    formerRequirements: Array.isArray(item.formerRequirements) ? item.formerRequirements.map(parseRequirement) : [],
   };
 }
 

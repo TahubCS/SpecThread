@@ -393,6 +393,27 @@ namespace SpecThread.Api.Migrations
                     b.ToTable("document_contents", "public");
                 });
 
+            modelBuilder.Entity("SpecThread.Api.Data.NotificationSettings", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
+
+                    b.Property<bool>("CommentEmails")
+                        .HasColumnType("boolean")
+                        .HasColumnName("comment_emails");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("notification_settings", "public");
+                });
+
             modelBuilder.Entity("SpecThread.Api.Data.Project", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1806,6 +1827,15 @@ namespace SpecThread.Api.Migrations
                         .WithOne()
                         .HasForeignKey("SpecThread.Api.Data.DocumentContent", "DocumentId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SpecThread.Api.Data.NotificationSettings", b =>
+                {
+                    b.HasOne("SpecThread.Api.Data.AuthUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

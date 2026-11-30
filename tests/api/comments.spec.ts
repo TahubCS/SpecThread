@@ -10,10 +10,10 @@ const comment = (id: string, authorId: string, createdAt: string, extra: Partial
   id, parentId: null, authorId, body: `Body ${id}`, createdAt, editedAt: null, deletedAt: null, deletedBy: null, ...extra,
 });
 const members = [
-  { userId: "ada", name: "Ada", email: "ada@example.invalid" },
-  { userId: "bob", name: "Bob", email: "bob@example.invalid" },
-  { userId: "cy", name: "Cy", email: "cy@example.invalid" },
-  { userId: "dee", name: "Dee", email: "dee@example.invalid" },
+  { userId: "ada", name: "Ada", email: "ada@example.invalid", commentEmails: true },
+  { userId: "bob", name: "Bob", email: "bob@example.invalid", commentEmails: true },
+  { userId: "cy", name: "Cy", email: "cy@example.invalid", commentEmails: true },
+  { userId: "dee", name: "Dee", email: "dee@example.invalid", commentEmails: true },
 ];
 
 test("parseComments accepts the documented shape and rejects anything else", () => {
@@ -63,6 +63,19 @@ test("commentRecipients emails the requirement author and thread participants, n
   expect(ids("ada")).toEqual(["bob", "cy"]);
   expect(ids("dee")).toEqual(["ada", "bob", "cy"]);
   expect(commentRecipients({ requirementAuthorId: "ada", comments: [], parentId: null, writerId: "ada", members })).toEqual([]);
+});
+
+test("commentRecipients leaves out members who turned comment emails off, and no one else (US-39)", () => {
+  const comments = [comment("c1", "bob", "2026-11-18T10:00:00Z"), comment("r1", "cy", "2026-11-18T10:02:00Z", { parentId: "c1" })];
+  const quiet = members.map(member => member.userId === "bob" ? { ...member, commentEmails: false } : member);
+  const ids = (writerId: string, parentId: string | null = null) =>
+    commentRecipients({ requirementAuthorId: "ada", comments, parentId, writerId, members: quiet }).map(member => member.userId);
+  // Bob wrote the comment being answered and still gets nothing; Ada and Cy are emailed as before.
+  expect(ids("dee", "c1")).toEqual(["ada", "cy"]);
+  expect(ids("ada")).toEqual(["cy"]);
+  // Everyone opted out: nobody is emailed, and the comment itself is unaffected (it's saved before this runs).
+  expect(commentRecipients({ requirementAuthorId: "ada", comments, parentId: null, writerId: "dee",
+    members: members.map(member => ({ ...member, commentEmails: false })) })).toEqual([]);
 });
 
 test("commentEventText says who did what to whose comment", () => {

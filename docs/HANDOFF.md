@@ -10,7 +10,7 @@ handoffs, newest first, are in docs/handoff/archive/2026-09-19-to-2026-11-29.md.
   acceptance criteria, documents, milestones, follow-ups, comments, GitHub repository connection,
   linked issues, pull requests, commits, checks, and releases, link suggestions and moves, the
   Evidence complete rule (ADR-057, ADR-069), recorded releases (ADR-066), the evidence thread
-  (ADR-064), review decisions, the requirement change record and project audit trail (ADR-065),
+  (ADR-064, ADR-078), review decisions, the requirement change record and project audit trail (ADR-065),
   the project evidence summary (ADR-067), plain-language explanations (US-17), the PDF export
   (ADR-068), and the predefined verification (ADR-070).
 - Jira: epics F1 to F7 are Done. F8, personal settings, help, and getting started (SPEC-52 to
@@ -27,8 +27,6 @@ handoffs, newest first, are in docs/handoff/archive/2026-09-19-to-2026-11-29.md.
 - No GitHub webhooks: links, checks, suggestions, verification runs, and release comparisons
   update only when someone refreshes. A first refresh of a large requirement can approach
   Vercel's 60-second limit.
-- The evidence thread (ADR-064) does not yet show requirement changes, recorded releases,
-  verification runs, follow-ups, or comments.
 - A pull request lists its first 100 commits (ADR-034); a release comparison is refused above
   300 linked changes (ADR-066).
 - Comment emails have no opt-out (F8, US-39, adds one), no digest, and no rate limit (ADR-059).
