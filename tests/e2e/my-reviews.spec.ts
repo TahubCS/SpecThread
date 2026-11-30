@@ -91,9 +91,10 @@ test("an Observer is told they don't record decisions, and nothing waiting says 
   await expect(angela.getByRole("list", { name: /^Waiting in/ })).toHaveCount(0);
   await context.close();
 
-  // The owner decides on the only requirement, and then has nothing waiting.
+  // The owner decides on the only requirement (asking for more, as its author can't accept it, ADR-085), and then has nothing waiting.
   await page.goto(urls[0]);
-  await page.getByRole("radio", { name: "Accept", exact: true }).check();
+  await page.getByRole("radio", { name: "Request more evidence", exact: true }).check();
+  await page.getByLabel(/^Note/).fill("Link the release.");
   await page.getByRole("button", { name: "Record decision" }).click();
   await expect(page.getByRole("button", { name: "Record decision" })).toBeEnabled();
   await page.goto("/reviews");
