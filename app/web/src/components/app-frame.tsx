@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { ArrowLeft, Menu } from "lucide-react";
+import { ArrowLeft, Bell, Menu } from "lucide-react";
 import { frameFor, isInvitationPath } from "@/lib/app-navigation";
 import { SettingsSidebar } from "./settings-sidebar";
 import { WorkspaceSidebar, workspaceTitleFor } from "./workspace-sidebar";
@@ -29,6 +29,7 @@ function AppShell({ sidebar, title, children }: {
         <button type="button" className="icon-button" aria-label="Open navigation"
           onClick={() => setMobileOpen(true)}><Menu size={19} /></button>
         <span className="app-mobile-title">SpecThread</span>
+        <Link className="icon-button" href="/notifications" aria-label="Inbox"><Bell size={18} /></Link>
       </div>
       {mobileOpen && <button type="button" className="app-sidebar-backdrop"
         aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
@@ -40,6 +41,7 @@ function AppShell({ sidebar, title, children }: {
         {title && (
           <header className="app-topbar">
             <span className="app-breadcrumb">{title}</span>
+            <Link className="icon-button" href="/notifications" aria-label="Inbox"><Bell size={17} aria-hidden="true" /></Link>
           </header>
         )}
         <main id="main-content" tabIndex={-1} className="app-main">{children}</main>

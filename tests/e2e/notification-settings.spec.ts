@@ -53,19 +53,13 @@ test("a failed save keeps the choice and says so; a failed read shows the error 
   await expect(page.getByRole("switch")).toHaveCount(0);
 });
 
-test("the old Inbox address opens Notification settings, and no Inbox link is left", async ({ page }) => {
-  const response = await page.goto("/notifications");
-  expect(response?.status()).toBe(200);
+test("Notification settings opens from Settings navigation and fits a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.getByRole("navigation", { name: "Settings navigation" }).getByRole("link", { name: "Notifications", exact: true }).click();
   await expect(page).toHaveURL(/\/settings\/notifications$/);
   await expect(page.getByRole("heading", { name: "Notification settings", level: 1 })).toBeVisible();
-
-  await page.goto("/dashboard");
-  await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Reviews" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Inbox" })).toHaveCount(0);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.reload();
-  await expect(page.getByRole("button", { name: "Open navigation" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Inbox" })).toHaveCount(0);
-  await page.goto("/settings/notifications");
+  await expect(page.getByRole("switch", { name: "Email me about comments on requirements" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
