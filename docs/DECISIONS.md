@@ -1958,6 +1958,31 @@ requirements. Archived requirements are not exported. pdf-lib has had no release
 is stable, but a replacement may be needed if it stops working with a future Node.js. Rollback:
 remove the route, page, endpoint, and dependency.
 
+ADR-073: Integrations is a read-only overview of GitHub connections, with Atlassian and GitLab marked not available
+
+Status: Accepted
+
+Context: US-42 (Jira SPEC-59). The scaffold reserved `/settings/integrations`. GitHub sign-in is
+linked on Account (ADR-016), and a repository is connected per project by its team's Owner or an
+Admin (ADR-032, ADR-041), so nothing about integrations lived in one place. The product owner chose
+a read-only overview, with Atlassian (Jira) and GitLab shown as placeholders for later
+(2026-11-29). PROJECT.md keeps other source-control providers out of the MVP.
+
+Decision: The page shows whether the user's GitHub sign-in is linked (and says when GitHub sign-in
+isn't enabled in this deployment), how many active projects are connected, and every project of
+their teams, archived ones included and marked, grouped by team (by name, then ID), active projects
+first, each with its repository's full name or "Not connected" and a link to its repository
+settings. It changes nothing: linking stays on Account and connecting stays in project settings.
+Atlassian (Jira) and GitLab each get a card labeled "Not available yet" with one sentence and no
+button, link, or form. The web reads existing endpoints only: `/projects`, `/teams`, each team's
+archived projects, and each project's repository. A repository that can't be read shows "Couldn't
+be read" on its own row; a failed project or team list shows the error page. No API, migration, or
+variable.
+
+Consequences: The page makes one API call per team and per project, fine for a small team's
+dozens of projects; a single endpoint returning every connection would be the fix if that grows.
+The Atlassian and GitLab cards promise no date; adding either needs its own decision.
+
 ADR-071: Project settings send members and invitations to the team; no project ownership page
 
 Status: Accepted

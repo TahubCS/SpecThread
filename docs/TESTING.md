@@ -135,6 +135,13 @@ currently require network access during the web build.
   placeholder pages that are still planned, a useful 404 for an unknown URL, and
   planned-page links that never point at an example project. Projects and Teams are
   real pages now and are covered by their own tests.
+- Integrations (ADR-073): projects of two teams grouped by team name with active ones first, each
+  repository or "Not connected", archived projects marked, the summary count, repository settings
+  links, no buttons or form fields, the Atlassian and GitLab "Not available yet" cards, linked and
+  unlinked GitHub sign-in, no projects pointing to project setup, one unreadable repository shown
+  on its own row, a failed project list showing the error page, and 390px width
+  (tests/e2e/integrations.spec.ts). The api project checks grouping, the count, and the planned
+  services (tests/api/integrations.spec.ts).
 - Projects (browser, real API on port 5106): the empty list for a new user, creating a
   project and landing on its overview, ordering by name, a blank name rejected with a
   message, keyboard submission, and the narrow layout. Project workspace: the details

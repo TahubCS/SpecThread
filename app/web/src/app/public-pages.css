@@ -90,3 +90,10 @@
   .auth-evidence-node svg { width: 14px; height: 14px; }
   .auth-evidence-steps li::after { top: 14px; left: calc(50% + 15px); width: calc(100% - 30px); }
 }
+
+/* Integrations (US-42): a project per row with its repository, and links that read as links. */
+.account-page .integration-team { margin: 16px 0 4px; font-size: 14px; font-weight: 600; }
+.account-page .integration-row { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.account-page .integration-row strong a { color: inherit; text-decoration: none; }
+.account-page .integration-row strong a:hover { text-decoration: underline; }
+.account-page .text-link, .account-page .notice a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
