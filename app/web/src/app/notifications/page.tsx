@@ -44,7 +44,8 @@ export default async function Page({ searchParams }: PageProps<"/notifications">
       {projects === 0 ? (
         <p className="notice">You aren&apos;t in any active project yet. Changes other people make in your projects appear here.</p>
       ) : items.length === 0 ? (
-        unreadable.length < projects && (
+        // With a project unread, it may hold changes, so nothing is claimed.
+        unreadable.length === 0 && (
           <p className="notice">{area === null ? "Nobody else has changed anything in your projects yet." : `No ${auditAreaText[area].toLowerCase()} changes by other people yet.`}</p>
         )
       ) : (
