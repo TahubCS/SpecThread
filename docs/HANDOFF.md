@@ -23,7 +23,8 @@
 - Checks (2026-11-29, local, .NET SDK 10.0.115 with `global.json` pointed at 10.0.100 only while
   checking, not committed): `npm run typecheck`, `npx eslint`, `dotnet format app/api
   --verify-no-changes --no-restore` passed; the sessions, scaffold, shell, and protection specs
-  36 passed; full `npm test` 488 passed, and 494 after merging `main` at `9abd011`.
+  36 passed; full `npm test` 488 passed, 494 after merging `main` at `9abd011`, and 499 after
+  merging `main` at `56496ba`.
 - Known issues and risks: a failure inside Better Auth while signing out is shown as a general
   message but not exercised by tests.
 - Next step: review and merge; then US-42 (integrations overview) on its own branch.
