@@ -487,6 +487,17 @@ currently require network access during the web build.
   active ones, keeps the choices after a refused zone and a failed save, keeps other pages in UTC
   when preferences can't be read, and checks 390px width. The migration-history counts in
   evidence and github-repository specs include UserPreferences.
+- Notification settings (ADR-080, US-39). tests/schema/notification-settings.spec.ts (API on
+  5142): comment emails on before the first save, saving and reading back per user with one row,
+  missing, null, and wrongly typed values refused, anonymous 401, the project member list's
+  `commentEmails` for saved-off, never-saved, and saved-on members, and the migration's RLS,
+  grants, foreign key, and rollback. tests/api/comments.spec.ts checks that members who turned
+  comment emails off are never emailed, even as the parent comment's author, and others still are;
+  tests/api/project-data.spec.ts checks the member field, defaulting to on when an older API
+  omits it. tests/e2e/notification-settings.spec.ts turns the switch off with the keyboard and
+  back on, keeps the choice after a failed save, shows the error page when the setting can't be
+  read, redirects `/notifications`, checks that no Inbox link is left on desktop or phone, and
+  checks 390px width. scaffold and shell specs no longer use `/notifications` as a placeholder.
 - PDF export (ADR-068, US-22). tests/schema/export.spec.ts (API on 5138): active requirements
   with criteria, evidence status, and the latest decision with the reviewer's name (an outdated
   one after a criteria change), a milestone filter (trimmed, and unknown is empty), an Observer

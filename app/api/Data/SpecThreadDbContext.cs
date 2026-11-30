@@ -19,6 +19,7 @@ public sealed class SpecThreadDbContext(DbContextOptions<SpecThreadDbContext> op
     public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
     public DbSet<UserOnboarding> UserOnboardings => Set<UserOnboarding>();
     public DbSet<UserPreferences> UserPreferences => Set<UserPreferences>();
+    public DbSet<NotificationSettings> NotificationSettings => Set<NotificationSettings>();
     public DbSet<TeamInvitation> TeamInvitations => Set<TeamInvitation>();
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<DocumentContent> DocumentContents => Set<DocumentContent>();
@@ -112,6 +113,14 @@ public sealed class SpecThreadDbContext(DbContextOptions<SpecThreadDbContext> op
         preferences.HasIndex(x => x.StartTeamId);
         preferences.HasOne<AuthUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         preferences.HasOne<Team>().WithMany().HasForeignKey(x => x.StartTeamId).OnDelete(DeleteBehavior.Restrict);
+
+        var notifications = model.Entity<NotificationSettings>();
+        notifications.ToTable("notification_settings");
+        notifications.HasKey(x => x.UserId);
+        notifications.Property(x => x.UserId).HasColumnName("user_id");
+        notifications.Property(x => x.CommentEmails).HasColumnName("comment_emails");
+        notifications.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("now()");
+        notifications.HasOne<AuthUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
 
         var invitation = model.Entity<TeamInvitation>();
         invitation.ToTable("team_invitations", table =>

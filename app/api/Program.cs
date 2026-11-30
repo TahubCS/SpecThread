@@ -90,6 +90,7 @@ app.MapTeamEndpoints();
 app.MapTeamManagementEndpoints();
 app.MapInvitationEndpoints();
 app.MapPreferenceEndpoints();
+app.MapNotificationEndpoints();
 
 app.Run();
 
