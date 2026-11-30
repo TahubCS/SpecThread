@@ -13,10 +13,11 @@ export function isPublicPath(pathname: string) {
   return publicRoutes.includes(pathname) || isInvitationPath(pathname);
 }
 
-export const DEFAULT_AFTER_SIGN_IN = "/dashboard";
+/** Opens the user's chosen start page, the dashboard unless they picked another (US-37). */
+export const DEFAULT_AFTER_SIGN_IN = "/start";
 
 /**
- * Returns `value` when it is a same-site path to return to after signing in, else the dashboard.
+ * Returns `value` when it is a same-site path to return to after signing in, else the start page.
  * Rejects non-strings, other origins (`//host`, schemes), any backslash, control characters,
  * encoded slashes or backslashes in the path, values over 2048 characters, and the login and
  * signup pages, which would loop. This is at least as strict as Better Auth's own callbackURL

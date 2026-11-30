@@ -252,16 +252,46 @@ export function parseMembers(value: unknown): ProjectMember[] {
   });
 }
 
-const mediumDate = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
-
-/** Formats an API timestamp as a short UTC date, such as "Oct 8, 2026". */
-export function formatDate(value: string): string {
-  return mediumDate.format(new Date(value));
+// Formatters are cached per time zone: building one is far slower than using it.
+const formatters = new Map<string, Intl.DateTimeFormat>();
+function formatter(kind: "date" | "dateTime" | "zone", timeZone: string): Intl.DateTimeFormat {
+  const key = `${kind}:${timeZone}`;
+  let cached = formatters.get(key);
+  if (!cached) {
+    cached = new Intl.DateTimeFormat("en", kind === "date" ? { dateStyle: "medium", timeZone }
+      : kind === "dateTime" ? { dateStyle: "medium", timeStyle: "short", timeZone } : { timeZone, timeZoneName: "short" });
+    formatters.set(key, cached);
+  }
+  return cached;
 }
 
-const mediumDateTime = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
+/** A zone this runtime can format in, else UTC, so a stored name this browser doesn't know never breaks a page. */
+export function usableTimeZone(timeZone: string | null | undefined): string {
+  if (!timeZone) return "UTC";
+  try {
+    formatter("date", timeZone);
+    return timeZone;
+  } catch {
+    return "UTC";
+  }
+}
 
-/** Formats an API timestamp as a UTC date and time, such as "Oct 8, 2026, 2:05 PM UTC", for discussion where order within a day matters. */
-export function formatDateTime(value: string): string {
-  return `${mediumDateTime.format(new Date(value))} UTC`;
+/**
+ * Formats an API timestamp as a short date in the user's time zone (US-37), such as "Oct 8, 2026".
+ * UTC unless a zone is given.
+ */
+export function formatDate(value: string, timeZone = "UTC"): string {
+  return formatter("date", usableTimeZone(timeZone)).format(new Date(value));
+}
+
+/**
+ * Formats an API timestamp as a date and time in the user's time zone, named after it, such as
+ * "Oct 8, 2026, 2:05 PM UTC" or "Oct 8, 2026, 10:05 AM EDT", for discussion where order within a day matters.
+ */
+export function formatDateTime(value: string, timeZone = "UTC"): string {
+  const zone = usableTimeZone(timeZone);
+  const date = new Date(value);
+  if (zone === "UTC") return `${formatter("dateTime", zone).format(date)} UTC`;
+  const name = formatter("zone", zone).formatToParts(date).find(part => part.type === "timeZoneName")?.value ?? zone;
+  return `${formatter("dateTime", zone).format(date)} ${name}`;
 }

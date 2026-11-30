@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTimeZone } from "@/components/time-zone";
 import { useActionState } from "react";
 import { GitBranch } from "lucide-react";
 import { addFollowUp, removeFollowUp } from "@/app/projects/follow-up-actions";
@@ -22,6 +23,7 @@ export function RequirementFollowUps({ projectId, requirementId, followUps, cand
   people: Record<string, string>;
   editable: boolean;
 }) {
+  const timeZone = useTimeZone();
   const [added, add, adding] = useActionState(addFollowUp.bind(null, projectId, requirementId), { error: null, changed: 0 });
   const [removed, remove, removing] = useActionState(removeFollowUp.bind(null, projectId, requirementId), { error: null, changed: 0 });
   const href = (id: string) => `/projects/${projectId}/requirements/${id}`;
@@ -41,7 +43,7 @@ export function RequirementFollowUps({ projectId, requirementId, followUps, cand
                   <GitBranch size={16} strokeWidth={1.75} aria-hidden="true" />
                   <span className="row-title">{link.title}</span>
                   {link.archivedAt && <span className="badge">Archived</span>}
-                  <span className="row-meta">Linked by {nameOf(link.linkedBy)} on <time dateTime={link.linkedAt}>{formatDate(link.linkedAt)}</time></span>
+                  <span className="row-meta">Linked by {nameOf(link.linkedBy)} on <time dateTime={link.linkedAt}>{formatDate(link.linkedAt, timeZone)}</time></span>
                 </Link>
                 {editable && (
                   <form action={remove}>
@@ -89,7 +91,7 @@ export function RequirementFollowUps({ projectId, requirementId, followUps, cand
                   <GitBranch size={16} strokeWidth={1.75} aria-hidden="true" />
                   <span className="row-title">{link.title}</span>
                   {link.archivedAt && <span className="badge">Archived</span>}
-                  <span className="row-meta">Linked by {nameOf(link.linkedBy)} on <time dateTime={link.linkedAt}>{formatDate(link.linkedAt)}</time></span>
+                  <span className="row-meta">Linked by {nameOf(link.linkedBy)} on <time dateTime={link.linkedAt}>{formatDate(link.linkedAt, timeZone)}</time></span>
                 </Link>
               </li>
             ))}
@@ -109,13 +111,14 @@ export function RequirementFollowUps({ projectId, requirementId, followUps, cand
 export function FollowUpHistory({ requirementId, history, people }: {
   requirementId: string; history: FollowUps["history"]; people: Record<string, string>;
 }) {
+  const timeZone = useTimeZone();
   return (
     <ol className="follow-up-history" aria-label="Follow-up link changes">
       {history.map(event => (
         <li key={event.id}>
           <span>{followUpEventText(event, requirementId)}</span>{" "}
           <span className="muted">
-            by {people[event.actor] ?? "a former member"} on <time dateTime={event.occurredAt}>{formatDate(event.occurredAt)}</time>
+            by {people[event.actor] ?? "a former member"} on <time dateTime={event.occurredAt}>{formatDate(event.occurredAt, timeZone)}</time>
           </span>
         </li>
       ))}

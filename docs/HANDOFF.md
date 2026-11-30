@@ -1,6 +1,41 @@
 # Shared handoff
 
-## Current task: US-18, evidence status summary across a project (2026-11-28)
+## Current task: US-37, preferences for time zone, start page, and archived requirements (2026-11-30)
+
+- Branch: `feature/preferences`, from `main` at `56496ba` (after PR #40). Independent of open PRs
+  #44 to #47 (US-46, US-41, US-42, US-44; ADR-071 to 074); each adds an entry here and an ADR.
+  US-39, US-40, and US-38 build on this table and wait for it to merge.
+- Scope: Jira SPEC-54 (US-37), epic F8 (SPEC-52), criteria updated after the product owner's
+  answers: the zone applies to pages, not emails or PDFs; chosen from the server's list with a
+  device button; "show archived" applies to requirement lists. Recorded as ADR-075.
+- Completed:
+  - API: migration UserPreferences (`user_preferences`, RLS, constraints) with
+    `scripts/generate-user-preferences.mjs` and `docs/schema/user-preferences{,-rollback}.sql`;
+    `Preferences/PreferenceEndpoints.cs` (`GET`/`PUT /me/preferences`, `GET /time-zones`).
+  - Web: `lib/preferences.ts`, `lib/preference-data.ts`, `components/time-zone.tsx` (context),
+    `components/preferences-form.tsx` (+ CSS module), `app/settings/{page.tsx,preference-actions.ts}`,
+    `app/start/page.tsx`; `formatDate`/`formatDateTime` take a zone; every page and component that
+    shows dates passes it; the project and team layouts provide it; the Requirements tab's
+    Archived section; `DEFAULT_AFTER_SIGN_IN` and "Back to app" point to `/start`.
+- Changed files: API `Data/{TeamModels,SpecThreadDbContext}.cs`, `Program.cs`,
+  `Preferences/PreferenceEndpoints.cs` (new), migration + designer + snapshot;
+  `scripts/{generate-user-preferences (new),test-database}.mjs`, `docs/schema/user-preferences*.sql`;
+  web files above plus 13 project pages, 3 team pages, 9 components, `lib/{projects,app-navigation}.ts`;
+  tests new `tests/{schema,api,e2e}/preferences.spec.ts`, counts in
+  `tests/schema/{evidence,github-repository}.spec.ts`, `tests/e2e/{protection,scaffold}.spec.ts`;
+  docs DECISIONS (ADR-075), API, DATABASE, ARCHITECTURE, TESTING, this file.
+- Decisions and assumptions: as in ADR-075. The public invitation preview stays in UTC.
+- Environment change: apply UserPreferences before deploying the API (CI does on merge). No new
+  variable.
+- Checks (2026-11-30, local, .NET SDK 10.0.115 with `global.json` pointed at 10.0.100 only while
+  checking, not committed): `npm run typecheck`, `npx eslint`, `dotnet format app/api
+  --verify-no-changes --no-restore` passed; `dotnet ef migrations has-pending-model-changes`
+  reported none; the preferences specs (schema 5, api 4, e2e 6) passed; full `npm test`: see the PR.
+- Known issues and risks: other branches that add a migration must bump the same counts; #46 and
+  #47 add date-free pages, so they don't need the zone.
+- Next step: review and merge; then US-39 (comment email opt-out) on its own branch.
+
+## Previous task: US-18, evidence status summary across a project (2026-11-28)
 
 - Branch: `feature/us-18-evidence-summary`, from `main` at `d4f0079`. Independent of PRs #34 to
   #39 (each adds an entry here and an ADR; this one is ADR-067).

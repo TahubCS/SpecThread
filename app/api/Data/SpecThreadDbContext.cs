@@ -18,6 +18,7 @@ public sealed class SpecThreadDbContext(DbContextOptions<SpecThreadDbContext> op
     public DbSet<Team> Teams => Set<Team>();
     public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
     public DbSet<UserOnboarding> UserOnboardings => Set<UserOnboarding>();
+    public DbSet<UserPreferences> UserPreferences => Set<UserPreferences>();
     public DbSet<TeamInvitation> TeamInvitations => Set<TeamInvitation>();
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<DocumentContent> DocumentContents => Set<DocumentContent>();
@@ -93,6 +94,24 @@ public sealed class SpecThreadDbContext(DbContextOptions<SpecThreadDbContext> op
         onboarding.Property(x => x.UserId).HasColumnName("user_id");
         onboarding.Property(x => x.CompletedAt).HasColumnName("completed_at");
         onboarding.HasOne<AuthUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+
+        var preferences = model.Entity<UserPreferences>();
+        preferences.ToTable("user_preferences", table =>
+        {
+            table.HasCheckConstraint("ck_user_preferences_time_zone", "length(time_zone) BETWEEN 1 AND 64");
+            table.HasCheckConstraint("ck_user_preferences_start_page",
+                "start_page IN ('dashboard', 'projects', 'team') AND (start_page = 'team') = (start_team_id IS NOT NULL)");
+        });
+        preferences.HasKey(x => x.UserId);
+        preferences.Property(x => x.UserId).HasColumnName("user_id");
+        preferences.Property(x => x.TimeZone).HasColumnName("time_zone").HasDefaultValue("UTC");
+        preferences.Property(x => x.StartPage).HasColumnName("start_page").HasDefaultValue("dashboard");
+        preferences.Property(x => x.StartTeamId).HasColumnName("start_team_id");
+        preferences.Property(x => x.ShowArchivedRequirements).HasColumnName("show_archived_requirements").HasDefaultValue(false);
+        preferences.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("now()");
+        preferences.HasIndex(x => x.StartTeamId);
+        preferences.HasOne<AuthUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        preferences.HasOne<Team>().WithMany().HasForeignKey(x => x.StartTeamId).OnDelete(DeleteBehavior.Restrict);
 
         var invitation = model.Entity<TeamInvitation>();
         invitation.ToTable("team_invitations", table =>

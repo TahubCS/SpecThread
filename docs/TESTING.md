@@ -427,6 +427,20 @@ currently require network access during the web build.
   "Check failed" with the time and log link, an Observer reading without running, phone
   width, and a run GitHub won't start. tests/e2e/projects.spec.ts now uses Settings history
   as its scaffold example.
+- Preferences (ADR-075, US-37). tests/schema/preferences.spec.ts (API on 5141): defaults
+  before the first save, saving and reading back per user, unknown or Windows-style time zones,
+  start pages, and missing values refused with field messages, a team start page only for the
+  caller's team and falling back to the dashboard after they leave it, the server's own time zone
+  list with every listed zone saveable, anonymous 401, and the migration's RLS, grants,
+  constraints, and rollback. tests/api/preferences.spec.ts checks parsing, start paths, the zone
+  list, matching the device's zone through aliases (Asia/Calcutta to Asia/Kolkata), and dates in
+  a zone (a UTC morning reading as the previous day in New York, times naming EST, EDT, or
+  GMT+5:30, unknown zones falling back to UTC). tests/e2e/preferences.spec.ts saves and reloads
+  preferences, shows project and team dates in the chosen zone, sends Back to app and sign-in to
+  the start page (the dashboard after leaving the team), lists archived requirements below the
+  active ones, keeps the choices after a refused zone and a failed save, keeps other pages in UTC
+  when preferences can't be read, and checks 390px width. The migration-history counts in
+  evidence and github-repository specs include UserPreferences.
 - PDF export (ADR-068, US-22). tests/schema/export.spec.ts (API on 5138): active requirements
   with criteria, evidence status, and the latest decision with the reviewer's name (an outdated
   one after a criteria change), a milestone filter (trimmed, and unknown is empty), an Observer

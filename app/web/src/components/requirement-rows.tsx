@@ -9,7 +9,7 @@ import { reviewStatus } from "@/lib/reviews";
  * evidence is complete or which parts it is missing (ADR-057), the pull requests it shares with
  * another requirement (US-18), its review status, and the date it was last changed or archived.
  */
-export function RequirementRows({ requirements, label }: { requirements: RequirementSummary[]; label: string }) {
+export function RequirementRows({ requirements, label, timeZone = "UTC" }: { requirements: RequirementSummary[]; label: string; timeZone?: string }) {
   return (
     <ul className="row-list" aria-label={label}>
       {requirements.map(requirement => {
@@ -36,8 +36,8 @@ export function RequirementRows({ requirements, label }: { requirements: Require
                 {status.tone && <span aria-hidden="true" />}{status.text}
               </span>
               {requirement.archivedAt
-                ? <time className="row-meta" dateTime={requirement.archivedAt}>Archived {formatDate(requirement.archivedAt)}</time>
-                : <time className="row-meta" dateTime={requirement.updatedAt}>Updated {formatDate(requirement.updatedAt)}</time>}
+                ? <time className="row-meta" dateTime={requirement.archivedAt}>Archived {formatDate(requirement.archivedAt, timeZone)}</time>
+                : <time className="row-meta" dateTime={requirement.updatedAt}>Updated {formatDate(requirement.updatedAt, timeZone)}</time>}
             </Link>
           </li>
         );

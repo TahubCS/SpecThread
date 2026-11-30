@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getTimeZone } from "@/lib/preference-data";
 import { Box } from "lucide-react";
 import { RequirementRows } from "@/components/requirement-rows";
 import { getProjectRepository } from "@/lib/github-data";
@@ -10,6 +11,7 @@ import { EVIDENCE_FILTER_TEXT, evidenceSummary, formatDate } from "@/lib/project
  * its most recently changed requirements, beside its details.
  */
 export default async function Page({ params }: PageProps<"/projects/[projectId]">) {
+  const timeZone = await getTimeZone();
   const { projectId } = await params;
   const [project, requirements, members, repository] = await Promise.all([
     requireProject(projectId), listRequirements(projectId), listMembers(projectId), getProjectRepository(projectId),
@@ -25,7 +27,7 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]"
           <h1>{project.name}</h1>
         </header>
         {project.archivedAt && (
-          <p className="notice">This project was archived on {formatDate(project.archivedAt)}. It can be read but not changed.</p>
+          <p className="notice">This project was archived on {formatDate(project.archivedAt, timeZone)}. It can be read but not changed.</p>
         )}
         {requirements.length > 0 && (
           <section className="project-section" aria-labelledby="evidence-summary-heading">
@@ -50,7 +52,7 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]"
           </div>
           {recent.length === 0
             ? <p className="empty">This project has no requirements yet.</p>
-            : <RequirementRows requirements={recent} label="Recent requirements" />}
+            : <RequirementRows requirements={recent} label="Recent requirements" timeZone={timeZone} />}
         </section>
       </div>
       <aside className="project-side" aria-label="Project details">
@@ -66,14 +68,14 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]"
             <dt>Requirements</dt>
             <dd><Link href={`/projects/${project.id}/requirements`}>{requirements.length}</Link></dd>
             <dt>Created</dt>
-            <dd><time dateTime={project.createdAt}>{formatDate(project.createdAt)}</time></dd>
+            <dd><time dateTime={project.createdAt}>{formatDate(project.createdAt, timeZone)}</time></dd>
           </dl>
         </section>
         <section className="side-card" aria-labelledby="activity-heading">
           <h2 id="activity-heading">Activity</h2>
           <p className="side-activity"><Link href={`/projects/${project.id}/audit`}>Audit trail</Link></p>
           <p className="side-activity">
-            {creator ? `${creator.name} created the project` : "Project created"} · <time dateTime={project.createdAt}>{formatDate(project.createdAt)}</time>
+            {creator ? `${creator.name} created the project` : "Project created"} · <time dateTime={project.createdAt}>{formatDate(project.createdAt, timeZone)}</time>
           </p>
         </section>
       </aside>
