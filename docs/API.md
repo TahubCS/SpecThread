@@ -328,7 +328,7 @@ type Document = {
   id: string; projectId: string; title: string; fileName: string; contentType: string; sizeBytes: number;
   uploadedBy: string; uploadedByName: string; uploadedAt: string; archivedAt: string | null;
 };
-type ProjectMember = { userId: string; name: string; email: string; joinedAt: string; isOwner: boolean; role: "owner" | "admin" | "member" | "reviewer" | "observer" };
+type ProjectMember = { userId: string; name: string; email: string; joinedAt: string; isOwner: boolean; role: "owner" | "admin" | "member" | "reviewer" | "observer"; commentEmails: boolean };
 type AvailableRepository = {
   installationId: number; repositoryId: number; owner: string; name: string; fullName: string; isPrivate: boolean;
 };
@@ -574,3 +574,17 @@ three, `startTeamId` missing for `team`, given otherwise, or not one of the call
 missing `showArchivedRequirements`; 403 when the token's user has no account record. The save is
 one upsert, so concurrent first saves don't conflict. GET answers `dashboard` with a null team
 when the stored team is one the caller has left.
+
+## Notification settings (ADR-080)
+
+| Method | Path | Who | Body | Success |
+|---|---|---|---|---|
+| GET | `/me/notification-settings` | any signed-in user | | 200 `NotificationSettings`; comment emails on until first saved |
+| PUT | `/me/notification-settings` | existing account | `{ commentEmails }` | 200 `NotificationSettings` |
+
+`NotificationSettings` is `{ commentEmails: boolean, updatedAt: string | null }`. A caller only
+ever reads and writes their own. PUT answers 400 with a field error when `commentEmails` is
+missing or null (a value of another type fails request binding, also 400) and 403 when the
+token's user has no account record. The save is one upsert. `ProjectMember.commentEmails` says
+whether each member wants comment emails, so the web server action that sends them (ADR-059)
+skips those who don't.

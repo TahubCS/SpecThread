@@ -56,13 +56,13 @@ test("settings pages use the settings sidebar and return to the workspace", asyn
   await expect(page.getByRole("link", { name: "Back to home" })).toHaveCount(0);
   await page.getByRole("link", { name: "Back to app" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Inbox" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Reviews" })).toBeVisible();
 });
 
 test("work pages and unknown routes use the workspace sidebar without a top header", async ({ page }) => {
-  for (const route of ["/notifications", "/teams/example-team/settings", "/not-a-specthread-route"]) {
+  for (const route of ["/reviews", "/teams/example-team/settings", "/not-a-specthread-route"]) {
     await page.goto(route);
-    await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Inbox" }), route).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Reviews" }), route).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Settings navigation" }), route).toHaveCount(0);
     await expect(page.locator(".site-header, .landing-header"), route).toHaveCount(0);
   }
