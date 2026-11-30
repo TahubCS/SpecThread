@@ -24,9 +24,10 @@ handoffs, newest first, are in docs/handoff/archive/2026-09-19-to-2026-11-29.md.
 
 ## Open risks and follow-ups
 
-- No GitHub webhooks: links, checks, suggestions, verification runs, and release comparisons
-  update only when someone refreshes. A first refresh of a large requirement can approach
-  Vercel's 60-second limit.
+- GitHub webhooks refresh links, checks, and verification runs once the GitHub App's webhook and
+  `GitHub__WebhookSecret` are set up (ADR-086, docs/DEPLOYMENT.md); until then, and for recorded
+  releases, only a manual refresh updates them. A first refresh of a large requirement can
+  approach Vercel's 60-second limit.
 - A pull request lists its first 100 commits (ADR-034); a release comparison is refused above
   300 linked changes (ADR-066).
 - Comment emails have no opt-out (F8, US-39, adds one), no digest, and no rate limit (ADR-059).

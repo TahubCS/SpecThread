@@ -191,6 +191,15 @@ Each link records who created it and when.
 
 A link can be removed, and the removal is recorded.
 
+Story: evidence updates from GitHub on its own
+
+As a tech lead (Danielle), I want SpecThread to update linked issues, pull requests, checks, and
+verification runs as soon as GitHub reports a change so that the evidence is current without
+anyone pressing Refresh. Source: product owner decision (automation). Acceptance criteria
+(ADR-086, US-53): only deliveries signed with the configured secret are accepted; they refresh
+the requirements that link what changed, as the manual refresh does; the manual refresh still
+works when a delivery is lost.
+
 Story: suggest links from explicit references
 
 As a tech lead (Danielle), I want SpecThread to suggest links from explicit references such
