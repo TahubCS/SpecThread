@@ -5,6 +5,9 @@ Fresh agent · `main@2e6eb9c` · 2026-10-01 · k = 1,000 tokens · tokens ≈ by
 - **Indent** = the file above sent the agent here. **Siblings** = alternative paths. **`a + b`** = read together. **`@`** and **`=`** = running total.
 - **`[XX]`** = who requested the read: `AG` AGENTS.md · `AR` ARCHITECTURE.md · `WF` WORKFLOW.md · `HO` HANDOFF.md · `DE` DECISIONS.md · `DB` DATABASE.md · `DP` DEPLOYMENT.md · `SK` skill index
 
+Since ADR-076 (2026-11-30), `HANDOFF.md` holds only the shared state (about 1.5k): add the newest
+few files in `docs/handoff/` instead of its old 27.5k. The figures below predate that change.
+
 ## Reading paths
 
 - **L0 FRESH AGENT @ 25.0k** = harness ≈ 22.0k (system prompt + tool schemas + skill index; estimate) + `CLAUDE.md` → `AGENTS.md` 3.0k (auto-loaded)\
