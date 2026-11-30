@@ -104,8 +104,26 @@ must be read-only for Metadata, Issues, Pull requests, Contents, Checks, and Com
 statuses. For the predefined verification (ADR-070), it also needs **Actions: Read and write**,
 which lets SpecThread start the one workflow a project names and read its runs; installations
 must accept the new permission before verification works on their repositories. Leave "Request
-user authorization (OAuth) during installation" off, the Setup URL empty, and the webhook inactive. The web app's `GITHUB_CLIENT_ID` and
+user authorization (OAuth) during installation" off and the Setup URL empty. The web app's `GITHUB_CLIENT_ID` and
 `GITHUB_CLIENT_SECRET` must be this app's.
+
+#### Webhooks (ADR-086)
+
+So evidence updates without a manual refresh, make the app's webhook active:
+
+1. Generate a long random secret, for example `openssl rand -hex 32`. Keep it out of the repository.
+2. In the GitHub App settings > General > Webhook: check Active, set the Webhook URL to the API's
+   public address plus `/github/webhooks` (for example `https://specthread-api.onrender.com/github/webhooks`),
+   and paste the secret as the Webhook secret.
+3. In Permissions & events > Subscribe to events, check Issues, Pull request, Check run, Check
+   suite, Release, and Workflow run, and save. Installations don't need to accept anything new:
+   these events come from permissions the app already has.
+4. On Render set `GitHub__WebhookSecret` to the same secret and redeploy the API. Locally:
+   `dotnet user-secrets set "GitHub:WebhookSecret" "<secret>" --project app/api`.
+
+Without the secret the API refuses deliveries with 503 and everything else works as before. To
+check it, open the app's Advanced tab: recent deliveries should answer 202. A 401 means the two
+secrets differ.
 
 The API needs the app's ID, private key, and public name. Locally:
 
