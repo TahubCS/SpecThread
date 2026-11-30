@@ -3,6 +3,7 @@ import { getTimeZone } from "@/lib/preference-data";
 import Link from "next/link";
 import { Rocket } from "lucide-react";
 import { RecordReleaseForm } from "@/components/release-controls";
+import { Glossary } from "@/components/glossary";
 import { getProjectRepository } from "@/lib/github-data";
 import { listMembers, listReleases, requireProject } from "@/lib/project-data";
 import { canEditProject, formatDateTime } from "@/lib/projects";
@@ -40,6 +41,7 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]/
         A release records which published GitHub release reached an environment, and when. SpecThread asks GitHub which linked
         commits and pull requests it contains, so each requirement shows where it was deployed.
       </p>
+      <Glossary />
       {releases === null ? (
         <p className="notice" role="status">Releases can&apos;t be shown right now. Try again in a few minutes.</p>
       ) : (

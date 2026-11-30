@@ -1,4 +1,5 @@
 import { PDFDocument, PDFString, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { GLOSSARY, GLOSSARY_ORDER } from "./glossary";
 import { EVIDENCE_PARTS, type EvidencePart } from "./projects";
 import { DECISIONS, decisionText, type Decision } from "./reviews";
 
@@ -97,7 +98,8 @@ const linkBlue = rgb(0.06, 0.32, 0.73);
  * Builds the export as a PDF (ADR-068, US-22): a heading with the project, the milestone or "All
  * active requirements", and when it was made; a short note on what the labels mean; then each
  * requirement with its title linking back to SpecThread, its acceptance criteria, its evidence
- * status, and its latest decision with reviewer, date, and note. `baseUrl` is SpecThread's
+ * status, and its latest decision with reviewer, date, and note; and last, the plain-language
+ * explanations of the terms it uses (US-17). `baseUrl` is SpecThread's
  * address, such as "https://specthread.example". The standard PDF fonts can't draw every
  * character; any they can't is printed as "?".
  */
@@ -143,7 +145,7 @@ export async function buildExportPdf(data: ProjectExport, baseUrl: string): Prom
   write(`Open the project in SpecThread: ${projectUrl}`, { color: linkBlue, url: projectUrl, gap: 8 });
   write("Evidence complete means the team's evidence rule is met: an issue and a merged pull request are linked; on the final commit of " +
     "each merged pull request at least one automated check passed and the rest passed, were skipped, or were neutral (none failed, " +
-    "was cancelled, or is still running); and a release includes each merged pull request. Accepted means a person reviewed the evidence and approved the requirement. Neither means the " +
+    "was cancelled, or is still running); and a linked or recorded release includes each merged pull request. Accepted means a person reviewed the evidence and approved the requirement. Neither means the " +
     "software is proven correct.", { size: 9.5, color: muted, gap: 14 });
 
   if (data.requirements.length === 0) {
@@ -168,6 +170,11 @@ export async function buildExportPdf(data: ProjectExport, baseUrl: string): Prom
     if (requirement.latestDecision?.note) write(`Note: ${requirement.latestDecision.note}`, { font: fonts.italic, color: muted, indent: 12, gap: 2 });
     write(`Evidence and history: ${url}`, { size: 9, color: linkBlue, url, gap: 14 });
   });
+
+  // The same plain-language explanations a reviewer can open in SpecThread (US-17), for a reader who won't sign in.
+  ensure(80);
+  write("What these words mean", { font: fonts.bold, size: 13, gap: 6 });
+  for (const name of GLOSSARY_ORDER) write(`${GLOSSARY[name].term}: ${GLOSSARY[name].text}`, { size: 9.5, gap: 4 });
 
   const pages = doc.getPages();
   pages.forEach((each, index) => {

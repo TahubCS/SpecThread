@@ -49,6 +49,7 @@ async function as(request: APIRequestContext, sub: string) {
   return {
     get: (path: string) => request.get(url(path), { headers }),
     post: (path: string, data?: object) => request.post(url(path), { headers, data }),
+    delete: (path: string) => request.delete(url(path), { headers }),
   };
 }
 
@@ -188,6 +189,38 @@ test("refreshing compares the release with changes linked since, and keeps who r
   const other = await member.post(`/releases/${release.id}/refresh`);
   expect(other.status()).toBe(409);
   expect((await other.json()).detail).toBe("This release is from a repository that is no longer connected, so it can't be compared again.");
+});
+
+test("a release keeps naming a requirement whose included change was since removed or moved away, without counting it (ADR-078)", async ({ request }) => {
+  const { projectId, checkout, search, docs } = await setUp(request);
+  const member = await as(request, "member");
+  const owner = await as(request, "owner");
+  const release = await (await member.post(`/projects/${projectId}/releases`, { tag: "v2.0", environment: "Production", deployedOn: "2026-10-06" })).json();
+  expect(release.requirements.map((requirement: { title: string }) => requirement.title)).toEqual(["Checkout", "Search"]);
+  expect(release.formerRequirements).toEqual([]);
+  const evidenceOf = async (requirementId: string) =>
+    (await (await member.get(`/requirements/${requirementId}/evidence`)).json()) as { id: string; label?: string; sha: string | null; number: number | null }[];
+  const lateLink = (await evidenceOf(search)).find(item => item.sha === late)!;
+  const earlyLink = (await evidenceOf(checkout)).find(item => item.sha === early)!;
+
+  // Search's commit moves to Docs; Checkout loses one of its two included changes but keeps the other.
+  expect((await member.post(`/requirements/${search}/evidence/${lateLink.id}/move`, { targetRequirementId: docs })).status()).toBe(200);
+  expect((await member.delete(`/requirements/${checkout}/evidence/${earlyLink.id}`)).status()).toBe(204);
+  const after = await (await member.get(`/releases/${release.id}`)).json();
+  expect(after.requirements.map((requirement: { title: string }) => requirement.title)).toEqual(["Checkout", "Docs"]);
+  expect(after.requirements[0].changes.map((change: { label: string }) => change.label)).toEqual(["#9"]);
+  expect(after.formerRequirements).toEqual([
+    { id: search, title: "Search", archivedAt: null, changes: [{ evidenceId: lateLink.id, kind: "commit", label: late.slice(0, 7), title: `Commit ${late.slice(0, 4)}` }] },
+  ]);
+
+  // Removing Docs' only change: the release names Docs as former; a refresh keeps that, and still compares only linked changes.
+  expect((await member.delete(`/requirements/${docs}/evidence/${lateLink.id}`)).status()).toBe(204);
+  const refreshed = await (await owner.post(`/releases/${release.id}/refresh`)).json();
+  expect(refreshed.requirements.map((requirement: { title: string }) => requirement.title)).toEqual(["Checkout"]);
+  expect(refreshed.formerRequirements.map((requirement: { title: string }) => requirement.title)).toEqual(["Docs", "Search"]);
+  // A former requirement doesn't count toward Evidence complete.
+  const listed = await (await member.get(`/projects/${projectId}/requirements`)).json();
+  expect(listed.find((requirement: { id: string }) => requirement.id === search).evidenceMissing).toContain("release");
 });
 
 test("the migration protects the table, constrains its rows, and rolls back only the release records", async () => {
