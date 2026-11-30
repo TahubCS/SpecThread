@@ -1,7 +1,7 @@
 # The evidence thread shows every recorded event (US-47)
 
 - Task and branch: US-47 (Jira SPEC-64, epic F4 SPEC-6), `feature/complete-thread`, from `main`
-  at `06c598d`.
+  at `06c598d`, with `main` integrated at `6bdcd22` (after PR #48).
 - Completed work: the evidence thread now also lists requirement changes (edits, archive and
   restore, milestones), releases recorded for the project that include the requirement,
   verification runs requested and finished, follow-up links added and removed, and comments
@@ -14,7 +14,8 @@
 - Decisions and assumptions: ADR-078. No endpoint, migration, or variable. A recorded release is
   placed by when it was recorded; the record's "created" entry is skipped because the thread
   already shows the creation.
-- Checks: see the pull request; run before it was opened.
-- Known issues and risks: the page makes twelve API reads. If the engineering-process branch
-  (ADR-076) merges first, this file and the ADR already follow its layout.
+- Checks (2026-11-30, local): `npm run typecheck`, `npx eslint`, `dotnet format app/api
+  --verify-no-changes` passed; full `npm test` 510 passed before merging `main`; after merging,
+  the docs and thread specs passed.
+- Known issues and risks: the page makes twelve API reads.
 - Next step: review and PR; then move SPEC-64 to Done once merged.
