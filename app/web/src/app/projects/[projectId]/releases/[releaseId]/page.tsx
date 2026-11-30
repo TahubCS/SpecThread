@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTimeZone } from "@/lib/preference-data";
 import Link from "next/link";
 import { ArrowLeft, FileText } from "lucide-react";
+import { Glossary } from "@/components/glossary";
 import { RefreshReleaseButton } from "@/components/release-controls";
 import { listMembers, requireProject, requireRelease } from "@/lib/project-data";
 import { canEditProject, formatDate, formatDateTime } from "@/lib/projects";
@@ -53,6 +54,7 @@ export default async function Page({ params }: Props) {
         <dt>Recorded by</dt>
         <dd>{people[release.recordedBy] ?? "a former member"} on <time dateTime={release.recordedAt}>{formatDateTime(release.recordedAt, timeZone)}</time></dd>
       </dl>
+      <Glossary />
       <section className="requirement-section" aria-labelledby="included-heading">
         <h2 id="included-heading">{includedText(release)}</h2>
         {release.requirements.length === 0 ? (

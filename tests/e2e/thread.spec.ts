@@ -123,6 +123,9 @@ test("a thread without a repository starts with the requirement, says what is st
   await page.goto(`${url}/evidence`);
   await expect(events(page)).toHaveText([/^Requirement created/, /^Acceptance criteria version 1 saved \(2 criteria\)/]);
   await expect(page.getByText(/still running/)).toHaveCount(0);
+  // The thread explains its words in plain language, folded away until asked for (US-17).
+  await page.getByText("What do these words mean?").click();
+  await expect(page.getByRole("term").filter({ hasText: "Pull request" })).toBeVisible();
 
   const head = sha("abc1234");
   const repositoryId = await connect(projectId, [
