@@ -15,7 +15,7 @@ const choiceText = { accepted: "Accept", rejected: "Reject", more_evidence: "Req
  * and what they reviewed; a notice when the requirement or its evidence has changed since; and
  * earlier decisions on demand. `canReview` is true when the viewer may record a decision: the
  * requirement and project are active and their team role is not Observer. The requirement's author
- * may reject it or ask for more evidence but not accept it (ADR-083); `isAuthor` leaves Accept out.
+ * may reject it or ask for more evidence but not accept it (ADR-085); `isAuthor` leaves Accept out.
  * Each decision names the acceptance-criteria version it was made against and links to it, and a
  * decision on earlier criteria than `criteriaVersion` says that the requirement needs review (ADR-051).
  */
@@ -30,7 +30,7 @@ export function ReviewPanel({ projectId, requirementId, version, criteriaVersion
   /** Names of the project's members by user ID. */
   people: Record<string, string>;
   canReview: boolean;
-  /** Whether the viewer wrote the requirement, so may not accept it (ADR-083). */
+  /** Whether the viewer wrote the requirement, so may not accept it (ADR-085). */
   isAuthor?: boolean;
 }) {
   const [state, action, pending] = useActionState(recordReview.bind(null, projectId, requirementId, version), { errors: null, recorded: 0 });

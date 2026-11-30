@@ -9,8 +9,8 @@
   (`decisionsFor`), `app/web/src/components/review-panel.tsx`, the requirement page; tests
   `tests/schema/reviews.spec.ts`, `tests/schema/team-roles.spec.ts`, `tests/schema/comments.spec.ts`,
   `tests/e2e/reviews.spec.ts`, `tests/api/project-data.spec.ts`; docs API, PROJECT, HANDOFF
-  (open risk removed), `docs/decisions/ADR-083-authors-cannot-accept.md`, this file.
-- Decisions and assumptions: ADR-083, from the product owner's decision on 2026-11-30. "Author"
+  (open risk removed), `docs/decisions/ADR-085-authors-cannot-accept.md`, this file.
+- Decisions and assumptions: ADR-085, from the product owner's decision on 2026-11-30. "Author"
   is the requirement's creator. No migration or variable.
 - Checks: see the pull request; run before it was opened.
 - Known issues and risks: open PRs #54, #55, and #57 have browser tests in which the owner accepts

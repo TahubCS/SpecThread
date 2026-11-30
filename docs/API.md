@@ -96,7 +96,7 @@ Observers get 403 with "Your role on this team can read this project but not cha
 | POST | `/requirements/{requirementId}/evidence/refresh` | editor | | 200 `Evidence[]` |
 | DELETE | `/requirements/{requirementId}/evidence/{evidenceId}` | editor | | 204 |
 | GET | `/requirements/{requirementId}/reviews` | member | | 200 `Review[]` (newest first) |
-| POST | `/requirements/{requirementId}/reviews` | member except Observer | `{ decision, note?, version }` | 201 `Review` (403 when the requirement's author sends `accepted`, ADR-083) |
+| POST | `/requirements/{requirementId}/reviews` | member except Observer | `{ decision, note?, version }` | 201 `Review` (403 when the requirement's author sends `accepted`, ADR-085) |
 | GET | `/projects/{projectId}/documents` | member | | 200 `Document[]` (active only, newest first) |
 | POST | `/projects/{projectId}/documents` | editor | multipart: `file`, optional `title` | 201 `Document` |
 | GET | `/documents/{documentId}` | member | | 200 `Document` (archived included) |

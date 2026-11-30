@@ -70,7 +70,7 @@ test("the author may deny their own requirement but isn't offered Accept, and li
   await page.goto(`/projects/${projectId}/requirements`);
   await expect(page.getByRole("list", { name: "Requirements" }).getByRole("listitem")).toContainText("Not reviewed");
 
-  // ADR-083: the author may reject or ask for more, and another member accepts.
+  // ADR-085: the author may reject or ask for more, and another member accepts.
   await page.goto(url);
   const form = page.getByRole("form", { name: "Record a decision" });
   await expect(form.getByText("You wrote this requirement, so another member has to accept it. You can still reject it or ask for more evidence.")).toBeVisible();

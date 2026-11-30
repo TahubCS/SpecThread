@@ -142,7 +142,7 @@ test("a Reviewer records decisions; an Observer cannot; the author may deny but 
   expect(reviewed.status()).toBe(201);
   expect(await reviewed.json()).toMatchObject({ decision: "more_evidence", decidedBy: "reviewer" });
 
-  // "member" wrote the requirement: they may deny it but not accept it (ADR-083).
+  // "member" wrote the requirement: they may deny it but not accept it (ADR-085).
   const own = await (await as(request, "member")).post(path, { decision: "accepted", version: 1 });
   expect(own.status()).toBe(403);
   const accepted = await (await as(request, "reviewer")).post(path, { decision: "accepted", version: 1 });

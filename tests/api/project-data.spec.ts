@@ -550,7 +550,7 @@ test("title search results and the evidence history are accepted only in the doc
   }
 });
 
-test("a requirement's author is offered every decision but Accept (ADR-083)", () => {
+test("a requirement's author is offered every decision but Accept (ADR-085)", () => {
   expect(decisionsFor(false)).toEqual(["accepted", "rejected", "more_evidence"]);
   expect(decisionsFor(true)).toEqual(["rejected", "more_evidence"]);
 });

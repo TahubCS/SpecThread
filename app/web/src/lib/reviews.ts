@@ -100,7 +100,7 @@ export function isAccepted(review: ReviewSummary | null): boolean {
   return review?.decision === "accepted" && !review.outdated && !review.criteriaChanged;
 }
 
-/** The decisions a viewer may record: the requirement's author may not accept it (ADR-083). */
+/** The decisions a viewer may record: the requirement's author may not accept it (ADR-085). */
 export function decisionsFor(isAuthor: boolean): Decision[] {
   return isAuthor ? DECISIONS.filter(decision => decision !== "accepted") : [...DECISIONS];
 }

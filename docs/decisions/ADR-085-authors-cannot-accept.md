@@ -1,4 +1,4 @@
-ADR-083: A requirement's author can't accept it
+ADR-085: A requirement's author can't accept it
 
 Status: Accepted. Supersedes the part of ADR-058 that let authors accept their own requirements.
 

@@ -113,7 +113,7 @@ test("the author can't accept their own requirement but may reject it or ask for
   const { requirementId, path } = await setUp(request);
   const body = { decision: "accepted", version: 1 };
 
-  // ADR-083: acceptance comes from someone other than the author; ADR-058 still lets the author deny.
+  // ADR-085: acceptance comes from someone other than the author; ADR-058 still lets the author deny.
   const author = await as(request, "author");
   const own = await author.post(path, body);
   expect(own.status()).toBe(403);

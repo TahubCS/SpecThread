@@ -55,7 +55,7 @@ internal static class ReviewEndpoints
         if (!TeamRoles.CanReview(found.Role)) return ObserversCannotDecide();
         if (found.Archived) return ProjectEndpoints.Archived();
         var requirement = found.Requirement;
-        // Acceptance comes from someone other than the author (ADR-083); the author may still
+        // Acceptance comes from someone other than the author (ADR-085); the author may still
         // reject their requirement or ask for more evidence.
         if (decision == "accepted" && requirement.CreatedBy == userId) return AuthorCannotAccept();
         // Nobody decides on text they have not seen.
