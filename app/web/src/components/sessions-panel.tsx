@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { formatDate, formatDateTime } from "@/lib/projects";
+import { useTimeZone } from "@/components/time-zone";
 import { SIGN_IN_AGAIN_PATH, type SessionRow } from "@/lib/sessions";
 import { signOutOtherSessions, signOutSession, type SessionActionState } from "@/app/settings/session-actions";
 
@@ -11,13 +12,14 @@ const initial: SessionActionState = { error: null, done: false };
 
 /** One other session with its own confirmation, so ending it takes two deliberate clicks. */
 function OtherSession({ row }: { row: SessionRow }) {
+  const timeZone = useTimeZone();
   const [state, action, pending] = useActionState(signOutSession.bind(null, row.id), initial);
   const [confirming, setConfirming] = useState(false);
   return (
     <li>
       <span className="session-row">
         <strong>{row.device}</strong>
-        <span className="muted">Signed in {formatDateTime(row.signedInAt)} · Last active {formatDate(row.lastActiveAt)}</span>
+        <span className="muted">Signed in {formatDateTime(row.signedInAt, timeZone)} · Last active {formatDate(row.lastActiveAt, timeZone)}</span>
         {state.error && <span role="alert" className="notice notice-error">{state.error}</span>}
       </span>
       {confirming ? (
@@ -27,7 +29,7 @@ function OtherSession({ row }: { row: SessionRow }) {
         </form>
       ) : (
         <button className="button secondary" type="button" onClick={() => setConfirming(true)}
-          aria-label={`Sign out ${row.device}, signed in ${formatDateTime(row.signedInAt)}`}>
+          aria-label={`Sign out ${row.device}, signed in ${formatDateTime(row.signedInAt, timeZone)}`}>
           Sign out
         </button>
       )}
@@ -93,6 +95,7 @@ function SignInAgain() {
  * offers to sign in again; signing out every other session still works.
  */
 export function SessionsPanel({ rows }: { rows: SessionRow[] | null }) {
+  const timeZone = useTimeZone();
   const current = rows?.find(row => row.current);
   const others = rows?.filter(row => !row.current) ?? [];
   return (
@@ -115,7 +118,7 @@ export function SessionsPanel({ rows }: { rows: SessionRow[] | null }) {
               <li>
                 <span className="session-row">
                   <strong>{current.device} <span className="muted">(this device)</span></strong>
-                  <span className="muted">Signed in {formatDateTime(current.signedInAt)} · Last active {formatDate(current.lastActiveAt)}</span>
+                  <span className="muted">Signed in {formatDateTime(current.signedInAt, timeZone)} · Last active {formatDate(current.lastActiveAt, timeZone)}</span>
                 </span>
                 <span className="muted">Use Log out to end it</span>
               </li>

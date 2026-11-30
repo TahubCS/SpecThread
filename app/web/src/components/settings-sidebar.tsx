@@ -39,7 +39,7 @@ export function SettingsSidebar() {
   return (
     <>
       <div className="app-sidebar-top">
-        <Link className="app-back-link" href="/dashboard"><ChevronLeft size={16} aria-hidden="true" /> Back to app</Link>
+        <Link className="app-back-link" href="/start"><ChevronLeft size={16} aria-hidden="true" /> Back to app</Link>
       </div>
       <nav className="app-sidebar-nav" aria-label="Settings navigation">
         {groups.map(group => (

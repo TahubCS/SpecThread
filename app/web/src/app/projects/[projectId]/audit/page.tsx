@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTimeZone } from "@/lib/preference-data";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { listMembers, listProjectAudit, requireProject } from "@/lib/project-data";
@@ -15,6 +16,7 @@ const MAX_ENTRIES = 200;
  * UTC. Every member reads it; nobody can change or remove an entry. Comment text is not shown.
  */
 export default async function Page({ params }: PageProps<"/projects/[projectId]/audit">) {
+  const timeZone = await getTimeZone();
   const { projectId } = await params;
   const project = await requireProject(projectId);
   const [entries, members] = await Promise.all([listProjectAudit(project.id), listMembers(project.id)]);
@@ -48,7 +50,7 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]/
                         {": "}{auditEntryText(entry)}
                       </p>
                       <p className="audit-meta">
-                        By {nameOf(entry.actor)} · <time dateTime={entry.occurredAt}>{formatDateTime(entry.occurredAt)}</time>
+                        By {nameOf(entry.actor)} · <time dateTime={entry.occurredAt}>{formatDateTime(entry.occurredAt, timeZone)}</time>
                       </p>
                     </div>
                   </li>

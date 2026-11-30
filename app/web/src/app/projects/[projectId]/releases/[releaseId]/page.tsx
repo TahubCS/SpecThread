@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTimeZone } from "@/lib/preference-data";
 import Link from "next/link";
 import { ArrowLeft, FileText } from "lucide-react";
 import { RefreshReleaseButton } from "@/components/release-controls";
@@ -25,6 +26,7 @@ const external = { target: "_blank", rel: "noreferrer" } as const;
  * contains, with those changes.
  */
 export default async function Page({ params }: Props) {
+  const timeZone = await getTimeZone();
   const { projectId, releaseId } = await params;
   const [project, release, members] = await Promise.all([requireProject(projectId), requireRelease(projectId, releaseId), listMembers(projectId)]);
   const people = Object.fromEntries(members.map(member => [member.userId, member.name]));
@@ -45,11 +47,11 @@ export default async function Page({ params }: Props) {
         <dd>{formatDeployedOn(release.deployedOn)}</dd>
         <dt>Published on GitHub</dt>
         <dd>
-          <time dateTime={release.publishedAt}>{formatDate(release.publishedAt)}</time>
+          <time dateTime={release.publishedAt}>{formatDate(release.publishedAt, timeZone)}</time>
           {release.author ? ` by ${release.author}` : ""} · commit <span className="evidence-number">{release.sha.slice(0, 7)}</span>
         </dd>
         <dt>Recorded by</dt>
-        <dd>{people[release.recordedBy] ?? "a former member"} on <time dateTime={release.recordedAt}>{formatDateTime(release.recordedAt)}</time></dd>
+        <dd>{people[release.recordedBy] ?? "a former member"} on <time dateTime={release.recordedAt}>{formatDateTime(release.recordedAt, timeZone)}</time></dd>
       </dl>
       <section className="requirement-section" aria-labelledby="included-heading">
         <h2 id="included-heading">{includedText(release)}</h2>
@@ -71,7 +73,7 @@ export default async function Page({ params }: Props) {
         )}
         <p className="muted release-note">
           Compared {release.compared === 1 ? "1 linked change" : `${release.compared} linked changes`} with GitHub on{" "}
-          <time dateTime={release.comparedAt}>{formatDateTime(release.comparedAt)}</time>. Included means the change is in the history of
+          <time dateTime={release.comparedAt}>{formatDateTime(release.comparedAt, timeZone)}</time>. Included means the change is in the history of
           the release&apos;s tag.
         </p>
         {canEditProject(project) && !project.archivedAt && <RefreshReleaseButton projectId={project.id} releaseId={release.id} />}

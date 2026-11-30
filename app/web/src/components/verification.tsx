@@ -1,5 +1,6 @@
 "use client";
 
+import { useTimeZone } from "@/components/time-zone";
 import { useActionState } from "react";
 import { Play, RefreshCw } from "lucide-react";
 import {
@@ -59,6 +60,7 @@ export function RemoveVerification({ projectId }: { projectId: string }) {
 export function VerificationPanel({ projectId, requirementId, runs, people, canRun, workflow }: {
   projectId: string; requirementId: string; runs: VerificationRun[]; people: Record<string, string>; canRun: boolean; workflow: string;
 }) {
+  const timeZone = useTimeZone();
   const [started, startAction, starting] = useActionState(startVerificationRun.bind(null, projectId, requirementId), { error: null });
   const [refreshed, refreshAction, refreshing] = useActionState(refreshVerificationRuns.bind(null, projectId, requirementId), { error: null });
   const unfinished = hasUnfinishedRun(runs);
@@ -78,8 +80,8 @@ export function VerificationPanel({ projectId, requirementId, runs, people, canR
                 {run.url && <a className="row-meta" href={run.url} {...external}>Run log<span className="sr-only"> on GitHub (opens in a new tab)</span></a>}
               </div>
               <p className="evidence-changes">
-                Started by {people[run.requestedBy] ?? "a former member"} on <time dateTime={run.requestedAt}>{formatDateTime(run.requestedAt)}</time>
-                {run.completedAt && <> · finished <time dateTime={run.completedAt}>{formatDateTime(run.completedAt)}</time></>}
+                Started by {people[run.requestedBy] ?? "a former member"} on <time dateTime={run.requestedAt}>{formatDateTime(run.requestedAt, timeZone)}</time>
+                {run.completedAt && <> · finished <time dateTime={run.completedAt}>{formatDateTime(run.completedAt, timeZone)}</time></>}
               </p>
             </li>
           ))}

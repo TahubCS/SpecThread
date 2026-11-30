@@ -1630,6 +1630,54 @@ namespace SpecThread.Api.Migrations
                     b.ToTable("user_onboarding", "public");
                 });
 
+            modelBuilder.Entity("SpecThread.Api.Data.UserPreferences", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
+
+                    b.Property<bool>("ShowArchivedRequirements")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("show_archived_requirements");
+
+                    b.Property<string>("StartPage")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("dashboard")
+                        .HasColumnName("start_page");
+
+                    b.Property<Guid?>("StartTeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("start_team_id");
+
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("UTC")
+                        .HasColumnName("time_zone");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("UserId");
+
+                    b.HasIndex("StartTeamId");
+
+                    b.ToTable("user_preferences", "public", t =>
+                        {
+                            t.HasCheckConstraint("ck_user_preferences_start_page", "start_page IN ('dashboard', 'projects', 'team') AND (start_page = 'team') = (start_team_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_user_preferences_time_zone", "length(time_zone) BETWEEN 1 AND 64");
+                        });
+                });
+
             modelBuilder.Entity("SpecThread.Api.Data.VerificationRun", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2105,6 +2153,20 @@ namespace SpecThread.Api.Migrations
 
             modelBuilder.Entity("SpecThread.Api.Data.UserOnboarding", b =>
                 {
+                    b.HasOne("SpecThread.Api.Data.AuthUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SpecThread.Api.Data.UserPreferences", b =>
+                {
+                    b.HasOne("SpecThread.Api.Data.Team", null)
+                        .WithMany()
+                        .HasForeignKey("StartTeamId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SpecThread.Api.Data.AuthUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
