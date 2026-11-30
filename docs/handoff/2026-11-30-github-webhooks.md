@@ -14,7 +14,9 @@
   DEPLOYMENT, PROJECT, TESTING, HANDOFF, `docs/decisions/ADR-086-github-webhooks.md`, this file.
 - Decisions and assumptions: ADR-086. New configuration value `GitHub:WebhookSecret`
   (`GitHub__WebhookSecret` on Render), a secret set by hand and never committed. No migration.
-- Checks: see the pull request; run before it was opened.
+- Checks: `npm run typecheck`, `npx eslint`, `dotnet format app/api --verify-no-changes`, and the
+  API Release build passed; `tests/schema/github-webhooks.spec.ts` 5 passed; full `npm test` 566
+  passed.
 - Known issues and risks: the queue is in-process and lost on restart; recorded releases aren't
   compared again by a delivery. Production needs the webhook made active on the GitHub App and the
   secret set on Render before anything changes.
