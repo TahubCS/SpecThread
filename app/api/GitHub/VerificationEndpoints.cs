@@ -174,6 +174,16 @@ internal static partial class VerificationEndpoints
         if (!TeamRoles.CanEdit(scope.Role)) return ProjectEndpoints.EditorsOnly();
         var repository = await db.ProjectRepositories.AsNoTracking().SingleOrDefaultAsync(r => r.ProjectId == scope.ProjectId, cancel);
         if (repository is null) return NoRepository();
+        var failure = await RefreshRunsCoreAsync(db, github, requirementId, repository, cancel);
+        if (failure != GitHubFailure.None) return Failed(failure, repository);
+        return TypedResults.Ok(await ReadRunsAsync(db, requirementId, cancel));
+    }
+
+    // Reads every unfinished run of the requirement in this repository from GitHub and saves what
+    // changed. Shared by the manual refresh and the GitHub webhook (ADR-086).
+    internal static async Task<GitHubFailure> RefreshRunsCoreAsync(
+        SpecThreadDbContext db, IGitHubClient github, Guid requirementId, ProjectRepository repository, CancellationToken cancel)
+    {
         var open = await db.VerificationRuns.Where(r => r.RequirementId == requirementId && r.Status != "completed").ToListAsync(cancel);
         foreach (var run in open)
         {
@@ -181,7 +191,7 @@ internal static partial class VerificationEndpoints
             // A few minutes' allowance for the clocks of GitHub and this server differing.
             var found = await github.FindWorkflowRunAsync(
                 repository.InstallationId, repository.RepositoryId, run.Workflow, RunName(run), run.RequestedAt.AddMinutes(-5), cancel);
-            if (found.Failure != GitHubFailure.None) return Failed(found.Failure, repository);
+            if (found.Failure != GitHubFailure.None) return found.Failure;
             run.CheckedAt = Clock.UtcNow();
             if (found.Value is not { } seen) continue;
             (run.GitHubRunId, run.Url, run.StartedAt) = (seen.Id, seen.Url, seen.StartedAt);
@@ -195,7 +205,7 @@ internal static partial class VerificationEndpoints
             }
         }
         await db.SaveChangesAsync(cancel);
-        return TypedResults.Ok(await ReadRunsAsync(db, requirementId, cancel));
+        return GitHubFailure.None;
     }
 
     // What the workflow puts in its run name, so SpecThread finds the run it started.

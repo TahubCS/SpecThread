@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using SpecThread.Api.Data;
 using SpecThread.Api.Projects;
 using SpecThread.Api.Requirements;
+using SpecThread.Api.Teams;
 
 namespace SpecThread.Api.GitHub;
 
@@ -243,10 +244,36 @@ internal static partial class EvidenceEndpoints
         var repository = await db.ProjectRepositories.AsNoTracking().SingleOrDefaultAsync(r => r.ProjectId == scope.ProjectId, cancel);
         if (repository is null) return NoRepository();
 
+        var outcome = await RefreshLinksAsync(db, github, requirementId, repository,
+            () => LockAndRecheckAsync(db, userId, requirementId, repository, cancel), cancel);
+        return outcome.Result switch
+        {
+            Recheck.Ready => TypedResults.Ok(await ReadAsync(db, requirementId, cancel)),
+            Recheck.NotFound => TypedResults.NotFound(),
+            Recheck.ReadOnly => ProjectEndpoints.EditorsOnly(),
+            Recheck.Archived => ProjectEndpoints.Archived(),
+            Recheck.Changed => Changed(),
+            _ => Failed(outcome.Failure, $"{repository.Owner}/{repository.Name}"),
+        };
+    }
+
+    // Refreshes a requirement's links on behalf of nobody, for a GitHub webhook delivery (ADR-086):
+    // the same reads and saves as Refresh, with the project's team locked and the requirement,
+    // project, and repository checked again before saving, but no member to check.
+    internal static async Task<RefreshOutcome> RefreshForWebhookAsync(
+        SpecThreadDbContext db, IGitHubClient github, Guid requirementId, ProjectRepository repository, CancellationToken cancel) =>
+        await RefreshLinksAsync(db, github, requirementId, repository, () => LockAndRecheckSystemAsync(db, requirementId, repository, cancel), cancel);
+
+    internal sealed record RefreshOutcome(Recheck Result, GitHubFailure Failure = GitHubFailure.None);
+
+    // The shared refresh: reads GitHub, then calls `lockAndRecheck` inside a transaction and saves
+    // only when it answers Ready.
+    private static async Task<RefreshOutcome> RefreshLinksAsync(SpecThreadDbContext db, IGitHubClient github, Guid requirementId,
+        ProjectRepository repository, Func<Task<Recheck>> lockAndRecheck, CancellationToken cancel)
+    {
         // Items linked from a repository connected earlier keep their last snapshot.
         var items = await db.RequirementEvidence
             .Where(e => e.RequirementId == requirementId && e.RepositoryId == repository.RepositoryId).ToListAsync(cancel);
-        var fullName = $"{repository.Owner}/{repository.Name}";
         var now = Clock.UtcNow();
         // What each release pointed at and each change was before this refresh, so answers about
         // release contents that cannot have changed are kept instead of asked again.
@@ -256,7 +283,7 @@ internal static partial class EvidenceEndpoints
         if (items.Count > 0)
         {
             var token = await github.CheckInstallationAsync(repository.InstallationId, cancel);
-            if (token != GitHubFailure.None) return Failed(token, fullName);
+            if (token != GitHubFailure.None) return new(Recheck.GitHubFailed, token);
         }
         var reads = await ReadConcurrentlyAsync(items, item => ReadItemAsync(github, repository, item, cancel), cancel);
         for (var index = 0; index < items.Count; index++)
@@ -264,9 +291,9 @@ internal static partial class EvidenceEndpoints
             var (item, (found, checks)) = (items[index], reads[index]);
             // An item deleted or moved on GitHub keeps its last snapshot, so the record stays inspectable.
             if (found?.Failure == GitHubFailure.NotFound) continue;
-            if (found is { Failure: not GitHubFailure.None }) return Failed(found.Failure, fullName);
+            if (found is { Failure: not GitHubFailure.None }) return new(Recheck.GitHubFailed, found.Failure);
             if (found is not null) Apply(item, found.Value!, now);
-            if (checks.Failure is not (GitHubFailure.None or GitHubFailure.NotFound)) return Failed(checks.Failure, fullName);
+            if (checks.Failure is not (GitHubFailure.None or GitHubFailure.NotFound)) return new(Recheck.GitHubFailed, checks.Failure);
             ApplyChecks(item, checks, now);
         }
         foreach (var release in items.FindAll(e => e.Kind == "release")) release.Contains = null;
@@ -276,22 +303,17 @@ internal static partial class EvidenceEndpoints
         var contents = await ReadContentsAsync(github, repository, items.FindAll(e => e.Kind == "release"), items, cancel,
             (release, change) => before[release.Id].Sha == release.Sha && before[change.Id].Change == ChangeSha(change) &&
                 before[release.Id].Contains.GetValueOrDefault(change.Id));
-        if (contents != GitHubFailure.None) return Failed(contents, fullName);
+        if (contents != GitHubFailure.None) return new(Recheck.GitHubFailed, contents);
         // Refreshing also looks for pull requests that close the linked issues (ADR-056).
         var mentions = await ReadMentionsAsync(github, repository, items, cancel);
-        if (mentions.Failure != GitHubFailure.None) return Failed(mentions.Failure, fullName);
+        if (mentions.Failure != GitHubFailure.None) return new(Recheck.GitHubFailed, mentions.Failure);
 
         // GitHub was read without holding the team lock, which can take a while. Take it now and
         // check again what the reads relied on.
         await using var transaction = await db.Database.BeginTransactionAsync(cancel);
-        switch (await LockAndRecheckAsync(db, userId, requirementId, repository, cancel))
-        {
-            case Recheck.NotFound: return TypedResults.NotFound();
-            case Recheck.ReadOnly: return ProjectEndpoints.EditorsOnly();
-            case Recheck.Archived: return ProjectEndpoints.Archived();
-            case Recheck.Changed: return Changed();
-        }
-        if (!await SaveSuggestionsAsync(db, requirementId, repository, mentions.Value!, now, cancel)) return Changed();
+        var recheck = await lockAndRecheck();
+        if (recheck != Recheck.Ready) return new(recheck);
+        if (!await SaveSuggestionsAsync(db, requirementId, repository, mentions.Value!, now, cancel)) return new(Recheck.Changed);
         try
         {
             await db.SaveChangesAsync(cancel);
@@ -299,10 +321,10 @@ internal static partial class EvidenceEndpoints
         catch (DbUpdateConcurrencyException)
         {
             // A link was removed while GitHub was being read. Nothing is saved.
-            return Changed();
+            return new(Recheck.Changed);
         }
         await transaction.CommitAsync(cancel);
-        return TypedResults.Ok(await ReadAsync(db, requirementId, cancel));
+        return new(Recheck.Ready);
     }
 
     private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> Unlink(
@@ -349,7 +371,7 @@ internal static partial class EvidenceEndpoints
                     : db.TeamMembers.Where(m => m.TeamId == p.TeamId && m.UserId == userId).Select(m => m.Role).First()))
             .SingleOrDefaultAsync(cancel);
 
-    private enum Recheck { Ready, NotFound, ReadOnly, Archived, Changed }
+    internal enum Recheck { Ready, NotFound, ReadOnly, Archived, Changed, GitHubFailed }
 
     // Call inside a transaction, after reading GitHub and before saving. Locks the project's team,
     // then confirms that what the reads relied on still holds: the caller is a member, nothing is
@@ -362,6 +384,24 @@ internal static partial class EvidenceEndpoints
         if (!found.CanEdit) return Recheck.ReadOnly;
         if (found.Archived) return Recheck.Archived;
         var connected = await db.ProjectRepositories.AnyAsync(r => r.ProjectId == found.Requirement.ProjectId &&
+            r.InstallationId == repository.InstallationId && r.RepositoryId == repository.RepositoryId, cancel);
+        return connected ? Recheck.Ready : Recheck.Changed;
+    }
+
+    // The webhook's recheck (ADR-086): locks the project's team, then confirms the requirement and
+    // its project are still there and active and the same repository is still connected.
+    private static async Task<Recheck> LockAndRecheckSystemAsync(
+        SpecThreadDbContext db, Guid requirementId, ProjectRepository repository, CancellationToken cancel)
+    {
+        var teamId = await db.Requirements.Where(r => r.Id == requirementId)
+            .Join(db.Projects, r => r.ProjectId, p => p.Id, (r, p) => (Guid?)p.TeamId).SingleOrDefaultAsync(cancel);
+        if (teamId is null || await TeamManagementEndpoints.LockTeam(db, teamId.Value, cancel) is null) return Recheck.NotFound;
+        var state = await db.Requirements.Where(r => r.Id == requirementId)
+            .Join(db.Projects, r => r.ProjectId, p => p.Id, (r, p) => new { r.ProjectId, Archived = r.ArchivedAt != null || p.ArchivedAt != null })
+            .SingleOrDefaultAsync(cancel);
+        if (state is null) return Recheck.NotFound;
+        if (state.Archived) return Recheck.Archived;
+        var connected = await db.ProjectRepositories.AnyAsync(r => r.ProjectId == state.ProjectId &&
             r.InstallationId == repository.InstallationId && r.RepositoryId == repository.RepositoryId, cancel);
         return connected ? Recheck.Ready : Recheck.Changed;
     }

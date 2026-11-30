@@ -355,6 +355,14 @@ currently require network access during the web build.
   tests/e2e/my-reviews.spec.ts opens it from the sidebar as a Reviewer across two projects,
   records a decision and sees the requirement leave, fails one project's requirements and sees
   it named, checks phone width, and covers the Observer and nothing-waiting messages.
+- GitHub webhooks (ADR-086, US-53): tests/schema/github-webhooks.spec.ts runs two APIs, one with
+  `GitHub__WebhookSecret` and one without, against the fake GitHub. It checks that a signed
+  pull request delivery refreshes the pull request and the issue it closes, that a check delivery
+  refreshes the pull request whose commit it ran on, that unsigned, wrongly signed, or forged
+  deliveries are refused and change nothing, that the API without the secret answers 503, that
+  other events, unlinked items, other repositories and installations, and archived requirements
+  are ignored, and that a body that isn't JSON is refused. `tests/support/api-process.ts` blanks
+  the secret by default.
 - Evidence thread (ADR-064, US-16 and US-20): tests/api/thread.spec.ts checks
   `buildThread` without a browser: every kind of event oldest first with its wording,
   person, and time; evidence linked after a decision placed after it; GitHub events
