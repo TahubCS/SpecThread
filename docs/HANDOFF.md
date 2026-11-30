@@ -30,7 +30,6 @@ handoffs, newest first, are in docs/handoff/archive/2026-09-19-to-2026-11-29.md.
 - A pull request lists its first 100 commits (ADR-034); a release comparison is refused above
   300 linked changes (ADR-066).
 - Comment emails have no opt-out (F8, US-39, adds one), no digest, and no rate limit (ADR-059).
-- One person can create and accept the same requirement (ADR-058).
 - About 25 project pages still render `ScaffoldPage` placeholders.
 - Post-deploy checks named in earlier handoffs that this file can't confirm: the Grafana
   service-health dashboard import and uptime checks (2026-11-25), the visitor-IP hashing

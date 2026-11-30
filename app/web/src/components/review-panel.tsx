@@ -6,7 +6,7 @@ import { startTransition, useActionState, useState } from "react";
 import { recordReview, type ReviewFormState } from "@/app/projects/review-actions";
 import { criteriaVersionText } from "@/lib/criteria-versions";
 import { formatDate } from "@/lib/projects";
-import { DECISIONS, decisionText, REVIEW_NOTE_MAX, reviewedText, reviewOutdated, type Review } from "@/lib/reviews";
+import { decisionsFor, decisionText, REVIEW_NOTE_MAX, reviewedText, reviewOutdated, type Review } from "@/lib/reviews";
 
 const choiceText = { accepted: "Accept", rejected: "Reject", more_evidence: "Request more evidence" } as const;
 
@@ -15,11 +15,11 @@ const choiceText = { accepted: "Accept", rejected: "Reject", more_evidence: "Req
  * and what they reviewed; a notice when the requirement or its evidence has changed since; and
  * earlier decisions on demand. `canReview` is true when the viewer may record a decision: the
  * requirement and project are active and their team role is not Observer. The requirement's author
- * may decide too (ADR-058).
+ * may reject it or ask for more evidence but not accept it (ADR-083); `isAuthor` leaves Accept out.
  * Each decision names the acceptance-criteria version it was made against and links to it, and a
  * decision on earlier criteria than `criteriaVersion` says that the requirement needs review (ADR-051).
  */
-export function ReviewPanel({ projectId, requirementId, version, criteriaVersion, reviews, evidenceIds, people, canReview }: {
+export function ReviewPanel({ projectId, requirementId, version, criteriaVersion, reviews, evidenceIds, people, canReview, isAuthor = false }: {
   projectId: string;
   requirementId: string;
   version: number;
@@ -30,6 +30,8 @@ export function ReviewPanel({ projectId, requirementId, version, criteriaVersion
   /** Names of the project's members by user ID. */
   people: Record<string, string>;
   canReview: boolean;
+  /** Whether the viewer wrote the requirement, so may not accept it (ADR-083). */
+  isAuthor?: boolean;
 }) {
   const [state, action, pending] = useActionState(recordReview.bind(null, projectId, requirementId, version), { errors: null, recorded: 0 });
   const [current, ...earlier] = reviews;
@@ -88,7 +90,7 @@ export function ReviewPanel({ projectId, requirementId, version, criteriaVersion
           </ol>
         </details>
       )}
-      {canReview && <ReviewForm key={state.recorded} action={action} pending={pending} state={state} />}
+      {canReview && <ReviewForm key={state.recorded} action={action} pending={pending} state={state} isAuthor={isAuthor} />}
     </>
   );
 }
@@ -113,7 +115,9 @@ function Decision({ review, people, criteriaHref }: { review: Review; people: Re
 }
 
 /** Renders the form for a new decision. Remounted after each recorded decision, which clears it. */
-function ReviewForm({ action, pending, state }: { action: (formData: FormData) => void; pending: boolean; state: ReviewFormState }) {
+function ReviewForm({ action, pending, state, isAuthor }: {
+  action: (formData: FormData) => void; pending: boolean; state: ReviewFormState; isAuthor: boolean;
+}) {
   const [decision, setDecision] = useState("");
   const [note, setNote] = useState("");
   const errors = state.errors;
@@ -127,8 +131,13 @@ function ReviewForm({ action, pending, state }: { action: (formData: FormData) =
       {errors?.form && <p role="alert" className="notice notice-error">{errors.form}</p>}
       <fieldset aria-describedby={errors?.decision ? "review-decision-error" : undefined}>
         <legend>Your decision</legend>
+        {isAuthor && (
+          <p className="muted" id="review-author-note">
+            You wrote this requirement, so another member has to accept it. You can still reject it or ask for more evidence.
+          </p>
+        )}
         <div className="review-choices">
-          {DECISIONS.map(value => (
+          {decisionsFor(isAuthor).map(value => (
             <label key={value}>
               <input type="radio" name="decision" value={value} required checked={decision === value} onChange={() => setDecision(value)} />
               {choiceText[value]}

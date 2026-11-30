@@ -55,6 +55,9 @@ internal static class ReviewEndpoints
         if (!TeamRoles.CanReview(found.Role)) return ObserversCannotDecide();
         if (found.Archived) return ProjectEndpoints.Archived();
         var requirement = found.Requirement;
+        // Acceptance comes from someone other than the author (ADR-083); the author may still
+        // reject their requirement or ask for more evidence.
+        if (decision == "accepted" && requirement.CreatedBy == userId) return AuthorCannotAccept();
         // Nobody decides on text they have not seen.
         if (requirement.Version != request.Version)
         {
@@ -81,6 +84,10 @@ internal static class ReviewEndpoints
         await transaction.CommitAsync(cancel);
         return TypedResults.Created($"/requirements/{requirementId}/reviews/{review.Id}", ToResponse(review));
     }
+
+    private static ProblemHttpResult AuthorCannotAccept() => TypedResults.Problem(
+        "You wrote this requirement, so another member has to accept it. You can still reject it or ask for more evidence.",
+        statusCode: StatusCodes.Status403Forbidden);
 
     // A decision is outdated when the requirement was edited since, or its evidence links are no
     // longer the ones reviewed. Reading the same links again from GitHub does not make it outdated.

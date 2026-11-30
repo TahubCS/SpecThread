@@ -60,7 +60,7 @@ async function setUp(request: APIRequestContext) {
 test("every team role, Observers included, comments and replies without changing the requirement or its review", async ({ request }) => {
   const { requirementId, path } = await setUp(request);
   const member = await as(request, "member");
-  expect((await member.post(`/requirements/${requirementId}/reviews`, { decision: "accepted", version: 1 })).status()).toBe(201);
+  expect((await (await as(request, "reviewer")).post(`/requirements/${requirementId}/reviews`, { decision: "accepted", version: 1 })).status()).toBe(201);
   const before = await (await member.get(`/requirements/${requirementId}`)).json();
   const reviewsBefore = await (await member.get(`/requirements/${requirementId}/reviews`)).json();
   expect(reviewsBefore).toHaveLength(1);

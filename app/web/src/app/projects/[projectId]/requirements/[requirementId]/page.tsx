@@ -201,7 +201,7 @@ export default async function Page({ params }: Props) {
         <ReviewPanel projectId={project.id} requirementId={requirement.id} version={requirement.version}
           criteriaVersion={requirement.criteriaVersion} reviews={reviews}
           evidenceIds={evidence.map(link => link.id)} people={people}
-          canReview={changeable && canReviewProject(project)} />
+          canReview={changeable && canReviewProject(project)} isAuthor={requirement.createdBy === session.user.id} />
       </section>
       <section className="requirement-section" id="comments" aria-labelledby="comments-heading">
         <h2 id="comments-heading">Comments</h2>

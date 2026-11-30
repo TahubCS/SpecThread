@@ -16,7 +16,7 @@ import {
 } from "../../app/web/src/lib/evidence";
 import { parseAvailableRepositories, parseProjectRepository, parseRepositoryChoice } from "../../app/web/src/lib/repositories";
 import {
-  isAccepted, parseReview, parseReviews, parseReviewSummary, reviewedText, reviewError, reviewOutdated, reviewStatus,
+  decisionsFor, isAccepted, parseReview, parseReviews, parseReviewSummary, reviewedText, reviewError, reviewOutdated, reviewStatus,
 } from "../../app/web/src/lib/reviews";
 
 const project = { id: "p1", name: "Billing", ownerUserId: "u1", createdAt: "2026-10-01T10:00:00.123456Z", archivedAt: null,
@@ -548,4 +548,9 @@ test("title search results and the evidence history are accepted only in the doc
     [{ ...suggestion, url: "https://evil.example/pull/15" }], [{ ...suggestion, reference: null }], [{ ...suggestion, foundAt: "soon" }]]) {
     expect(() => parseEvidenceSuggestions(value), JSON.stringify(value)).toThrow("unexpected suggestions");
   }
+});
+
+test("a requirement's author is offered every decision but Accept (ADR-083)", () => {
+  expect(decisionsFor(false)).toEqual(["accepted", "rejected", "more_evidence"]);
+  expect(decisionsFor(true)).toEqual(["rejected", "more_evidence"]);
 });

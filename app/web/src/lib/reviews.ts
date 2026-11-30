@@ -100,6 +100,11 @@ export function isAccepted(review: ReviewSummary | null): boolean {
   return review?.decision === "accepted" && !review.outdated && !review.criteriaChanged;
 }
 
+/** The decisions a viewer may record: the requirement's author may not accept it (ADR-083). */
+export function decisionsFor(isAuthor: boolean): Decision[] {
+  return isAuthor ? DECISIONS.filter(decision => decision !== "accepted") : [...DECISIONS];
+}
+
 /** Returns the message for a decision that cannot be sent as it is, or null. Rejecting or asking for more needs a reason. */
 export function reviewError(decision: string, note: string): { decision?: string; note?: string } | null {
   if (!isDecision(decision)) return { decision: "Choose accept, reject, or request more evidence." };

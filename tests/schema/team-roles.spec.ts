@@ -131,7 +131,7 @@ test("Reviewers and Observers cannot create, edit, archive, or restore requireme
   expect(await (await member.get(`${requirement}/follow-ups`)).json()).toMatchObject({ followUpOf: [], followedUpBy: [] });
 });
 
-test("a Reviewer records decisions; an Observer cannot; the author decides on their own requirement", async ({ request }) => {
+test("a Reviewer records decisions; an Observer cannot; the author may deny but not accept their own requirement", async ({ request }) => {
   const { requirementId } = await setUp(request);
   const path = `/requirements/${requirementId}/reviews`;
   const refused = await (await as(request, "observer")).post(path, { decision: "accepted", version: 1 });
@@ -142,15 +142,17 @@ test("a Reviewer records decisions; an Observer cannot; the author decides on th
   expect(reviewed.status()).toBe(201);
   expect(await reviewed.json()).toMatchObject({ decision: "more_evidence", decidedBy: "reviewer" });
 
-  // "member" wrote the requirement and may approve or deny it.
+  // "member" wrote the requirement: they may deny it but not accept it (ADR-083).
   const own = await (await as(request, "member")).post(path, { decision: "accepted", version: 1 });
-  expect(own.status()).toBe(201);
-  expect(await own.json()).toMatchObject({ decision: "accepted", decidedBy: "member" });
+  expect(own.status()).toBe(403);
+  const accepted = await (await as(request, "reviewer")).post(path, { decision: "accepted", version: 1 });
+  expect(accepted.status()).toBe(201);
+  expect(await accepted.json()).toMatchObject({ decision: "accepted", decidedBy: "reviewer" });
   const denied = await (await as(request, "member")).post(path, { decision: "rejected", note: "Scope changed.", version: 1 });
   expect(denied.status()).toBe(201);
 
   expect((await (await (await as(request, "observer")).get(path)).json()).map((r: { decidedBy: string }) => r.decidedBy))
-    .toEqual(["member", "member", "reviewer"]);
+    .toEqual(["member", "reviewer", "reviewer"]);
 });
 
 test("Reviewer and Observer are invited, assigned, and removed like Members", async ({ request }) => {

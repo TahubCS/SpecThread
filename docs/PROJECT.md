@@ -26,7 +26,7 @@ heading opens that team's projects view, which shows only that team's projects.
 Every team member can read its projects, requirements, evidence, and decisions.
 Owners, Admins, and Members work on requirements and links. A Reviewer, such as a
 client signing off a milestone, also records review decisions but cannot edit
-requirements or links. An Observer, such as an instructor, only reads (ADR-058), except
+requirements or links. Nobody accepts a requirement they wrote (ADR-083). An Observer, such as an instructor, only reads (ADR-058), except
 that every member, Observers included, can discuss a requirement in its comments without
 changing its status or decision; the requirement's author and thread participants are
 emailed about new comments and replies (ADR-059).
@@ -256,7 +256,7 @@ Use precise product language:
 
 “Evidence complete” means the configured evidence policy is satisfied. Until a configurable policy exists, the team's fixed rule applies (ADR-057, story US-14): an issue is linked; a merged pull request is linked; the checks on the final commit of every merged pull request could be read, at least one passed, and none failed, is still running, or was cancelled (passed, skipped, and neutral are acceptable; only each check's newest run counts, and earlier runs a re-run replaced are shown as history, ADR-063); and every merged pull request is included in a linked release or in a release recorded for the project on its Releases tab (ADR-069). A requirement that is missing any part shows which part. Linked commits and unmerged pull requests neither count toward nor block it. Evidence complete is shown separately from Accepted.
 
-“Accepted” means an authorized human approved the requirement.
+“Accepted” means an authorized human other than the requirement's author approved it (ADR-083).
 
 The plain-language explanations a reviewer can open on a requirement (story US-17) live in
 app/web/src/lib/glossary.ts: issue, pull request, merged, commit, check, release, and the four
