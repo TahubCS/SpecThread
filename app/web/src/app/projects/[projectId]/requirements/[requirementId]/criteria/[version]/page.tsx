@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTimeZone } from "@/lib/preference-data";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { listMembers, listReviews, requireCriteriaVersion, requireProject, requireRequirement } from "@/lib/project-data";
@@ -18,6 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * approved (ADR-051).
  */
 export default async function Page({ params }: Props) {
+  const timeZone = await getTimeZone();
   const { projectId, requirementId, version: number } = await params;
   const [project, requirement] = await Promise.all([requireProject(projectId), requireRequirement(projectId, requirementId)]);
   const [version, reviews, members] = await Promise.all([
@@ -37,7 +39,7 @@ export default async function Page({ params }: Props) {
         {current && <span className="badge">Current</span>}
       </header>
       <p className="requirement-meta">
-        {requirement.title} · Saved by {nameOf(version.createdBy)} on <time dateTime={version.createdAt}>{formatDate(version.createdAt)}</time>
+        {requirement.title} · Saved by {nameOf(version.createdBy)} on <time dateTime={version.createdAt}>{formatDate(version.createdAt, timeZone)}</time>
       </p>
       <p className="notice" role="note">
         {current
@@ -64,7 +66,7 @@ export default async function Page({ params }: Props) {
               {decisions.map(review => (
                 <li key={review.id}>
                   {decisionText[review.decision]} by {nameOf(review.decidedBy)} on{" "}
-                  <time dateTime={review.decidedAt}>{formatDate(review.decidedAt)}</time>
+                  <time dateTime={review.decidedAt}>{formatDate(review.decidedAt, timeZone)}</time>
                   {review.note && <p className="review-note">{review.note}</p>}
                 </li>
               ))}

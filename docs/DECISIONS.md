@@ -2056,6 +2056,40 @@ Consequences: Each visit makes one API call per active project for its repositor
 does (ADR-073). The checklist says nothing about archived projects. The onboarding step pages need
 finished first-team setup, like other pages (ADR-040). No API, migration, or variable.
 
+ADR-075: Preferences are saved per user through the API, dates on pages follow the chosen time zone, and sign-in opens the start page
+
+Status: Accepted
+
+Context: US-37 (Jira SPEC-54). The scaffold reserved `/settings` as Preferences. Every date was
+shown in UTC (ADR-059, ADR-063), signing in opened the dashboard (ADR-023), and archived
+requirements had their own view (ADR-050). The product owner chose (2026-11-30): the time zone
+applies to SpecThread pages only, while comment emails and PDF exports stay in UTC because they
+go to other people; the zone is picked from a list with a "use this device's time zone" button;
+"show archived" applies to requirement lists only.
+
+Decision: Migration UserPreferences adds `user_preferences` (one row per user, created on first
+save). `GET /me/preferences` answers the caller's preferences or the defaults (UTC, Dashboard,
+archived hidden); `PUT` replaces them in one upsert after validation; `GET /time-zones` lists the
+IANA zones the server's own zone database knows. The form offers only those names, because
+browsers name some zones by older aliases the server lacks (Asia/Calcutta for Asia/Kolkata); the
+device button matches the browser's zone to the list by what the runtime resolves both to.
+Dates: `formatDate` and `formatDateTime` take a zone (UTC by default), and date-times name it
+("Oct 8, 2026, 10:05 AM EDT"). Server pages read the zone once per render; the project and team
+layouts, and the Sessions page, give it to client components through a context. Calendar dates such as a deployment's date
+are not shifted. The public invitation preview, emails, and PDFs stay in UTC. If preferences can't
+be read, pages show UTC and the defaults; the Preferences page itself shows the error page, so
+nobody saves over preferences they couldn't see. Start page: `/start` redirects to the chosen
+page (Dashboard, Projects, or one of the user's teams' projects), and is now the default after
+signing in and the target of "Back to app"; a team the user has left opens the dashboard. Archived
+requirements: with the preference on, the Requirements tab lists them in an Archived section below
+the active ones, with the same filters; counts stay on the active ones.
+
+Consequences: Each page that shows dates makes one more API call for preferences, cached per
+render. A failed save keeps the submitted choices, because the form is rebuilt from them after
+each result (React resets forms after an action). Signing in now goes through one redirect
+(`/start`). Rollback: drop the table with the rollback script; the web then shows UTC and opens the
+dashboard (its reads fall back to the defaults), and `/start` still works.
+
 ADR-NNN: Title
 
 Status: Proposed, Accepted, Superseded, or Rejected

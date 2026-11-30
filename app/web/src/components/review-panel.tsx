@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTimeZone } from "@/components/time-zone";
 import { startTransition, useActionState, useState } from "react";
 import { recordReview, type ReviewFormState } from "@/app/projects/review-actions";
 import { criteriaVersionText } from "@/lib/criteria-versions";
@@ -94,12 +95,13 @@ export function ReviewPanel({ projectId, requirementId, version, criteriaVersion
 
 /** Renders one decision: what was decided, by whom, when, against which criteria version, and their note. */
 function Decision({ review, people, criteriaHref }: { review: Review; people: Record<string, string>; criteriaHref: string }) {
+  const timeZone = useTimeZone();
   return (
     <>
       <p className="review-decision">
         <span className={`badge review-badge is-${review.decision}`}><span aria-hidden="true" />{decisionText[review.decision]}</span>
         <span className="muted">
-          by {people[review.decidedBy] ?? "a former member"} on <time dateTime={review.decidedAt}>{formatDate(review.decidedAt)}</time>
+          by {people[review.decidedBy] ?? "a former member"} on <time dateTime={review.decidedAt}>{formatDate(review.decidedAt, timeZone)}</time>
         </span>
         {review.criteriaVersion === null
           ? <span className="muted">{criteriaVersionText(null)}</span>

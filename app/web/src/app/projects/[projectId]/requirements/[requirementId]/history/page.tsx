@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTimeZone } from "@/lib/preference-data";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { EvidenceHistory } from "@/components/evidence-panel";
@@ -22,6 +23,7 @@ export const metadata: Metadata = { title: "Requirement history" };
  * deleted (ADR-059). Earlier versions open read-only.
  */
 export default async function Page({ params }: PageProps<"/projects/[projectId]/requirements/[requirementId]/history">) {
+  const timeZone = await getTimeZone();
   const { projectId, requirementId } = await params;
   const [project, requirement, versions, followUps, reviews, members, evidenceHistory, comments, changes] = await Promise.all([
     requireProject(projectId), requireRequirement(projectId, requirementId), listCriteriaVersions(requirementId),
@@ -51,7 +53,7 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]/
                   <li key={change.id}>
                     <span>{requirementEventText(change)}</span>{" "}
                     <span className="muted">
-                      by {nameOf(change.actor)} on <time dateTime={change.occurredAt}>{formatDateTime(change.occurredAt)}</time>
+                      by {nameOf(change.actor)} on <time dateTime={change.occurredAt}>{formatDateTime(change.occurredAt, timeZone)}</time>
                     </span>
                   </li>
                 ))}
@@ -76,7 +78,7 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]/
                       {version.number === requirement.criteriaVersion && <span className="badge">Current</span>}
                       <span className="muted">
                         {" "}{version.criteria.length === 1 ? "1 criterion" : `${version.criteria.length} criteria`}, saved by {nameOf(version.createdBy)} on{" "}
-                        <time dateTime={version.createdAt}>{formatDate(version.createdAt)}</time>
+                        <time dateTime={version.createdAt}>{formatDate(version.createdAt, timeZone)}</time>
                       </span>
                     </p>
                     {decisions.length > 0 && (
@@ -84,7 +86,7 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]/
                         {decisions.map(review => (
                           <li key={review.id}>
                             {decisionText[review.decision]} by {nameOf(review.decidedBy)} on{" "}
-                            <time dateTime={review.decidedAt}>{formatDate(review.decidedAt)}</time>
+                            <time dateTime={review.decidedAt}>{formatDate(review.decidedAt, timeZone)}</time>
                           </li>
                         ))}
                       </ul>
@@ -121,7 +123,7 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]/
                 {comments.history.map(event => (
                   <li key={event.id}>
                     <span>{commentEventText(event, userId => people[userId] ?? "A former member")}</span>{" "}
-                    <span className="muted">on <time dateTime={event.occurredAt}>{formatDateTime(event.occurredAt)}</time></span>
+                    <span className="muted">on <time dateTime={event.occurredAt}>{formatDateTime(event.occurredAt, timeZone)}</time></span>
                   </li>
                 ))}
               </ol>

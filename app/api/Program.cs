@@ -7,6 +7,7 @@ using SpecThread.Api.Data;
 using SpecThread.Api.Documents;
 using SpecThread.Api.GitHub;
 using SpecThread.Api.Observability;
+using SpecThread.Api.Preferences;
 using SpecThread.Api.Projects;
 using SpecThread.Api.Requirements;
 using SpecThread.Api.Teams;
@@ -88,6 +89,7 @@ app.MapMilestoneEndpoints();
 app.MapTeamEndpoints();
 app.MapTeamManagementEndpoints();
 app.MapInvitationEndpoints();
+app.MapPreferenceEndpoints();
 
 app.Run();
 

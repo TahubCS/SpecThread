@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTimeZone } from "@/lib/preference-data";
 import Link from "next/link";
 import { ArrowLeft, Download } from "lucide-react";
 import { DocumentArchive } from "@/components/document-archive";
@@ -15,6 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /** Shows a document's details with its download link, and the archive action while it can change. */
 export default async function Page({ params }: Props) {
+  const timeZone = await getTimeZone();
   const { projectId, documentId } = await params;
   const [project, document] = await Promise.all([requireProject(projectId), requireDocument(projectId, documentId)]);
   const editable = !project.archivedAt && !document.archivedAt && canEditProject(project);
@@ -32,7 +34,7 @@ export default async function Page({ params }: Props) {
         </a>
       </header>
       {document.archivedAt && (
-        <p className="notice">This document was archived on {formatDate(document.archivedAt)}. It can still be downloaded.</p>
+        <p className="notice">This document was archived on {formatDate(document.archivedAt, timeZone)}. It can still be downloaded.</p>
       )}
       <dl className="details document-details">
         <dt>File</dt>
@@ -42,7 +44,7 @@ export default async function Page({ params }: Props) {
         <dt>Size</dt>
         <dd>{formatFileSize(document.sizeBytes)}</dd>
         <dt>Uploaded</dt>
-        <dd><time dateTime={document.uploadedAt}>{formatDate(document.uploadedAt)}</time> by {document.uploadedByName}</dd>
+        <dd><time dateTime={document.uploadedAt}>{formatDate(document.uploadedAt, timeZone)}</time> by {document.uploadedByName}</dd>
       </dl>
       {editable && <DocumentArchive projectId={project.id} documentId={document.id} />}
     </article>
