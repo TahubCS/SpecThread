@@ -22,12 +22,16 @@ On Linux CI install browsers with `npx playwright install --with-deps chromium`.
 The GitHub Actions workflow runs these same checks. It does not need Supabase
 credentials. Reinstall Chromium after updating Playwright.
 
-CI caches npm packages from `package-lock.json` and NuGet packages from
-`app/api/packages.lock.json`; the API restore remains locked. If the `verify` job
-fails, its Playwright HTML report and `test-results/` directory are uploaded as a
-GitHub Actions artifact for seven days when present.
-The `verify` job may run for up to 60 minutes. The full suite takes about 15 minutes on a
-GitHub runner, so the limit only stops a hung run and never cancels a normal one.
+CI (ADR-077) runs lint, type checking, and `dotnet format` once in the `static` job, and splits
+the Playwright suite across three `test` jobs with `npm test -- --shard=N/3`; each builds the
+web app and the API itself. The `verify` job passes only when `static` and every shard passed;
+it is the check branch rules and `deploy-api` depend on. Reproduce one shard locally with
+`npm test -- --shard=2/3`. A shard may run for up to 45 minutes, so the limit only stops a hung
+run. A newer push to a pull request cancels that pull request's older run; runs on `main` are
+never cancelled. CI caches npm packages from `package-lock.json` and NuGet packages from
+`app/api/packages.lock.json`; the API restore remains locked. When a shard fails, its
+Playwright HTML report and `test-results/` directory are uploaded as a GitHub Actions artifact
+named for the shard, for seven days.
 
 A second CI job, `api-image`, builds the root Dockerfile that Render deploys and runs
 it as Render does: Production, port 8080, no database or issuer. It requires `/health`
@@ -154,6 +158,14 @@ currently require network access during the web build.
   malformed IDs. The api project checks response parsing for projects, requirements, and
   members, name limits, UUID-shaped IDs, date formatting, and reading field messages
   from problem details.
+- Getting started (ADR-074): the Welcome checklist rising from one to four steps as a project is
+  created through Project setup, a repository connected, and a requirement written, with each step
+  linking to where it is done; Repository setup listing active projects by name, marking the
+  connected one, noting where only the Owner or an Admin can connect, and opening repository
+  settings; Project setup telling a Member who can create a project; a repository that can't be read
+  left "Couldn't be checked"; and 390px width (tests/e2e/getting-started.spec.ts). The api project
+  checks the steps, their links, the progress text, and the requirement total
+  (tests/api/getting-started.spec.ts).
 - Project failures (browser, through the test proxy): the list and every project
   section showing the error page for a 500, a dropped connection, a rejected token, and
   a malformed body, with "Try again" recovering; create, rename, and archive keeping
@@ -289,7 +301,7 @@ currently require network access during the web build.
   action with the entered text kept, and failed or malformed loads with a retry.
   The parsers, the note rule, and `reviewOutdated` are unit tested in
   tests/api/project-data.spec.ts. The reviews migration stays applied in the other
-  schema specs, so their migration-history counts include it. Not exercised: two
+  schema specs. Not exercised: two
   reviewers deciding at the same moment.
 - Authors of linked work (US-19): tests/api/evidence-authors.spec.ts checks
   `evidenceAuthors` (pull request and commit authors, commits inside a pull request, names
@@ -413,8 +425,7 @@ currently require network access during the web build.
   tests/e2e/audit.spec.ts edits, sets a milestone, archives, and restores through the UI,
   reads the History page's "Requirement changes" and the overview's Audit trail link to
   the project audit trail, follows an entry to its History page, checks phone width, an
-  Observer reading, and an API without the record. The migration-history counts in
-  evidence, github-repository, and reviews specs include RequirementEvents.
+  Observer reading, and an API without the record.
 - Recorded releases meeting the release part (ADR-069): tests/schema/milestones.spec.ts records
   releases for the project directly in the database and checks the list and the single
   requirement agree: one that doesn't contain the merged pull request, or one recorded for
@@ -601,6 +612,10 @@ locators and retrying assertions, not arbitrary sleeps. Browser-free TypeScript
 logic tests can get a separate Playwright project when such logic exists.
 Playwright cannot directly run C# unit tests; a different runner requires an
 explicit team decision. Add meaningful success and failure cases as features land.
+
+A schema spec that checks the migration history compares it with `migrationCount()` from
+tests/support/migrations.ts (the migrations in app/api/Migrations) less the ones it rolled back,
+never with a fixed number, so adding a migration doesn't break other specs.
 
 CI mode rejects test.only, uses one worker, and retries twice. Local runs do not
 retry. Reports in playwright-report and artifacts in test-results are ignored by

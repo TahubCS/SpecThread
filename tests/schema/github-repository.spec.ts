@@ -4,6 +4,7 @@ import type { Server } from "node:http";
 import { startTestDatabase } from "../../scripts/test-database.mjs";
 import { startFakeGitHub } from "../../scripts/test-github.mjs";
 import { startApi } from "../support/api-process";
+import { migrationCount } from "../support/migrations";
 import { stillWaiting, withTeamLock } from "../support/team-lock";
 
 // The repository connection API (ADR-032) called directly, as any signed-in user could,
@@ -292,6 +293,6 @@ test("the migration protects the new table and its rollback removes only that ta
   await database.pool.query(await readFile("docs/schema/project-repositories-rollback.sql", "utf8"));
   expect(await count("SELECT count(*)::int AS count FROM pg_tables WHERE schemaname='public' AND tablename='project_repositories'")).toBe(0);
   expect(await count("SELECT count(*)::int AS count FROM pg_tables WHERE schemaname='public' AND tablename IN ('projects','requirements','rateLimit')")).toBe(3);
-  // Everything else remains: the two initial migrations, four for teams, four later ones for evidence, RequirementReviews, ProjectDocuments, RequirementDocuments, RequirementUpdatedBy, and the rest through TeamReviewerObserverRoles.
-  expect(await count(`SELECT count(*)::int AS count FROM "__EFMigrationsHistory"`)).toBe(25);
+  // Every other migration remains.
+  expect(await count(`SELECT count(*)::int AS count FROM "__EFMigrationsHistory"`)).toBe(migrationCount() - 1);
 });
