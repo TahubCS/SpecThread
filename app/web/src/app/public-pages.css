@@ -33,6 +33,8 @@
 .public-frame:not(.landing-frame) .method-list > li { border-bottom-color: #262626; }
 .account-page > * + * { margin-top: 24px; }
 .account-page > .scaffold-heading + .panel { margin-top: 30px; }
+.account-page .session-row { display: grid; gap: 2px; min-width: 0; }
+.account-page .session-row .notice { margin-top: 6px; }
 .public-frame:not(.landing-frame) footer { max-width: none; padding: 22px clamp(20px, 4vw, 60px); border-top: 1px solid #212121; color: #9a9a9a; }
 
 .auth-back { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; font-size: 14px; text-decoration: none; }
@@ -88,3 +90,10 @@
   .auth-evidence-node svg { width: 14px; height: 14px; }
   .auth-evidence-steps li::after { top: 14px; left: calc(50% + 15px); width: calc(100% - 30px); }
 }
+
+/* Integrations (US-42): a project per row with its repository, and links that read as links. */
+.account-page .integration-team { margin: 16px 0 4px; font-size: 14px; font-weight: 600; }
+.account-page .integration-row { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.account-page .integration-row strong a { color: inherit; text-decoration: none; }
+.account-page .integration-row strong a:hover { text-decoration: underline; }
+.account-page .text-link, .account-page .notice a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
