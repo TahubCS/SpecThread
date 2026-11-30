@@ -158,3 +158,52 @@ test("Observers read the thread, and a requirement in another project is not fou
   await page.goto(`/projects/${other.projectId}/requirements/${url.split("/").at(-1)}/evidence`);
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
+
+test("the thread also shows requirement changes, recorded releases, verification runs, and comments, each with a link (US-47)", async ({ page }) => {
+  const { projectId, url } = await createRequirement(page);
+  const requirementId = url.split("/").at(-1)!;
+  const merge = sha("5ca1ab1e");
+  const repositoryId = await connect(projectId, [
+    { number: 9, pull: true, merged: true, merge_sha: merge, title: "Add guest checkout", state: "closed", user: "grace",
+      created_at: "2026-09-05T10:00:00Z", updated_at: "2026-09-06T10:00:00Z", closed_at: "2026-09-06T10:00:00Z",
+      commits: [{ sha: sha("abc1234"), message: "Add guest path", date: "2026-09-05T09:00:00Z" }] },
+  ]);
+  await page.goto(url);
+  await link(page, "9");
+  await page.getByLabel("Add a comment").fill("Can we demo this on Friday?");
+  await page.getByRole("button", { name: "Post comment" }).click();
+  await expect(page.getByText("Can we demo this on Friday?")).toBeVisible();
+
+  // A milestone, a recorded release that includes the linked pull request, a finished verification
+  // run, and a follow-up are seeded as SpecThread records them.
+  await runTestSql(`INSERT INTO public.requirement_events (requirement_id,action,milestone,actor,occurred_at)
+    VALUES ('${requirementId}','milestone_set','Sprint 2','${owner.userId}',now())`);
+  const release = crypto.randomUUID();
+  await runTestSql(`INSERT INTO public.project_releases
+    (id,project_id,repository_id,tag,name,sha,url,prerelease,published_at,environment,deployed_on,recorded_by,contains,compared_at)
+    SELECT '${release}','${projectId}',${repositoryId},'v1.3','Summer','${sha("7e1ea5e")}','https://github.com/acme/web/releases/tag/v1.3',false,now(),
+      'Staging','2026-09-15','${owner.userId}',jsonb_build_object(id::text,true)::text,now()
+    FROM public.requirement_evidence WHERE requirement_id='${requirementId}' AND number=9`);
+  await runTestSql(`INSERT INTO public.verification_runs (requirement_id,repository_id,workflow,branch,status,result,url,requested_by,completed_at,checked_at)
+    VALUES ('${requirementId}',${repositoryId},'specthread.yml','main','completed','passed','https://github.com/acme/web/actions/runs/42','${owner.userId}',now(),now())`);
+
+  await page.goto(`${url}/evidence`);
+  const thread = events(page);
+  await expect(thread.filter({ hasText: "Set the milestone to “Sprint 2”" })).toHaveText(/By Thread tester · /);
+  await expect(thread.filter({ hasText: "Posted a comment" }).getByRole("link")).toHaveAttribute("href", `${new URL(url).pathname}#comments`);
+  await expect(thread.filter({ hasText: "Can we demo" })).toHaveCount(0);
+  const deployment = thread.filter({ hasText: "Release v1.3 “Summer” recorded as deployed to Staging on Sep 15, 2026" });
+  await expect(deployment).toHaveText(/By Thread tester · .*Includes #9$/);
+  await expect(deployment.getByRole("link")).toHaveAttribute("href", `/projects/${projectId}/releases/${release}`);
+  await expect(thread.filter({ hasText: "Verification requested: specthread.yml on main" })).toHaveText(/By Thread tester/);
+  await expect(thread.filter({ hasText: "Check passed: verification specthread.yml on main" }).getByRole("link"))
+    .toHaveAttribute("href", "https://github.com/acme/web/actions/runs/42");
+  await expect(page.getByRole("main")).not.toContainText(/verified|proven/i);
+
+  // One source that can't be read is named; the rest of the thread still shows.
+  await failApi(owner.userId, { method: "GET", path: "^/projects/[^/]+/releases$", status: 500 });
+  await page.reload();
+  await expect(page.getByText("Recorded releases can't be shown right now. Try again in a few minutes.")).toBeVisible();
+  await expect(thread.filter({ hasText: "recorded as deployed" })).toHaveCount(0);
+  await expect(thread.filter({ hasText: "Posted a comment" })).toHaveCount(1);
+});
