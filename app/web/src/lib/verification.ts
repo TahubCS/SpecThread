@@ -20,6 +20,9 @@ export type VerificationRun = {
   startedAt: string | null; completedAt: string | null; checkedAt: string | null;
 };
 
+/** The API lists at most this many runs per requirement, newest first (docs/API.md). */
+export const VERIFICATION_RUNS_MAX = 50;
+
 export const VERIFICATION_WORKFLOW_PATTERN = /^[A-Za-z0-9._-]{1,100}\.ya?ml$/;
 
 const isDate = (value: unknown): value is string => typeof value === "string" && !Number.isNaN(Date.parse(value));

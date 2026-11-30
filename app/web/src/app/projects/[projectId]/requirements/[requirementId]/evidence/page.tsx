@@ -12,6 +12,7 @@ import {
 } from "@/lib/project-data";
 import { formatDateTime } from "@/lib/projects";
 import { buildThread, runningChecks, unfinishedRuns, type ThreadEvent } from "@/lib/thread";
+import { VERIFICATION_RUNS_MAX } from "@/lib/verification";
 
 export const metadata: Metadata = { title: "Evidence thread" };
 
@@ -144,8 +145,11 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]/
             {pendingRuns === 1 ? "1 verification run hasn't" : `${pendingRuns} verification runs haven't`} finished; the result will appear once GitHub reports it.
           </p>
         )}
+        {runs !== null && runs.length >= VERIFICATION_RUNS_MAX && (
+          <p className="muted thread-note">Only the newest {VERIFICATION_RUNS_MAX} verification runs are shown.</p>
+        )}
         <p className="muted thread-note">
-          GitHub events are those of the work linked now, as of the last read from GitHub. Times are in UTC.{" "}
+          GitHub events and recorded releases are those of the work linked now, as of the last read from GitHub. Times are in UTC.{" "}
           <Link href={detail}>Change links or record a decision</Link> on the requirement page.
         </p>
       </section>

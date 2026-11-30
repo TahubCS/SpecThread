@@ -28,7 +28,12 @@ Each has its own marker. On the page, each of these sources and the earlier link
 criteria versions is read on its own: when one fails for any reason, the rest of the thread
 shows and a notice names the part that is missing.
 
-Consequences: The page makes twelve API reads instead of seven. The thread shows comment
+Consequences: The page makes twelve API reads instead of seven. As with GitHub's events, a
+recorded release is listed by the links as they are now: the API works out a release's
+requirements from the changes still linked, so a release whose only linked change was later
+unlinked or moved no longer shows on this requirement's thread (it still shows on the Releases
+tab). The API lists at most the newest 50 verification runs, so a requirement with more says
+that only the newest 50 are shown. The page's note says both. The thread shows comment
 activity but not comment text, so a reviewer reads the discussion on the requirement page. A
 recorded release is placed by when it was recorded, not its deployment date, which has no time
 of day. Rollback: revert the web change; nothing is stored.

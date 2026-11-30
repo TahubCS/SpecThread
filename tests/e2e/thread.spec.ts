@@ -200,6 +200,15 @@ test("the thread also shows requirement changes, recorded releases, verification
     .toHaveAttribute("href", "https://github.com/acme/web/actions/runs/42");
   await expect(page.getByRole("main")).not.toContainText(/verified|proven/i);
 
+  await expect(page.getByText(/Only the newest 50 verification runs/)).toHaveCount(0);
+
+  // The API lists the newest 50 runs, and the thread says so rather than implying that is all.
+  await runTestSql(`INSERT INTO public.verification_runs (requirement_id,repository_id,workflow,branch,status,result,requested_by,requested_at,completed_at,checked_at)
+    SELECT '${requirementId}',${repositoryId},'specthread.yml','main','completed','failed','${owner.userId}',now()-make_interval(mins=>n),now(),now()
+    FROM generate_series(1,50) AS n`);
+  await page.reload();
+  await expect(page.getByText("Only the newest 50 verification runs are shown.")).toBeVisible();
+
   // One source that can't be read is named; the rest of the thread still shows.
   await failApi(owner.userId, { method: "GET", path: "^/projects/[^/]+/releases$", status: 500 });
   await page.reload();
