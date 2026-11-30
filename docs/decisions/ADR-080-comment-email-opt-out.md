@@ -23,6 +23,9 @@ keeps the choice, and a failed read shows the error page instead of the default.
 permanently redirects to `/settings/notifications`, and the Inbox links in the workspace sidebar
 and top bars are removed.
 
+ADR-084 replaces the redirect with an activity inbox. The email preference stays at
+`/settings/notifications`.
+
 Consequences: Members can see in the project member list who turned comment emails off; the list
 already shows their names and email addresses to the same people. The setting covers comment and
 reply emails only, the only emails SpecThread sends to members besides account and invitation

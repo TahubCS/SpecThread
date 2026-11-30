@@ -565,6 +565,11 @@ a.row:focus-visible { outline-offset: -2px; }
 .audit-text a { color: var(--app-text); text-decoration: underline; text-decoration-color: var(--app-line-strong); text-underline-offset: 3px; }
 .audit-meta { margin: 0; color: var(--app-text-3); font-size: 12.5px; }
 .audit-note { margin-top: 8px !important; font-size: 13px; }
+/* Workspace inbox filters (US-50). */
+.inbox-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+.inbox-filter a { padding: 4px 10px; border: 1px solid var(--app-line); border-radius: 999px; color: var(--app-text-2); font-size: 13px; text-decoration: none; }
+.inbox-filter a:hover { color: var(--app-text); }
+.inbox-filter a[aria-current="page"] { border-color: var(--app-line-strong); background: var(--app-raised); color: var(--app-text); }
 /* Recorded releases (US-13). */
 .release-row { flex-wrap: wrap; row-gap: 2px; }
 .release-row .badge { flex: none; }
