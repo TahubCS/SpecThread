@@ -2,6 +2,12 @@ Architecture Decision Log
 
 Record durable choices here. Add a new entry; do not rewrite history merely because a later decision supersedes an earlier one.
 
+From ADR-076 on, each new decision is its own file, `docs/decisions/ADR-NNN-<short-title>.md`,
+written in the same form (title line `ADR-NNN: ...`, then Status, Context, Decision,
+Consequences). This file keeps ADR-001 to ADR-075 and takes no new entries, so parallel branches
+don't edit the same lines. Take the next number after the highest one here, in docs/decisions/,
+and in open pull requests; tests/api/docs.spec.ts fails when two ADRs share a number.
+
 ADR-001: Use Next.js for the web application
 
 Status: Accepted
@@ -2049,29 +2055,6 @@ links to each project's repository settings. Styles live in a CSS module beside 
 Consequences: Each visit makes one API call per active project for its repository, as Integrations
 does (ADR-073). The checklist says nothing about archived projects. The onboarding step pages need
 finished first-team setup, like other pages (ADR-040). No API, migration, or variable.
-
-ADR-076: Help articles are static content in the web app, with the Glossary built from the US-17 glossary
-
-Status: Accepted
-
-Context: US-36 (Jira SPEC-53). The scaffold reserved `/help` and `/help/[article]`. The product owner
-chose the first articles: getting started, writing requirements, linking evidence, Evidence
-complete, reviewing, team roles, releases, and a glossary, with search on the index (2026-11-29).
-US-17 (PR #39) already explains ten terms in `lib/glossary.ts`.
-
-Decision: The articles live in `app/web/src/lib/help-articles.ts` as plain data (slug, title,
-summary, sections of paragraphs, related links), so no Markdown or CMS dependency is added. The
-Glossary article is generated from `lib/glossary.ts`, so each term is defined once. The index lists
-every article and filters by title and summary as you type, every word matching, case-insensitive;
-without JavaScript the full list still shows. Each article has a readable address (`/help/<slug>`),
-is rendered at build time, and an unknown address answers 404. The text uses PROJECT.md's labels
-and never says proven or verified (ADR-004); a test checks this. Like every page but the public
-ones, Help needs a signed-in user (ADR-023).
-
-Consequences: Changing an article means changing code and redeploying, which keeps the text
-reviewed with the features it describes. Articles that describe a rule must be updated when the
-rule changes (for example the Evidence complete rule, ADR-057 and ADR-069). Search covers titles and
-summaries, not the article bodies.
 
 ADR-NNN: Title
 

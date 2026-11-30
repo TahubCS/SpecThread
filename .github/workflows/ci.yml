@@ -8,12 +8,47 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same pull request cancels its older run. Each run on main gets its own group
+# (its commit), so none waits for or cancels another; deploy-api serializes deploys itself (ADR-044).
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  verify:
+  # Lint, type checking, and C# formatting, once.
+  static:
     runs-on: ubuntu-latest
-    # The full Playwright suite takes about 15 minutes and grows with each story. The limit only
-    # stops a hung run; it must stay well above a normal run so checks end in a real result.
-    timeout-minutes: 60
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.13.0'
+          cache: npm
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: app/api/packages.lock.json
+      - run: npm ci
+      - run: dotnet restore app/api --locked-mode
+      - run: dotnet tool restore
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: dotnet format app/api --verify-no-changes --no-restore
+
+  # The Playwright suite, split across three runners (ADR-077). Each shard builds the web app and
+  # the API itself (scripts/start-test-web.mjs) and runs about a third of the spec files.
+  test:
+    name: test (${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    # The limit only stops a hung run; it must stay well above a normal shard so checks end in a
+    # real result.
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -29,20 +64,33 @@ jobs:
       - run: dotnet restore app/api --locked-mode
       - run: dotnet tool restore
       - run: npx playwright install --with-deps chromium
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: dotnet format app/api --verify-no-changes --no-restore
-      - run: npm test
+      - run: npm test -- --shard=${{ matrix.shard }}/3
       - name: Upload Playwright artifacts on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-failure-${{ github.run_id }}
+          name: playwright-failure-${{ github.run_id }}-shard-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  # The one check branch rules and deploy-api depend on. It passes only when the static checks
+  # and every test shard passed; `always()` makes it fail, not skip, when one of them failed.
+  verify:
+    if: always()
+    needs: [static, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require the static checks and every test shard
+        env:
+          STATIC: ${{ needs.static.result }}
+          TEST: ${{ needs.test.result }}
+        run: |
+          echo "static: $STATIC, test: $TEST"
+          test "$STATIC" = success && test "$TEST" = success
 
   # Render deploys the API from this Dockerfile only after a merge (render.yaml). Build and boot
   # the same image here, so a broken image or Production startup fails the PR instead.

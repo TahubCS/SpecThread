@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { GLOSSARY, GLOSSARY_ORDER } from "../../app/web/src/lib/glossary";
 import { findArticle, HELP_ARTICLES, searchArticles } from "../../app/web/src/lib/help-articles";
 
-// US-36 (ADR-076): the help articles' content and search, without a browser.
+// US-36 (ADR-078): the help articles' content and search, without a browser.
 
 test("the agreed articles exist, each with a readable address, a summary, and sections", () => {
   expect(HELP_ARTICLES.map(article => article.slug)).toEqual([

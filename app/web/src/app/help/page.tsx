@@ -4,7 +4,7 @@ import { HELP_ARTICLES } from "@/lib/help-articles";
 
 export const metadata: Metadata = { title: "Help" };
 
-/** Lists every help article (US-36, ADR-076), with a search box that filters them by title and summary. */
+/** Lists every help article (US-36, ADR-078), with a search box that filters them by title and summary. */
 export default function HelpPage() {
   return (
     <div className="scaffold-page account-page">

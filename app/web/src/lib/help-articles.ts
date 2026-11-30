@@ -1,7 +1,7 @@
 import { GLOSSARY, GLOSSARY_ORDER } from "./glossary";
 
 /**
- * Help articles (US-36, ADR-076): short guides to the main SpecThread tasks, written as plain
+ * Help articles (US-36, ADR-078): short guides to the main SpecThread tasks, written as plain
  * content here so they need no new dependency. They use the product's own words (PROJECT.md:
  * Linked, Check passed, Evidence complete, Accepted) and never claim that evidence proves code
  * correct (ADR-004). The Glossary article is built from lib/glossary.ts, so each term is defined
