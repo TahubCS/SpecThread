@@ -124,6 +124,13 @@ currently require network access during the web build.
   images, return to the requested page after email and social sign-in, and
   `safeNextPath` rejection of other origins, control characters, over-long values,
   and login/signup loops.
+- Sessions (ADR-072): this device listed first with others by browser and operating system and
+  no IP address; one session or all others signed out only after confirming, after which they go
+  to sign-in while this device and other users stay signed in; a sign-in older than a day asked to
+  sign in again yet able to sign out all others; keyboard use at 390px; signed-out visitors sent to
+  sign-in and back (tests/e2e/sessions.spec.ts). The api project checks device names, row order
+  without tokens, and the not-fresh check (tests/api/sessions.spec.ts). Not exercised: Better Auth
+  failing while signing out.
 - Route scaffold: navigation to the Teams area, representative static and dynamic
   placeholder pages that are still planned, a useful 404 for an unknown URL, and
   planned-page links that never point at an example project. Projects and Teams are
@@ -139,7 +146,8 @@ currently require network access during the web build.
   project and landing on its overview, ordering by name, a blank name rejected with a
   message, keyboard submission, and the narrow layout. Project workspace: the details
   panel, recent requirements and the Requirements tab with rows seeded through SQL,
-  the absence of a members page (ADR-031), a planned section inside the project frame,
+  the absence of a members page (ADR-031), Settings linking members and invitations to the team
+  and the former invitations and ownership pages redirecting to Settings (ADR-071), a planned section inside the project frame,
   rename with a rejected blank
   name, archive after confirmation and the archived read-only state, a non-owner member
   seeing no rename or archive controls, and not-found for non-members, unknown IDs, and
