@@ -329,6 +329,13 @@ currently require network access during the web build.
   the Requirements tab and the overview, the row at 390px, and the error page for a
   list whose count is missing, text, or negative. The parser and wording are unit
   tested in tests/api/project-data.spec.ts.
+- My reviews (ADR-079, US-48): tests/api/review-queue.spec.ts checks which requirements wait
+  (no decision, criteria changed, changed since) and which don't (a current decision of any
+  kind, archived requirements, archived projects, Observer projects), the order (Evidence
+  complete first, then the longest-waiting), the grouping by project, and the count wording.
+  tests/e2e/my-reviews.spec.ts opens it from the sidebar as a Reviewer across two projects,
+  records a decision and sees the requirement leave, fails one project's requirements and sees
+  it named, checks phone width, and covers the Observer and nothing-waiting messages.
 - Evidence thread (ADR-064, US-16 and US-20): tests/api/thread.spec.ts checks
   `buildThread` without a browser: every kind of event oldest first with its wording,
   person, and time; evidence linked after a decision placed after it; GitHub events

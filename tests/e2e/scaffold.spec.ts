@@ -4,7 +4,6 @@ import path from "node:path";
 import { navigationFor, scaffoldRoutes } from "../../app/web/src/lib/scaffold-routes";
 
 const routes = [
-  ["/reviews", "My reviews"],
   ["/notifications", "Notifications"],
   ["/help", "Help"],
 ] as const;
@@ -20,9 +19,9 @@ test("scaffold navigation reaches the main product areas", async ({ page }, test
 
 test("planned pages keep their navigation and fit a narrow workspace", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/reviews");
+  await page.goto("/notifications");
   await expect(page.getByRole("status").getByText("Product data and actions are not connected yet.")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Page navigation" }).getByRole("link", { name: "Notifications" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Page navigation" }).getByRole("link", { name: "My reviews" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
@@ -71,6 +70,7 @@ test("every reserved page participates in navigation", async () => {
     "projects/[projectId]/settings/verification",
     "settings/integrations",
     "projects/[projectId]/exports",
+    "reviews",
   ].map(route => path.join(root, route, "page.tsx"));
   async function pagesIn(directory: string): Promise<string[]> {
     const entries = await readdir(directory, { withFileTypes: true });
