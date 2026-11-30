@@ -143,6 +143,12 @@ internal static class ReleaseEndpoints
         if (locked.ArchivedAt is not null) return ProjectEndpoints.Archived();
         if (!await StillConnectedAsync(db, row.Project.Id, repository, cancel)) return Changed();
         var release = await db.ProjectReleases.SingleAsync(r => r.Id == releaseId, cancel);
+        // A change the release was found to include and that has since been unlinked keeps its
+        // answer, so the requirement it was linked to can still show the release (ADR-078).
+        var previous = JsonSerializer.Deserialize<Dictionary<Guid, bool>>(release.Contains, Json) ?? [];
+        var gone = previous.Where(pair => pair.Value && !contains.ContainsKey(pair.Key)).Select(pair => pair.Key).ToList();
+        var stillLinked = await db.RequirementEvidence.AsNoTracking().Where(e => gone.Contains(e.Id)).Select(e => e.Id).ToListAsync(cancel);
+        foreach (var id in gone.Except(stillLinked)) contains[id] = true;
         release.Contains = JsonSerializer.Serialize(contains, Json);
         release.ComparedAt = Clock.UtcNow();
         await db.SaveChangesAsync(cancel);
@@ -181,7 +187,10 @@ internal static class ReleaseEndpoints
 
     // The requirements each release includes: those with a linked change, still linked, that the
     // release's history was found to contain. A change linked after the last comparison is not
-    // included until the release is refreshed.
+    // included until the release is refreshed. FormerRequirements are those a change was linked to
+    // when the release was found to include it, and has since been removed from or moved away
+    // from, named from the link history (ADR-078); a requirement that still includes the release
+    // through another change is listed only under Requirements.
     private static async Task<List<ReleaseResponse>> ToResponsesAsync(SpecThreadDbContext db, List<ProjectRelease> rows, CancellationToken cancel)
     {
         var maps = rows.ToDictionary(r => r.Id, r => JsonSerializer.Deserialize<Dictionary<Guid, bool>>(r.Contains, Json) ?? []);
@@ -190,6 +199,12 @@ internal static class ReleaseEndpoints
         var linked = await db.RequirementEvidence.AsNoTracking().Where(e => ids.Contains(e.Id))
             .Join(db.Requirements.Where(r => projects.Contains(r.ProjectId)), e => e.RequirementId, r => r.Id,
                 (e, r) => new { Evidence = e, Requirement = r })
+            .ToListAsync(cancel);
+        var current = linked.ToDictionary(x => x.Evidence.Id, x => x.Evidence.RequirementId);
+        var departed = await db.RequirementEvidenceEvents.AsNoTracking()
+            .Where(e => ids.Contains(e.EvidenceId) && (e.Action == "removed" || e.Action == "moved_out"))
+            .Join(db.Requirements.Where(r => projects.Contains(r.ProjectId)), e => e.RequirementId, r => r.Id,
+                (e, r) => new { Event = e, Requirement = r })
             .ToListAsync(cancel);
         return rows.ConvertAll(release =>
         {
@@ -202,9 +217,20 @@ internal static class ReleaseEndpoints
                         .Select(x => new ReleaseChange(x.Evidence.Id, x.Evidence.Kind, Label(x.Evidence), x.Evidence.Title)).ToList()))
                 .OrderBy(requirement => requirement.Title, StringComparer.OrdinalIgnoreCase).ThenBy(requirement => requirement.Id)
                 .ToList();
+            var including = requirements.Select(requirement => requirement.Id).ToHashSet();
+            var former = departed
+                .Where(x => x.Requirement.ProjectId == release.ProjectId && map.GetValueOrDefault(x.Event.EvidenceId) &&
+                    !including.Contains(x.Requirement.Id) && current.GetValueOrDefault(x.Event.EvidenceId) != x.Requirement.Id)
+                .GroupBy(x => x.Requirement.Id)
+                .Select(group => new ReleaseRequirement(group.Key, group.First().Requirement.Title, group.First().Requirement.ArchivedAt,
+                    group.GroupBy(x => x.Event.EvidenceId).Select(change => change.First().Event)
+                        .OrderBy(e => e.Label, StringComparer.Ordinal)
+                        .Select(e => new ReleaseChange(e.EvidenceId, e.Kind, e.Label, e.Title)).ToList()))
+                .OrderBy(requirement => requirement.Title, StringComparer.OrdinalIgnoreCase).ThenBy(requirement => requirement.Id)
+                .ToList();
             return new ReleaseResponse(release.Id, release.ProjectId, release.Tag, release.Name, release.Url, release.Sha, release.Author,
                 release.Prerelease, release.PublishedAt, release.Environment, release.DeployedOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                release.RecordedBy, release.RecordedAt, release.ComparedAt, map.Count, requirements);
+                release.RecordedBy, release.RecordedAt, release.ComparedAt, map.Count, requirements, former);
         });
     }
 
@@ -265,8 +291,9 @@ internal sealed record ReleaseChange(Guid EvidenceId, string Kind, string Label,
 internal sealed record ReleaseRequirement(Guid Id, string Title, DateTime? ArchivedAt, List<ReleaseChange> Changes);
 
 // DeployedOn is a calendar date, yyyy-MM-dd. Compared is how many linked changes were compared
-// at ComparedAt; Requirements lists those whose linked changes the release's history includes.
+// at ComparedAt; Requirements lists those whose linked changes the release's history includes;
+// FormerRequirements those whose included change has since been unlinked or moved away.
 internal sealed record ReleaseResponse(
     Guid Id, Guid ProjectId, string Tag, string Name, string Url, string Sha, string? Author, bool Prerelease, DateTime PublishedAt,
     string Environment, string DeployedOn, string RecordedBy, DateTime RecordedAt, DateTime ComparedAt, int Compared,
-    List<ReleaseRequirement> Requirements);
+    List<ReleaseRequirement> Requirements, List<ReleaseRequirement> FormerRequirements);

@@ -30,7 +30,7 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]/
         <h1 id="page-title">Project audit trail</h1>
       </header>
       <p className="requirement-meta">
-        Every change is recorded with who made it and when. Entries can&apos;t be edited or removed. Times are in UTC.
+        Every change is recorded with who made it and when. Entries can&apos;t be edited or removed.
       </p>
       <section className="requirement-section" aria-labelledby="audit-heading">
         <h2 id="audit-heading">Newest first</h2>

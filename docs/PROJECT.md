@@ -99,7 +99,7 @@ Story: an inbox of other people's changes
 
 As a tech lead (Danielle), I want one inbox listing the latest changes other people made across my
 projects so that I see new decisions, links, edits, follow-ups, and comments without opening
-each audit trail. Source: MVP audit scope. Acceptance criteria (ADR-081, US-50): newest first,
+each audit trail. Source: MVP audit scope. Acceptance criteria (ADR-084, US-50): newest first,
 my own changes left out, filterable by kind, each opening its requirement, comment text never
 shown, at most 100 with a note when there are more.
 
@@ -187,6 +187,16 @@ The thread lists events in time order, newest last.
 Each event shows what happened, who did it, and when.
 
 The acceptance criteria are shown at the top of the thread.
+
+Story: the thread shows every recorded event
+
+As a client reviewer (Robert), I want the evidence thread to include every change SpecThread
+records about a requirement so that I can follow its whole history in one place. Source: MVP
+success criteria. Acceptance criteria (ADR-078, US-47): the thread also lists requirement changes,
+releases recorded for the project that include it (or did, through a change since unlinked), verification runs and their results,
+follow-up links added and removed, and comments posted, edited, and deleted without their text,
+each with who and when and a link where the source has a page; a source that can't be read is
+named and the rest still shows.
 
 Story: move a wrongly linked pull request
 

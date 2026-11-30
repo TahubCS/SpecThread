@@ -6,7 +6,7 @@ export const scaffoldRoutes = [
   ["/onboarding/project", "Project setup"],
   ["/onboarding/repository", "Repository setup"],
   ["/reviews", "My reviews"],
-  ["/notifications", "Notifications"],
+  ["/notifications", "Inbox"],
   ["/settings", "Preferences"],
   ["/settings/account", "Account"],
   ["/settings/sessions", "Sessions"],

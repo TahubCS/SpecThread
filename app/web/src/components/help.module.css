@@ -1,0 +1,16 @@
+/* Help (US-36): article cards on the index and readable article text. Scoped under .app-main so
+   these win over the shared link rules there. */
+.list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+:global(.app-main) .card { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px;
+  border: 1px solid var(--app-line); border-radius: 10px; color: var(--app-text); text-decoration: none; }
+:global(.app-main) .card:hover { border-color: var(--app-line-strong); background: var(--app-hover); }
+.card > span { display: grid; gap: 4px; min-width: 0; }
+.card > span > span { color: var(--app-text-2); font-size: 14px; }
+.card svg { flex: none; color: var(--app-text-3); }
+.article { max-width: 68ch; }
+.article h2 { margin: 28px 0 8px; font-size: 17px; }
+.article p { margin: 0 0 12px; line-height: 1.6; color: var(--app-text); }
+:global(.app-main) .related { display: block; margin: 28px 0 0; padding: 16px 0 0; border-top: 1px solid var(--app-line); }
+.related h2 { margin: 0 0 8px; font-size: 15px; }
+.related ul { margin: 0; padding-left: 18px; }
+:global(.app-main) .related a, :global(.app-main) .back { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
