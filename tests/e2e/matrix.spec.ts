@@ -32,12 +32,19 @@ async function createProject(page: Page, requirements: { title: string; mileston
   return { projectId, ids };
 }
 
-test("the overview opens a matrix of every requirement against each part of its evidence and its decision", async ({ page }, testInfo) => {
+test("the overview opens a matrix of every requirement against each part of its evidence and its decision", async ({ page, browser }, testInfo) => {
   const { projectId, ids } = await createProject(page, [{ title: "Guest pays", milestone: "Sprint 1" }, { title: "Order ships", milestone: "Sprint 2" }]);
-  await page.goto(`/projects/${projectId}/requirements/${ids[1]}`);
-  await page.getByRole("radio", { name: "Accept", exact: true }).check();
-  await page.getByRole("button", { name: "Record decision" }).click();
-  await expect(page.getByRole("button", { name: "Record decision" })).toBeEnabled();
+  // A Reviewer accepts one requirement; its author can't (ADR-085).
+  const reviewer = await createTestSession("Robert Client");
+  await addTestTeamMember(projectId, reviewer.userId, "reviewer");
+  const context = await browser.newContext({ baseURL: new URL(page.url()).origin });
+  await context.addCookies([reviewer.cookie]);
+  const robert = await context.newPage();
+  await robert.goto(`/projects/${projectId}/requirements/${ids[1]}`);
+  await robert.getByRole("radio", { name: "Accept", exact: true }).check();
+  await robert.getByRole("button", { name: "Record decision" }).click();
+  await expect(robert.getByRole("button", { name: "Record decision" })).toBeEnabled();
+  await context.close();
 
   await page.goto(`/projects/${projectId}`);
   await page.getByRole("link", { name: "Traceability matrix" }).click();

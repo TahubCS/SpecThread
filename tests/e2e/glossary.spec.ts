@@ -65,5 +65,5 @@ test("a folded glossary explains every term and status label on the page", async
     "Issue", "Pull request", "Merged", "Commit", "Check", "Release", "Linked", "Check passed", "Evidence complete", "Accepted",
   ]);
   await expect(list.filter({ hasText: "An automated test or tool" })).toBeVisible();
-  await expect(list.last()).toHaveText("A person with the right role reviewed the evidence and approved the requirement.");
+  await expect(list.last()).toHaveText("A person with the right role, other than the one who wrote it, reviewed the evidence and approved the requirement.");
 });

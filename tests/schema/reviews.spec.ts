@@ -109,14 +109,19 @@ test("members who did not write the requirement record decisions, each with what
   expect(await (await reviewer.get(path)).json()).toEqual(listed);
 });
 
-test("the author records a decision on their own requirement; people outside the project and anonymous callers cannot", async ({ request }) => {
+test("the author can't accept their own requirement but may reject it or ask for more; people outside the project and anonymous callers cannot decide", async ({ request }) => {
   const { requirementId, path } = await setUp(request);
   const body = { decision: "accepted", version: 1 };
 
-  // ADR-058 replaces the second-person rule of ADR-038: the author may approve or deny.
-  const own = await (await as(request, "author")).post(path, body);
-  expect(own.status()).toBe(201);
-  expect(await own.json()).toMatchObject({ decision: "accepted", decidedBy: "author" });
+  // ADR-085: acceptance comes from someone other than the author; ADR-058 still lets the author deny.
+  const author = await as(request, "author");
+  const own = await author.post(path, body);
+  expect(own.status()).toBe(403);
+  expect((await own.json()).detail).toBe("You wrote this requirement, so another member has to accept it. You can still reject it or ask for more evidence.");
+  expect(await (await author.get(path)).json()).toEqual([]);
+  const denied = await author.post(path, { decision: "more_evidence", note: "Needs a test run.", version: 1 });
+  expect(denied.status()).toBe(201);
+  expect(await denied.json()).toMatchObject({ decision: "more_evidence", decidedBy: "author" });
 
   const outsider = await as(request, "outsider");
   expect((await outsider.get(path)).status()).toBe(404);
