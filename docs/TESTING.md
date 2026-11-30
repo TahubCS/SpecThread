@@ -329,6 +329,10 @@ currently require network access during the web build.
   the Requirements tab and the overview, the row at 390px, and the error page for a
   list whose count is missing, text, or negative. The parser and wording are unit
   tested in tests/api/project-data.spec.ts.
+- Milestones (ADR-082, US-51): tests/api/milestone-progress.spec.ts checks the counts, the
+  three statuses (never Accepted unless every requirement is), the project's order, and the
+  no-milestone group. tests/e2e/milestones.spec.ts opens the page from the overview, reads each
+  card, follows the filtered links, and covers a project without milestones and an Observer.
 - Evidence thread (ADR-064, US-16 and US-20): tests/api/thread.spec.ts checks
   `buildThread` without a browser: every kind of event oldest first with its wording,
   person, and time; evidence linked after a decision placed after it; GitHub events

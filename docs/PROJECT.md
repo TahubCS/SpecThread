@@ -112,6 +112,15 @@ run, and arbitrary tests are out of scope; the result, time, and run log are sto
 the linked requirement. The verification runs in the project's own GitHub Actions, not on
 SpecThread's servers.
 
+Story: milestone progress toward sign-off
+
+As a client reviewer (Robert), I want each milestone or sprint listed with how many of its
+requirements are Evidence complete and Accepted so that I know which milestone is ready for me
+to sign off. Source: scenario "Signing off a contract milestone". Acceptance criteria (ADR-082,
+US-51): each milestone shows its counts and one status (Accepted only when every requirement is
+Accepted; otherwise Ready for sign-off when every one is Evidence complete; otherwise In
+progress); each opens its filtered requirement list, matrix, and PDF export.
+
 Story: export requirements as a PDF
 
 As a client reviewer (Robert), I want to export a set of requirements with their decisions and

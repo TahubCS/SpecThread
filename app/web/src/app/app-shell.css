@@ -547,6 +547,14 @@ a.row:focus-visible { outline-offset: -2px; }
 .criteria-list + .evidence-status { margin-top: 14px; }
 .thread-note a { color: var(--app-text); text-decoration: underline; text-underline-offset: 3px; }
 /* The project audit trail (US-21): one row per change, newest first. */
+.milestone-list { display: grid; gap: 12px; margin: 16px 0 0; padding: 0; list-style: none; }
+.milestone-card { display: grid; gap: 6px; padding: 14px 16px; border: 1px solid var(--app-line); border-radius: 10px; }
+.milestone-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.milestone-heading h2 { margin: 0; font-size: 15px; font-weight: 500; }
+.milestone-status.is-accepted { border-color: var(--app-ok); color: var(--app-ok); }
+.milestone-status.is-ready { border-color: var(--app-warn); color: var(--app-warn); }
+.milestone-counts { margin: 0; color: var(--app-text-2); font-size: 13px; }
+.milestone-links { display: flex; flex-wrap: wrap; gap: 14px; margin: 0; font-size: 13px; }
 .audit-list { display: grid; margin: 0; padding: 0; border: 1px solid var(--app-line); border-radius: 10px; list-style: none; }
 .audit-list > li { display: flex; align-items: flex-start; gap: 12px; padding: 10px 14px; }
 .audit-list > li + li { border-top: 1px solid var(--app-line); }
