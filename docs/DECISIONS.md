@@ -2026,6 +2026,30 @@ Consequences: The page makes one API call per team and per project, fine for a s
 dozens of projects; a single endpoint returning every connection would be the fix if that grows.
 The Atlassian and GitLab cards promise no date; adding either needs its own decision.
 
+
+ADR-074: Getting started is a checklist worked out from current data, with guided project and repository steps
+
+Status: Accepted
+
+Context: US-44 (Jira SPEC-61). The scaffold reserved `/welcome`, `/onboarding/project`, and
+`/onboarding/repository` in the Getting started group. First-team onboarding at `/onboarding` already
+exists (ADR-040). The product owner chose a live checklist with guided steps over static pages
+(2026-11-29).
+
+Decision: Welcome lists four steps, each done or not done and linked to where it is done: join a
+team, create a project, connect a GitHub repository, and write a first requirement. Each is worked
+out on every visit from existing endpoints: `/teams`, `/projects` (whose `requirementCount` gives the
+requirements), and each active project's repository. Nothing is stored, so a step can become undone
+again. A repository that can't be read leaves its step "Couldn't be checked" rather than done or not.
+Project setup shows the existing create-project form for the teams the user owns or administers, and
+tells anyone else who can. Repository setup lists the user's active projects with their repository
+or "Not connected", marks connected ones, notes where only the Owner or an Admin can connect, and
+links to each project's repository settings. Styles live in a CSS module beside the Welcome page.
+
+Consequences: Each visit makes one API call per active project for its repository, as Integrations
+does (ADR-073). The checklist says nothing about archived projects. The onboarding step pages need
+finished first-team setup, like other pages (ADR-040). No API, migration, or variable.
+
 ADR-075: Preferences are saved per user through the API, dates on pages follow the chosen time zone, and sign-in opens the start page
 
 Status: Accepted
