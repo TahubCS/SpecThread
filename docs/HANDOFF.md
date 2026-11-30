@@ -2,9 +2,8 @@
 
 ## Current task: US-44, getting started checklist with guided setup (2026-11-30)
 
-- Branch: `feature/getting-started`, from `main` at `56496ba` (after PR #40), with `main` at
-  `06c598d` (after #44, #45, and #46) merged in. Independent of the US-37 branch
-  (`feature/preferences`, ADR-075); both add an entry here and an ADR.
+- Branch: `feature/getting-started`, from `main` at `56496ba`, with `main` integrated at
+  `06c598d`.
 - Scope: Jira SPEC-61 (US-44), epic F8 (SPEC-52). Welcome shows a checklist from real data; Project
   setup reuses the create-project form; Repository setup lists projects and opens repository
   settings, marking connected ones; nothing new is stored. Recorded as ADR-074.
@@ -22,9 +21,9 @@
   checking, not committed): `npm run typecheck`, `npx eslint`, `dotnet format app/api
   --verify-no-changes --no-restore` passed; the getting-started, scaffold, shell, protection, and
   onboarding specs 40 passed; full `npm test` 499 passed.
-- Known issues and risks: `lib/integration-data.ts` (from #46) reads repositories the same way; the
-  two small readers could share one helper in a later change.
-- Next step: review and merge; then US-37 (preferences) once #44 to #46 are in, or US-36 (help).
+- Known issues and risks: the getting-started and integrations loaders read repository details
+  separately; they could share one helper if this is revisited.
+- Next step: review and merge; then US-37 (preferences) or US-36 (help).
 
 ## Previous task: US-42, integrations overview (2026-11-30)
 
