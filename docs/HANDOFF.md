@@ -31,7 +31,7 @@ handoffs, newest first, are in docs/handoff/archive/2026-09-19-to-2026-11-29.md.
   300 linked changes (ADR-066).
 - Comment emails have no opt-out (F8, US-39, adds one), no digest, and no rate limit (ADR-059).
 - One person can create and accept the same requirement (ADR-058).
-- About 25 pages still render `ScaffoldPage` placeholders; My reviews no longer does (ADR-079).
+- About 25 pages still render `ScaffoldPage` placeholders; My reviews no longer does (ADR-083).
 - Post-deploy checks named in earlier handoffs that this file can't confirm: the Grafana
   service-health dashboard import and uptime checks (2026-11-25), the visitor-IP hashing
   variable on Vercel (2026-11-25), and one end-to-end verification run on a real repository

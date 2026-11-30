@@ -339,7 +339,7 @@ currently require network access during the web build.
   the Requirements tab and the overview, the row at 390px, and the error page for a
   list whose count is missing, text, or negative. The parser and wording are unit
   tested in tests/api/project-data.spec.ts.
-- My reviews (ADR-079, US-48): tests/api/review-queue.spec.ts checks which requirements wait
+- My reviews (ADR-083, US-48): tests/api/review-queue.spec.ts checks which requirements wait
   (no decision, criteria changed, changed since) and which don't (a current decision of any
   kind, archived requirements, archived projects, Observer projects), the order (Evidence
   complete first, then the longest-waiting), the grouping by project, and the count wording.

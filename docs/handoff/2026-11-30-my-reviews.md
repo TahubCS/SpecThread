@@ -11,8 +11,8 @@
 - Changed files: `app/web/src/lib/review-queue.ts` (new), `app/web/src/lib/review-queue-data.ts`
   (new), `app/web/src/app/reviews/page.tsx`; tests `tests/api/review-queue.spec.ts` (new),
   `tests/e2e/my-reviews.spec.ts` (new), `tests/e2e/scaffold.spec.ts`; docs PROJECT, TESTING,
-  HANDOFF (placeholder count), `docs/decisions/ADR-079-my-reviews.md`, this file.
-- Decisions and assumptions: ADR-079. A current "more evidence requested" decision isn't listed:
+  HANDOFF (placeholder count), `docs/decisions/ADR-083-my-reviews.md`, this file.
+- Decisions and assumptions: ADR-083. A current "more evidence requested" decision isn't listed:
   it waits on the team until the requirement or its evidence changes. No endpoint, migration, or
   variable.
 - Checks (2026-11-30, local): `npm run typecheck`, `npx eslint`, `dotnet format app/api

@@ -171,7 +171,7 @@ Story: see what waits for my decision
 
 As a client reviewer (Robert), I want one page listing the requirements waiting for my decision
 across every project I can review so that I don't have to open each project to find what needs
-signing off. Source: scenario "Signing off a contract milestone". Acceptance criteria (ADR-079,
+signing off. Source: scenario "Signing off a contract milestone". Acceptance criteria (ADR-083,
 US-48): the Reviews page lists active requirements with no decision yet, or changed since their
 latest decision, in active projects where my role records decisions; Evidence complete ones come
 first, then the longest-waiting; each opens the requirement; a project that can't be read is
