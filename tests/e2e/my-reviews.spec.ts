@@ -98,4 +98,12 @@ test("an Observer is told they don't record decisions, and nothing waiting says 
   await expect(page.getByRole("button", { name: "Record decision" })).toBeEnabled();
   await page.goto("/reviews");
   await expect(page.getByText("Nothing is waiting for your decision. Every requirement's latest decision is current.")).toBeVisible();
+
+  // With another project unreadable, nothing is claimed about it.
+  const other = await createProject(page, "Billing", []);
+  await failApi(owner.userId, { method: "GET", path: `^/projects/${other.projectId}/requirements$`, status: 500 });
+  await page.goto("/reviews");
+  await expect(page.getByText("Billing can't be shown right now. Try again in a few minutes.")).toBeVisible();
+  await expect(page.getByText(/Nothing is waiting for your decision/)).toHaveCount(0);
+  await clearApiFaults(owner.userId);
 });

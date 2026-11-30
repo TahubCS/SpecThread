@@ -33,7 +33,8 @@ export default async function Page() {
           You don&apos;t record decisions in any active project. Owners, Admins, Members, and Reviewers do; Observers only read.
         </p>
       ) : items.length === 0 ? (
-        unreadable.length < reviewable && <p className="notice">Nothing is waiting for your decision. Every requirement&apos;s latest decision is current.</p>
+        // With a project unread, it may hold requirements waiting, so nothing is claimed.
+        unreadable.length === 0 && <p className="notice">Nothing is waiting for your decision. Every requirement&apos;s latest decision is current.</p>
       ) : (
         <>
           <p className="project-count">
