@@ -39,6 +39,14 @@ public sealed class UserPreferences
     public DateTime UpdatedAt { get; set; }
 }
 
+// One row per user who has saved notification settings (US-39); no row means the defaults.
+public sealed class NotificationSettings
+{
+    public required string UserId { get; set; }
+    public bool CommentEmails { get; set; }
+    public DateTime UpdatedAt { get; set; }
+}
+
 public sealed class TeamInvitation
 {
     public Guid Id { get; set; }

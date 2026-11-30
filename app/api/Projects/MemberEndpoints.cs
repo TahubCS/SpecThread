@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SpecThread.Api.Data;
+using SpecThread.Api.Preferences;
 
 namespace SpecThread.Api.Projects;
 
@@ -22,9 +23,11 @@ internal static class MemberEndpoints
         var project = await db.ProjectsFor(user.CallerId()).AsNoTracking().SingleOrDefaultAsync(p => p.Id == projectId, cancel);
         if (project is null) return TypedResults.NotFound();
         var ownerId = await db.Teams.Where(t => t.Id == project.TeamId).Select(t => t.OwnerUserId).SingleAsync(cancel);
+        var optOuts = NotificationEndpoints.CommentEmailOptOuts(db);
         var members = await db.TeamMembers.Where(m => m.TeamId == project.TeamId)
             .Join(db.Set<AuthUser>(), m => m.UserId, u => u.Id,
-                (m, u) => new MemberResponse(u.Id, u.Name, u.Email, m.JoinedAt, u.Id == ownerId, u.Id == ownerId ? "owner" : m.Role)).ToListAsync(cancel);
+                (m, u) => new MemberResponse(u.Id, u.Name, u.Email, m.JoinedAt, u.Id == ownerId, u.Id == ownerId ? "owner" : m.Role,
+                    !optOuts.Contains(u.Id))).ToListAsync(cancel);
         return TypedResults.Ok(members.OrderByDescending(m => m.IsOwner).ThenBy(m => m.Name).ThenBy(m => m.UserId).ToList());
     }
 
@@ -37,4 +40,5 @@ internal static class MemberEndpoints
     }
 }
 
-internal sealed record MemberResponse(string UserId, string Name, string Email, DateTime JoinedAt, bool IsOwner, string Role);
+// CommentEmails: whether this member wants comment emails (US-39), so a comment's writer emails only those who do.
+internal sealed record MemberResponse(string UserId, string Name, string Email, DateTime JoinedAt, bool IsOwner, string Role, bool CommentEmails);

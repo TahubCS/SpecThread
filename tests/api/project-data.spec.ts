@@ -141,9 +141,12 @@ test("requirement and member lists are accepted only in the documented shape", (
   expect(parseMilestones(["Sprint 1", "Sprint 2"])).toEqual(["Sprint 1", "Sprint 2"]);
   for (const value of [null, {}, [""], [1]]) expect(() => parseMilestones(value)).toThrow("unexpected milestone list");
 
-  const member = { userId: "u1", name: "Ada", email: "ada@example.invalid", joinedAt: "2026-10-01T10:00:00Z", isOwner: true };
+  const member = { userId: "u1", name: "Ada", email: "ada@example.invalid", joinedAt: "2026-10-01T10:00:00Z", isOwner: true, commentEmails: false };
   expect(parseMembers([{ ...member, extra: 1 }])).toEqual([member]);
-  for (const value of [null, {}, [null], [{ ...member, isOwner: "yes" }], [{ ...member, joinedAt: "" }], [{ ...member, email: null }]]) {
+  // An API from before US-39 sends no commentEmails: the member keeps getting comment emails, as before.
+  expect(parseMembers([{ ...member, commentEmails: undefined }])).toEqual([{ ...member, commentEmails: true }]);
+  for (const value of [null, {}, [null], [{ ...member, isOwner: "yes" }], [{ ...member, joinedAt: "" }], [{ ...member, email: null }],
+    [{ ...member, commentEmails: "no" }], [{ ...member, commentEmails: null }]]) {
     expect(() => parseMembers(value)).toThrow(/unexpected (member list|project member)/);
   }
 });

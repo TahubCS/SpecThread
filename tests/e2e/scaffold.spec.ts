@@ -4,9 +4,7 @@ import path from "node:path";
 import { navigationFor, scaffoldRoutes } from "../../app/web/src/lib/scaffold-routes";
 
 const routes = [
-  ["/reviews", "My reviews"],
-  ["/notifications", "Notifications"],
-  ["/help", "Help"],
+  ["/settings/data", "Your data"],
 ] as const;
 
 test("scaffold navigation reaches the main product areas", async ({ page }, testInfo) => {
@@ -20,9 +18,9 @@ test("scaffold navigation reaches the main product areas", async ({ page }, test
 
 test("planned pages keep their navigation and fit a narrow workspace", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/reviews");
+  await page.goto("/settings/data");
   await expect(page.getByRole("status").getByText("Product data and actions are not connected yet.")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Page navigation" }).getByRole("link", { name: "Notifications" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Page navigation" }).getByRole("link", { name: "Account" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
@@ -65,12 +63,14 @@ test("every reserved page participates in navigation", async () => {
     "projects/[projectId]/requirements/[requirementId]/edit", "projects/[projectId]/requirements/[requirementId]/history",
     "projects/[projectId]/requirements/[requirementId]/evidence",
     "welcome", "onboarding/project", "onboarding/repository",
-    "projects/[projectId]/audit",
+    "projects/[projectId]/audit", "projects/[projectId]/matrix",
     "projects/[projectId]/releases", "projects/[projectId]/releases/[releaseId]",
-    "settings",
+    "settings", "settings/notifications",
     "projects/[projectId]/settings/verification",
     "settings/integrations",
     "projects/[projectId]/exports",
+    "reviews",
+    "help", "help/[article]",
   ].map(route => path.join(root, route, "page.tsx"));
   async function pagesIn(directory: string): Promise<string[]> {
     const entries = await readdir(directory, { withFileTypes: true });

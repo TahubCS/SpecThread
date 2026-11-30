@@ -33,7 +33,7 @@ export function PreferencesForm({ initial, timeZones, teams }: {
   }
 
   return (
-    <form className="panel stack" action={action} aria-label="Preferences" key={state.attempt}>
+    <form className={`panel stack ${styles.form}`} action={action} aria-label="Preferences" key={state.attempt}>
       {state.errors.form && <p role="alert" className="notice notice-error">{state.errors.form}</p>}
       <div className="field">
         <label htmlFor="timeZone">Time zone</label>

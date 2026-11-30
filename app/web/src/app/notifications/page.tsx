@@ -1,6 +1,6 @@
-import { ScaffoldPage } from "@/components/scaffold-page";
+import { permanentRedirect } from "next/navigation";
 
-/** Renders the "Notifications" placeholder with scaffold navigation and no connected product data or actions. */
+/** There is no in-app inbox (ADR-059, ADR-080): the old Inbox address opens Notification settings. */
 export default function Page() {
-  return <ScaffoldPage title="Notifications" description="See updates that need your attention." />;
+  permanentRedirect("/settings/notifications");
 }
