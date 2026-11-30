@@ -4,6 +4,7 @@ import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, PDFStream, PDFSt
 import {
   buildExportPdf, exportDecisionText, exportEvidenceText, exportFileName, parseProjectExport, type ProjectExport,
 } from "../../app/web/src/lib/project-export";
+import { GLOSSARY, GLOSSARY_ORDER } from "../../app/web/src/lib/glossary";
 
 // The PDF export (ADR-068, US-22), built and read back without a browser.
 
@@ -64,6 +65,17 @@ test("the PDF has each requirement's title, criteria, evidence status, and lates
   expect(pages[0].links).toEqual(expect.arrayContaining([
     `${base}/projects/p1`, `${base}/projects/p1/requirements/r1`, `${base}/projects/p1/requirements/r2`,
   ]));
+  // The release part counts a release recorded for the project too (ADR-069).
+  expect(pages[0].strings.join(" ")).toContain("a linked or recorded release includes each merged pull request");
+});
+
+test("the PDF ends with the same plain-language explanations a reviewer can open in SpecThread (US-17)", async () => {
+  const { pages } = await readPdf(await buildExportPdf(data, base));
+  const strings = pages.flatMap(page => page.strings);
+  const heading = strings.indexOf("What these words mean");
+  expect(heading).toBeGreaterThan(strings.indexOf("2. Order ships"));
+  const after = strings.slice(heading + 1).join(" ");
+  for (const name of GLOSSARY_ORDER) expect(after, name).toContain(`${GLOSSARY[name].term}: ${GLOSSARY[name].text.split(" ").slice(0, 4).join(" ")}`);
 });
 
 test("long exports wrap and continue on more pages, and characters the font can't draw print as ?", async () => {

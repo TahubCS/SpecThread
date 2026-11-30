@@ -5,6 +5,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { EvidenceStatus } from "@/components/evidence-status";
+import { Glossary } from "@/components/glossary";
 import {
   listCriteriaVersions, listEvidence, listEvidenceHistory, listMembers, listReviews, requireProject, requireRequirement,
 } from "@/lib/project-data";
@@ -59,6 +60,7 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]/
         {requirement.title}
         {requirement.criteriaVersion !== null && <> · Acceptance criteria version {requirement.criteriaVersion}</>}
       </p>
+      <Glossary />
       <section className="requirement-section" aria-labelledby="criteria-heading">
         <h2 id="criteria-heading">Acceptance criteria</h2>
         {requirement.acceptanceCriteria.length === 0
