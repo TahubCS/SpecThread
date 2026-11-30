@@ -87,6 +87,15 @@ scenario "Checking student team progress before sprint review". Acceptance crite
 the project page shows counts of requirements by evidence status; each count opens the list of
 matching requirements; requirements that share the same linked pull request are flagged.
 
+Story: a project's pace
+
+As an instructor (Angela), I want a project's insights to show how far its requirements are toward
+sign-off, how long decisions take, and how many requirements were added each week so that I can
+judge a student team's pace before sprint review. Source: scenario "Checking student team progress
+before sprint review". Acceptance criteria (ADR-090, US-58): shares Evidence complete and Accepted;
+median days to the current decision and median and longest waiting time, worded to claim no more
+than the data shows; requirements created in each of the last 8 weeks in the viewer's time zone.
+
 Story: a traceability matrix
 
 As an instructor (Angela), I want one table with a row per requirement and a column for each part
