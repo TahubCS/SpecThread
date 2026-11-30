@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: PageProps<"/help/[article]">)
   return { title: findArticle((await params).article)?.title ?? "Help" };
 }
 
-/** One help article (US-36, ADR-078): its sections, then links to related articles and pages. */
+/** One help article (US-36, ADR-079): its sections, then links to related articles and pages. */
 export default async function HelpArticlePage({ params }: PageProps<"/help/[article]">) {
   const article = findArticle((await params).article);
   if (!article) notFound();

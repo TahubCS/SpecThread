@@ -1,4 +1,4 @@
-ADR-078: Help articles are static content in the web app, with the Glossary built from the US-17 glossary
+ADR-079: Help articles are static content in the web app, with the Glossary built from the US-17 glossary
 
 Status: Accepted
 

@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 
-// US-36 (ADR-078). Help needs a signed-in user, like every page but the public ones (ADR-023).
+// US-36 (ADR-079). Help needs a signed-in user, like every page but the public ones (ADR-023).
 
 test("the Help index lists every article, and search narrows it or says nothing matches", async ({ page }, testInfo) => {
   await page.goto("/help");
