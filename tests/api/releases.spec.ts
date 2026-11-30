@@ -10,15 +10,22 @@ const release: ProjectRelease = {
   author: "ada", prerelease: false, publishedAt: "2026-09-25T10:00:00Z", environment: "Production", deployedOn: "2026-09-26",
   recordedBy: "u1", recordedAt: "2026-09-26T12:00:00Z", comparedAt: "2026-09-26T12:00:00Z", compared: 3,
   requirements: [{ id: "r1", title: "Checkout", archivedAt: null, changes: [{ evidenceId: "e1", kind: "pull_request", label: "#9", title: "Add guest checkout" }] }],
+  formerRequirements: [],
 };
 
 test("releases are accepted only in the documented shape", () => {
   expect(parseReleases([{ ...release, extra: 1 }])).toEqual([release]);
+  // An API older than ADR-078 sends no former requirements; they read as none.
+  const { formerRequirements: _omitted, ...older } = release;
+  expect(parseRelease(older)).toEqual(release);
+  const former = [{ id: "r2", title: "Search", archivedAt: null, changes: [{ evidenceId: "e2", kind: "commit", label: "abc1234", title: "Index" }] }];
+  expect(parseRelease({ ...release, formerRequirements: former }).formerRequirements).toEqual(former);
   for (const value of [null, {}, { ...release, tag: "" }, { ...release, url: "https://evil.example/r" }, { ...release, sha: "abc" },
     { ...release, author: 5 }, { ...release, prerelease: "no" }, { ...release, environment: "" }, { ...release, deployedOn: "26/09/2026" },
     { ...release, deployedOn: "2026-09-26T00:00:00Z" }, { ...release, recordedAt: "soon" }, { ...release, compared: -1 }, { ...release, compared: 1.5 },
     { ...release, requirements: {} }, { ...release, requirements: [{ ...release.requirements[0], changes: [{ evidenceId: "e1", kind: "issue", label: "#3", title: "x" }] }] },
-    { ...release, requirements: [{ ...release.requirements[0], archivedAt: "later" }] }]) {
+    { ...release, requirements: [{ ...release.requirements[0], archivedAt: "later" }] }, { ...release, formerRequirements: {} },
+    { ...release, formerRequirements: [{ id: "r2" }] }]) {
     expect(() => parseRelease(value), JSON.stringify(value)).toThrow("unexpected release");
   }
   expect(() => parseReleases({})).toThrow("unexpected release list");

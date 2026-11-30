@@ -105,7 +105,10 @@ telemetry on, and tests read back what arrived with tests/support/otlp.ts. The t
 tests start their own API on 5127 (and 5128 for a startup failure) sending to that receiver.
 A test calls `failApi` from tests/support/api-faults.ts to make the
 API fail, drop the connection, answer with a wrong body, or respond slowly for that
-test's own user only, so parallel tests are unaffected. Keep these
+test's own user only, so parallel tests are unaffected. A loaded page keeps prefetching its
+links in the background, and each prefetch passes the page gate, so close the page's browser
+context before clearing or changing that user's faults; otherwise a prefetch can reach the API
+in between and set a cookie (such as the onboarded cookie) that the next step observes. Keep these
 ports free; existing servers are not reused. Do not run competing Next.js builds
 or development processes in this checkout: they share app/web/.next. Google Fonts
 currently require network access during the web build.
@@ -118,6 +121,13 @@ currently require network access during the web build.
   menu (signed out, loading, signed in, and failed log out), and scaffold/auth
   pages at mobile width. Desktop/mobile screenshots are saved inside the ignored
   test-results directory.
+- Help (ADR-079, US-36): the index listing all eight articles, search narrowing them ("deploy" to
+  Releases and deployments) or saying nothing matches, an article opening from the index with its
+  sections, Related links and the way back, the Glossary article's terms, an unknown article
+  answering 404, and keyboard use at 390px (tests/e2e/help.spec.ts). The api project checks the
+  article list and addresses, that no article says proven or verified, that related links point
+  to known pages, that the Glossary article matches lib/glossary.ts, and search
+  (tests/api/help.spec.ts).
 - Landing page: navbar links to the About and How it works sections, redirects
   from the former About pages, public Privacy and Terms pages without the app
   sidebar, the hero animation with its pause control, evidence gathering and
@@ -344,6 +354,16 @@ currently require network access during the web build.
   link, the phone width without sideways scrolling, a requirement without a
   repository, a running check, an API that can't list link changes, an Observer
   reading it, and another project's requirement showing not found.
+  US-47 (ADR-078) adds a `buildThread` test with requirement changes (the recorded
+  creation shown once), recorded releases (only those including the requirement),
+  verification runs requested, finished, refused, and still running, follow-ups in both
+  directions, and comment changes without their text, each with its link; and a browser
+  test that posts a comment, seeds a milestone, a recorded release, and a finished run,
+  checks their wording and links, then fails the release list and sees the notice while
+  the rest of the thread stays. tests/schema/releases.spec.ts moves one included change
+  and removes another, and checks `formerRequirements`, that a refresh keeps it, and that
+  it doesn't count toward Evidence complete; the thread test words such a release as
+  "since unlinked from this requirement", and the 50-run note is checked in the browser.
 - API: health response without database credentials, development OpenAPI, and
   unknown routes (401 anonymous, 404 authenticated).
 - API JWT validation: valid tokens identify the user; missing, malformed,
@@ -471,6 +491,17 @@ currently require network access during the web build.
   active ones, keeps the choices after a refused zone and a failed save, keeps other pages in UTC
   when preferences can't be read, and checks 390px width. The migration-history counts in
   evidence and github-repository specs include UserPreferences.
+- Notification settings (ADR-080, US-39). tests/schema/notification-settings.spec.ts (API on
+  5142): comment emails on before the first save, saving and reading back per user with one row,
+  missing, null, and wrongly typed values refused, anonymous 401, the project member list's
+  `commentEmails` for saved-off, never-saved, and saved-on members, and the migration's RLS,
+  grants, foreign key, and rollback. tests/api/comments.spec.ts checks that members who turned
+  comment emails off are never emailed, even as the parent comment's author, and others still are;
+  tests/api/project-data.spec.ts checks the member field, defaulting to on when an older API
+  omits it. tests/e2e/notification-settings.spec.ts turns the switch off with the keyboard and
+  back on, keeps the choice after a failed save, shows the error page when the setting can't be
+  read, redirects `/notifications`, checks that no Inbox link is left on desktop or phone, and
+  checks 390px width. scaffold and shell specs no longer use `/notifications` as a placeholder.
 - PDF export (ADR-068, US-22). tests/schema/export.spec.ts (API on 5138): active requirements
   with criteria, evidence status, and the latest decision with the reviewer's name (an outdated
   one after a criteria change), a milestone filter (trimmed, and unknown is empty), an Observer

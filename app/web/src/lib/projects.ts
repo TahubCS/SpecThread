@@ -136,7 +136,8 @@ export function parseEvidenceStatus(item: Record<string, unknown> | null): { evi
 }
 
 /** A project member with the name and email other members may see (docs/API.md). */
-export type ProjectMember = { userId: string; name: string; email: string; joinedAt: string; isOwner: boolean };
+/** `commentEmails`: whether the member wants comment emails (US-39); an API from before it reads as yes. */
+export type ProjectMember = { userId: string; name: string; email: string; joinedAt: string; isOwner: boolean; commentEmails: boolean };
 
 const isDate = (value: unknown): value is string => typeof value === "string" && !Number.isNaN(Date.parse(value));
 
@@ -245,10 +246,14 @@ export function parseMembers(value: unknown): ProjectMember[] {
   return value.map((entry: unknown) => {
     const item = entry as Record<string, unknown> | null;
     if (typeof item !== "object" || item === null || typeof item.userId !== "string" || typeof item.name !== "string" ||
-        typeof item.email !== "string" || !isDate(item.joinedAt) || typeof item.isOwner !== "boolean") {
+        typeof item.email !== "string" || !isDate(item.joinedAt) || typeof item.isOwner !== "boolean" ||
+        (item.commentEmails !== undefined && typeof item.commentEmails !== "boolean")) {
       throw new Error("The API returned an unexpected project member.");
     }
-    return { userId: item.userId, name: item.name, email: item.email, joinedAt: item.joinedAt, isOwner: item.isOwner };
+    return {
+      userId: item.userId, name: item.name, email: item.email, joinedAt: item.joinedAt, isOwner: item.isOwner,
+      commentEmails: item.commentEmails !== false,
+    };
   });
 }
 

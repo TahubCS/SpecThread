@@ -104,18 +104,20 @@ export function commentEventText(event: CommentEvent, nameOf: (userId: string) =
 
 /**
  * Who is emailed about a new comment: the requirement's author, everyone who has commented on it,
- * and for a reply the parent comment's author. Only current members are included, and never the
- * person who wrote the new comment. Sorted by user ID, so the result does not depend on order.
+ * and for a reply the parent comment's author. Only current members who want comment emails
+ * (US-39) are included, and never the person who wrote the new comment. Sorted by user ID, so the
+ * result does not depend on order.
  */
-export function commentRecipients({ requirementAuthorId, comments, parentId, writerId, members }: {
-  requirementAuthorId: string; comments: Comment[]; parentId: string | null; writerId: string;
-  members: { userId: string; name: string; email: string }[];
-}): { userId: string; name: string; email: string }[] {
+export function commentRecipients<Member extends { userId: string; name: string; email: string; commentEmails: boolean }>(
+  { requirementAuthorId, comments, parentId, writerId, members }: {
+    requirementAuthorId: string; comments: Comment[]; parentId: string | null; writerId: string; members: Member[];
+  },
+): Member[] {
   const ids = new Set([requirementAuthorId, ...comments.map(comment => comment.authorId)]);
   const parent = parentId === null ? undefined : comments.find(comment => comment.id === parentId);
   if (parent) ids.add(parent.authorId);
   ids.delete(writerId);
-  return members.filter(member => ids.has(member.userId)).sort((a, b) => a.userId.localeCompare(b.userId));
+  return members.filter(member => member.commentEmails && ids.has(member.userId)).sort((a, b) => a.userId.localeCompare(b.userId));
 }
 
 function escapeHtml(value: string) {
