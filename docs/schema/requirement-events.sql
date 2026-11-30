@@ -42,4 +42,3 @@ INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
 VALUES ('20261128072910_RequirementEvents', '10.0.12');
 
 COMMIT;
-
