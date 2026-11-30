@@ -43,7 +43,7 @@ export const GLOSSARY = {
   },
   accepted: {
     term: "Accepted",
-    text: "A person with the right role reviewed the evidence and approved the requirement.",
+    text: "A person with the right role, other than the one who wrote it, reviewed the evidence and approved the requirement.",
   },
 } as const;
 

@@ -62,26 +62,28 @@ async function record(page: Page, choice: "Accept" | "Reject" | "Request more ev
   await expect(recordButton(page)).toBeEnabled();
 }
 
-test("the author approves or denies their own requirement, and lists show it as not reviewed until then", async ({ page }, testInfo) => {
+test("the author may deny their own requirement but isn't offered Accept, and lists show it as not reviewed until then", async ({ page }, testInfo) => {
   const { projectId, url } = await createRequirement(page);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Review", exact: true })).toBeVisible();
   await expect(page.getByText("No decision has been recorded yet.")).toBeVisible();
-  await expect(page.getByText(/another member has to review/)).toHaveCount(0);
   await page.goto(`/projects/${projectId}/requirements`);
   await expect(page.getByRole("list", { name: "Requirements" }).getByRole("listitem")).toContainText("Not reviewed");
 
-  // ADR-058: the creator records the decision on their own requirement.
+  // ADR-085: the author may reject or ask for more, and another member accepts.
   await page.goto(url);
+  const form = page.getByRole("form", { name: "Record a decision" });
+  await expect(form.getByText("You wrote this requirement, so another member has to accept it. You can still reject it or ask for more evidence.")).toBeVisible();
+  await expect(form.getByRole("radio")).toHaveCount(2);
+  await expect(form.getByRole("radio", { name: "Request more evidence", exact: true })).toBeVisible();
+  await expect(form.getByRole("radio", { name: "Accept", exact: true })).toHaveCount(0);
   await record(page, "Reject", "Out of scope for this release.");
   await expect(current(page)).toContainText("Rejected");
   await expect(current(page)).toContainText("by Ada Lovelace");
-  await record(page, "Accept");
-  await expect(current(page)).toContainText("Accepted");
   await page.screenshot({ path: testInfo.outputPath("review-author.png"), fullPage: true });
 });
 
-test("an author alone in the team records a decision without a teammate", async ({ page }) => {
+test("an author alone in the team can ask for more evidence but needs a teammate to accept", async ({ page }) => {
   await page.goto("/projects/new");
   await page.getByLabel("Project name").fill("Solo");
   await page.getByRole("button", { name: "Create project" }).click();
@@ -93,9 +95,9 @@ test("an author alone in the team records a decision without a teammate", async 
   await page.getByRole("button", { name: "Create requirement" }).click();
   await expect(page).toHaveURL(/\/requirements\/[0-9a-f-]{36}$/);
   await page.reload();
-  await expect(page.getByRole("link", { name: "Invite a teammate" })).toHaveCount(0);
-  await record(page, "Accept");
-  await expect(current(page)).toContainText("Accepted");
+  await expect(page.getByRole("radio", { name: "Accept", exact: true })).toHaveCount(0);
+  await record(page, "Request more evidence", "Add the release.");
+  await expect(current(page)).toContainText("More evidence requested");
 });
 
 test("a Reviewer records decisions but sees no edit controls; an Observer only reads", async ({ page, browser }, testInfo) => {
