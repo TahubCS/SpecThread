@@ -343,6 +343,13 @@ currently require network access during the web build.
   three statuses (never Accepted unless every requirement is), the project's order, and the
   no-milestone group. tests/e2e/milestones.spec.ts opens the page from the overview, reads each
   card, follows the filtered links, and covers a project without milestones and an Observer.
+- My reviews (ADR-083, US-48): tests/api/review-queue.spec.ts checks which requirements wait
+  (no decision, criteria changed, changed since) and which don't (a current decision of any
+  kind, archived requirements, archived projects, Observer projects), the order (Evidence
+  complete first, then the longest-waiting), the grouping by project, and the count wording.
+  tests/e2e/my-reviews.spec.ts opens it from the sidebar as a Reviewer across two projects,
+  records a decision and sees the requirement leave, fails one project's requirements and sees
+  it named, checks phone width, and covers the Observer and nothing-waiting messages.
 - Evidence thread (ADR-064, US-16 and US-20): tests/api/thread.spec.ts checks
   `buildThread` without a browser: every kind of event oldest first with its wording,
   person, and time; evidence linked after a decision placed after it; GitHub events
