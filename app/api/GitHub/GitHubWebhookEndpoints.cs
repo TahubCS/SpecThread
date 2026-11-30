@@ -106,40 +106,36 @@ internal static partial class GitHubWebhookEndpoints
     // the delivery, since GitHub retries failures and a retry would read the same payload.
     private static WebhookEvent? Read(string name, JsonElement root)
     {
-        if (!root.TryGetProperty("repository", out var repository) || !repository.TryGetProperty("id", out var repositoryId) ||
-            !repositoryId.TryGetInt64(out var repoId)) return null;
-        long? installation = root.TryGetProperty("installation", out var install) && install.TryGetProperty("id", out var installId) &&
-            installId.TryGetInt64(out var value) ? value : null;
+        if (Long(Field(Field(root, "repository"), "id")) is not { } repoId) return null;
+        var installation = Long(Field(Field(root, "installation"), "id"));
         switch (name)
         {
             case "issues":
-                return Number(root, "issue") is { } issue ? new(name, repoId, installation, [issue], null, null) : null;
+                return Number(Field(root, "issue")) is { } issue ? new(name, repoId, installation, [issue], null, null) : null;
             case "pull_request":
                 {
-                    if (Number(root, "pull_request") is not { } pull) return null;
+                    var pullRequest = Field(root, "pull_request");
+                    if (Number(pullRequest) is not { } pull) return null;
                     // A pull request that closes an issue ("Closes #4") is suggested on the requirements
                     // that link that issue (ADR-056), so those are refreshed too.
-                    var text = root.GetProperty("pull_request").TryGetProperty("body", out var body) && body.ValueKind == JsonValueKind.String
-                        ? body.GetString() ?? "" : "";
+                    var text = Text(Field(pullRequest, "body")) ?? "";
                     var mentioned = ClosingReference().Matches(text).Select(match => int.Parse(match.Groups[1].Value)).Take(20);
                     return new(name, repoId, installation, [pull, .. mentioned], null, null);
                 }
             case "check_run":
             case "check_suite":
                 {
-                    var check = root.TryGetProperty(name, out var element) ? element : default;
-                    var sha = check.ValueKind == JsonValueKind.Object && check.TryGetProperty("head_sha", out var head) ? head.GetString() : null;
-                    var numbers = check.ValueKind == JsonValueKind.Object && check.TryGetProperty("pull_requests", out var pulls) &&
-                        pulls.ValueKind == JsonValueKind.Array
-                        ? pulls.EnumerateArray().Select(pull => pull.TryGetProperty("number", out var n) && n.TryGetInt32(out var number) ? number : 0)
-                            .Where(number => number > 0).ToArray()
+                    var check = Field(root, name);
+                    var sha = Text(Field(check, "head_sha"));
+                    var pulls = Field(check, "pull_requests");
+                    int[] numbers = pulls.ValueKind == JsonValueKind.Array
+                        ? [.. pulls.EnumerateArray().Select(Number).OfType<int>()]
                         : [];
                     return sha is { Length: 40 } && IsHex(sha) ? new(name, repoId, installation, numbers, sha.ToLowerInvariant(), null) : null;
                 }
             case "release":
                 {
-                    var tag = root.TryGetProperty("release", out var release) && release.TryGetProperty("tag_name", out var tagName)
-                        ? tagName.GetString() : null;
+                    var tag = Text(Field(Field(root, "release"), "tag_name"));
                     return string.IsNullOrWhiteSpace(tag) ? null : new(name, repoId, installation, [], null, tag);
                 }
             case "workflow_run":
@@ -149,9 +145,21 @@ internal static partial class GitHubWebhookEndpoints
         }
     }
 
-    private static int? Number(JsonElement root, string property) =>
-        root.TryGetProperty(property, out var item) && item.TryGetProperty("number", out var number) && number.TryGetInt32(out var value) &&
-        value > 0 ? value : null;
+    // These never throw, whatever the payload's shape: a missing or mistyped field reads as absent.
+    private static JsonElement Field(JsonElement element, string property) =>
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(property, out var value) ? value : default;
+
+    private static long? Long(JsonElement element) =>
+        element.ValueKind == JsonValueKind.Number && element.TryGetInt64(out var value) ? value : null;
+
+    private static string? Text(JsonElement element) => element.ValueKind == JsonValueKind.String ? element.GetString() : null;
+
+    // The positive "number" of an issue or pull request object.
+    private static int? Number(JsonElement item)
+    {
+        var number = Field(item, "number");
+        return number.ValueKind == JsonValueKind.Number && number.TryGetInt32(out var value) && value > 0 ? value : null;
+    }
 
     private static bool IsHex(string value) => value.All(Uri.IsHexDigit);
 

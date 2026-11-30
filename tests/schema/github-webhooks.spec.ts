@@ -151,7 +151,8 @@ test("deliveries for unlinked items, other repositories, other installations, or
   expect(await state()).toEqual({ 4: "open", 9: "open" });
   const broken = await request.post(`${api.baseURL}/github/webhooks`, {
     headers: { "content-type": "application/json", "x-github-event": "issues", "x-hub-signature-256": `sha256=${createHmac("sha256", secret).update("{nope").digest("hex")}` },
-    data: "{nope",
+    // A Buffer, because Playwright re-encodes a string that isn't valid JSON, which would break the signature.
+    data: Buffer.from("{nope"),
   });
   expect(broken.status()).toBe(400);
 });
