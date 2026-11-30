@@ -2,9 +2,9 @@
 
 ## Current task: US-37, preferences for time zone, start page, and archived requirements (2026-11-30)
 
-- Branch: `feature/preferences`, from `main` at `56496ba` (after PR #40), with `main` at `d50262e`
-  (after #44, US-46) merged in. Independent of open PRs #45 to #47 (US-41, US-42, US-44; ADR-072
-  to 074); each adds an entry here and an ADR.
+- Branch: `feature/preferences`, from `main` at `56496ba` (after PR #40), with `main` merged in at
+  `d50262e` (after #44) and at `06c598d` (after #45 and #46). Independent of open PR #47 (US-44,
+  ADR-074); both add an entry here and an ADR.
   US-39, US-40, and US-38 build on this table and wait for it to merge.
 - Scope: Jira SPEC-54 (US-37), epic F8 (SPEC-52), criteria updated after the product owner's
   answers: the zone applies to pages, not emails or PDFs; chosen from the server's list with a
@@ -35,6 +35,58 @@
 - Known issues and risks: other branches that add a migration must bump the same counts; #46 and
   #47 add date-free pages, so they don't need the zone.
 - Next step: review and merge; then US-39 (comment email opt-out) on its own branch.
+
+## Previous task: US-42, integrations overview (2026-11-30)
+
+- Branch: `feature/integrations-overview`, from `main` at `56496ba` (after PR #40), with current
+  `main` integrated at `cce804a` (after PRs #44 and #45). Their entries and ADRs are preserved below.
+- Scope: Jira SPEC-59 (US-42), epic F8 (SPEC-52). A read-only overview: GitHub sign-in linked or
+  not, every project of the user's teams with its repository or "Not connected", archived ones
+  marked, grouped by team; Atlassian (Jira) and GitLab as "Not available yet". Recorded as ADR-073.
+- Completed: `lib/integrations.ts` (grouping, count, planned services), `lib/integration-data.ts`
+  (server-only loader over existing endpoints), the scaffold Integrations page made real, styles at
+  the end of `app/public-pages.css`.
+- Changed files: web `lib/integrations.ts` (new), `lib/integration-data.ts` (new),
+  `app/settings/integrations/page.tsx`, `app/public-pages.css`; tests new
+  `tests/e2e/integrations.spec.ts`, `tests/api/integrations.spec.ts`, `tests/e2e/scaffold.spec.ts`;
+  docs DECISIONS (ADR-073), TESTING, this file.
+- Decisions and assumptions: one API call per team and per project (no new endpoint); a repository
+  that can't be read is shown on its row instead of failing the page. No API, migration, or variable.
+- Checks (2026-11-30, local, .NET SDK 10.0.115 with `global.json` pointed at 10.0.100 only while
+  checking, not committed): `npm run typecheck`, `npx eslint`, `dotnet format app/api
+  --verify-no-changes --no-restore` passed; the integrations, scaffold, and shell specs 24 passed;
+  full `npm test` 499 passed.
+- Known issues and risks: none known beyond the call count in ADR-073.
+- Next step: review and merge; then US-44 (getting started checklist) on its own branch.
+
+## Previous task: US-41, see and sign out signed-in sessions (2026-11-29)
+
+- Branch: `feature/sessions`, from `main` at `a2e49f9` (after PR #41), with `main` merged in at
+  `56496ba` (after #38, #39, and #40) and at `d50262e` (after #44, US-46). Independent of open PRs
+  #46 and #47; each adds an entry here and an ADR.
+- Scope: Jira SPEC-58 (US-41), epic F8 (SPEC-52). Sessions lists browser and operating system,
+  signed-in and last-active times, and this device; no IP address; one other session or all
+  others are signed out after confirmation. Recorded as ADR-072.
+- Completed: `lib/sessions.ts` (device names, rows without tokens, the not-fresh check);
+  `app/settings/session-actions.ts` (sign out one by ID, sign out all others);
+  `components/sessions-panel.tsx`; the scaffold Sessions page made real; an `addTestSession`
+  fixture for extra sessions of one user.
+- Changed files: web `lib/sessions.ts` (new), `app/settings/session-actions.ts` (new),
+  `components/sessions-panel.tsx` (new), `app/settings/sessions/page.tsx`,
+  `app/public-pages.css` (two lines); tests new `tests/e2e/sessions.spec.ts`,
+  `tests/api/sessions.spec.ts`, `tests/e2e/fixtures.ts` (`addTestSession`),
+  `tests/e2e/scaffold.spec.ts`; docs DECISIONS (ADR-072), TESTING, this file.
+- Decisions and assumptions: the product owner kept Better Auth's one-day fresh-session rule for
+  listing; older sessions sign in again. "Last active" is the session's last refresh, to the day.
+  No API, migration, or variable.
+- Checks (2026-11-29, local, .NET SDK 10.0.115 with `global.json` pointed at 10.0.100 only while
+  checking, not committed): `npm run typecheck`, `npx eslint`, `dotnet format app/api
+  --verify-no-changes --no-restore` passed; the sessions, scaffold, shell, and protection specs
+  36 passed; full `npm test` 488 passed, 494 after merging `main` at `9abd011`, and 499 after
+  merging `main` at `56496ba`.
+- Known issues and risks: a failure inside Better Auth while signing out is shown as a general
+  message but not exercised by tests.
+- Next step: review and merge; then US-42 (integrations overview) on its own branch.
 
 ## Previous task: US-46, project settings point to the team for members and invitations (2026-11-29)
 

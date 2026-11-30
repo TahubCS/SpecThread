@@ -54,6 +54,9 @@ test("dates on pages follow the chosen time zone, and date-times name it", async
   await expect(details).toContainText("Dec 31, 2025");
   await page.goto(`/teams/${teamId}/projects`);
   await expect(page.getByRole("row", { name: /Checkout/ })).toContainText("Dec 31, 2025");
+  // Settings pages outside a project or team follow it too.
+  await page.goto("/settings/sessions");
+  await expect(page.getByRole("list", { name: "Your sessions" }).getByRole("listitem").first()).toContainText(/Signed in .+ (EST|EDT) ·/);
 });
 
 test("Back to app and signing in open the chosen start page, and a team that was left falls back to the dashboard", async ({ page }) => {

@@ -1958,6 +1958,31 @@ requirements. Archived requirements are not exported. pdf-lib has had no release
 is stable, but a replacement may be needed if it stops working with a future Node.js. Rollback:
 remove the route, page, endpoint, and dependency.
 
+ADR-073: Integrations is a read-only overview of GitHub connections, with Atlassian and GitLab marked not available
+
+Status: Accepted
+
+Context: US-42 (Jira SPEC-59). The scaffold reserved `/settings/integrations`. GitHub sign-in is
+linked on Account (ADR-016), and a repository is connected per project by its team's Owner or an
+Admin (ADR-032, ADR-041), so nothing about integrations lived in one place. The product owner chose
+a read-only overview, with Atlassian (Jira) and GitLab shown as placeholders for later
+(2026-11-29). PROJECT.md keeps other source-control providers out of the MVP.
+
+Decision: The page shows whether the user's GitHub sign-in is linked (and says when GitHub sign-in
+isn't enabled in this deployment), how many active projects are connected, and every project of
+their teams, archived ones included and marked, grouped by team (by name, then ID), active projects
+first, each with its repository's full name or "Not connected" and a link to its repository
+settings. It changes nothing: linking stays on Account and connecting stays in project settings.
+Atlassian (Jira) and GitLab each get a card labeled "Not available yet" with one sentence and no
+button, link, or form. The web reads existing endpoints only: `/projects`, `/teams`, each team's
+archived projects, and each project's repository. A repository that can't be read shows "Couldn't
+be read" on its own row; a failed project or team list shows the error page. No API, migration, or
+variable.
+
+Consequences: The page makes one API call per team and per project, fine for a small team's
+dozens of projects; a single endpoint returning every connection would be the fix if that grows.
+The Atlassian and GitLab cards promise no date; adding either needs its own decision.
+
 ADR-071: Project settings send members and invitations to the team; no project ownership page
 
 Status: Accepted
@@ -1973,6 +1998,33 @@ member, linking to `/teams/{teamId}/members`. No API, data, or permission change
 
 Consequences: Old links still land somewhere useful. Moving a project to another team stays
 unsupported; it would need its own decision on access, links, and audit.
+
+ADR-072: Sessions are listed and signed out through Better Auth, with tokens kept on the server
+
+Status: Accepted
+
+Context: US-41 (Jira SPEC-58) asks to see where one is signed in (browser and operating system,
+when signed in and last active, which is this device, no IP address) and to sign out one other
+session or all others after confirmation. Better Auth (ADR-016) already stores sessions with their
+user agent and IP address and offers list and revoke endpoints. Listing requires a session signed
+in within its fresh age (one day by default) because the list contains session tokens. The product
+owner chose to keep that check and ask older sessions to sign in again (2026-11-29).
+
+Decision: `/settings/sessions` lists sessions on the server with `auth.api.listSessions` and sends
+the browser only each session's ID, a device name read from its user agent
+(`lib/sessions.ts`, no new dependency), when it was signed in, and when it was last refreshed,
+shown as "Last active" to the day (Better Auth refreshes a session at most once a day). This device
+comes first, without a sign-out button; Log out ends it. A server action signs out one other session
+by ID: it finds the token in the caller's own list and refuses IDs that are not there or are this
+device's. "Sign out all other sessions" calls `revokeOtherSessions`, which needs no recent sign-in,
+so it is offered on both views. A session signed in more than a day ago sees "Sign in again to see
+your sessions"; its button signs out and opens sign-in, which returns to Sessions. Both sign-outs ask
+for confirmation. IP addresses are never shown. No API, migration, or Better Auth setting changes.
+
+Consequences: Signing a session out deletes its row, so its next page request goes to sign-in and it
+can't obtain new API tokens (the browser never holds one, ADR-015). An API token already minted for
+a request in flight stays valid until it expires. "Last active" is approximate to a day. Device
+names come from user agents, which browsers can change or fake; unknown ones read "Unknown device".
 
 ADR-075: Preferences are saved per user through the API, dates on pages follow the chosen time zone, and sign-in opens the start page
 
@@ -1993,7 +2045,7 @@ browsers name some zones by older aliases the server lacks (Asia/Calcutta for As
 device button matches the browser's zone to the list by what the runtime resolves both to.
 Dates: `formatDate` and `formatDateTime` take a zone (UTC by default), and date-times name it
 ("Oct 8, 2026, 10:05 AM EDT"). Server pages read the zone once per render; the project and team
-layouts give it to client components through a context. Calendar dates such as a deployment's date
+layouts, and the Sessions page, give it to client components through a context. Calendar dates such as a deployment's date
 are not shifted. The public invitation preview, emails, and PDFs stay in UTC. If preferences can't
 be read, pages show UTC and the defaults; the Preferences page itself shows the error page, so
 nobody saves over preferences they couldn't see. Start page: `/start` redirects to the chosen
