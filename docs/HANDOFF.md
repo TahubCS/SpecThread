@@ -1,6 +1,32 @@
 # Shared handoff
 
-## Current task: US-18, evidence status summary across a project (2026-11-28)
+## Current task: US-44, getting started checklist with guided setup (2026-11-30)
+
+- Branch: `feature/getting-started`, from `main` at `56496ba` (after PR #40). Independent of open
+  PRs #44 (US-46, ADR-071), #45 (US-41, ADR-072), and #46 (US-42, ADR-073); each adds an entry here
+  and an ADR.
+- Scope: Jira SPEC-61 (US-44), epic F8 (SPEC-52). Welcome shows a checklist from real data; Project
+  setup reuses the create-project form; Repository setup lists projects and opens repository
+  settings, marking connected ones; nothing new is stored. Recorded as ADR-074.
+- Completed: `lib/getting-started.ts` (steps, progress, requirement total),
+  `lib/getting-started-data.ts` (server-only loader over existing endpoints), the three scaffold
+  pages made real, `app/welcome/getting-started.module.css`.
+- Changed files: web `lib/getting-started.ts` (new), `lib/getting-started-data.ts` (new),
+  `app/welcome/{page.tsx,getting-started.module.css (new)}`, `app/onboarding/{project,repository}/page.tsx`;
+  tests new `tests/e2e/getting-started.spec.ts`, `tests/api/getting-started.spec.ts`,
+  `tests/e2e/scaffold.spec.ts`; docs DECISIONS (ADR-074), TESTING, this file.
+- Decisions and assumptions: the first requirement step links to the first active project the user
+  can edit; a repository that can't be read leaves its step "Couldn't be checked". No API,
+  migration, or variable.
+- Checks (2026-11-30, local, .NET SDK 10.0.115 with `global.json` pointed at 10.0.100 only while
+  checking, not committed): `npm run typecheck`, `npx eslint`, `dotnet format app/api
+  --verify-no-changes --no-restore` passed; the getting-started, scaffold, shell, protection, and
+  onboarding specs 40 passed; full `npm test`: see the PR.
+- Known issues and risks: `lib/integration-data.ts` in #46 reads repositories the same way; once both
+  merge, the two small readers could share one helper.
+- Next step: review and merge; then US-37 (preferences) once #44 to #46 are in, or US-36 (help).
+
+## Previous task: US-18, evidence status summary across a project (2026-11-28)
 
 - Branch: `feature/us-18-evidence-summary`, from `main` at `d4f0079`. Independent of PRs #34 to
   #39 (each adds an entry here and an ADR; this one is ADR-067).
