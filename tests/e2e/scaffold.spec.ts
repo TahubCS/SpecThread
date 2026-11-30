@@ -71,6 +71,7 @@ test("every reserved page participates in navigation", async () => {
     "projects/[projectId]/settings/verification",
     "settings/integrations",
     "projects/[projectId]/exports",
+    "projects/[projectId]/matrix",
   ].map(route => path.join(root, route, "page.tsx"));
   async function pagesIn(directory: string): Promise<string[]> {
     const entries = await readdir(directory, { withFileTypes: true });
