@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import type { Project, RequirementSummary } from "../../app/web/src/lib/projects";
-import { canReviewIn, groupQueueByProject, reviewQueue, waitingReason, waitingText } from "../../app/web/src/lib/review-queue";
+import {
+  canReviewIn, decisionCounts, groupQueueByProject, reviewQueue, waitingIn, waitingReason, waitingText,
+} from "../../app/web/src/lib/review-queue";
 import type { ReviewSummary } from "../../app/web/src/lib/reviews";
 
 // The requirements waiting for a decision across projects (US-48), checked without a browser.
@@ -49,4 +51,20 @@ test("the queue puts Evidence complete first, then the longest-waiting, and leav
   expect(waitingText(queue)).toBe("1 not reviewed, 1 criteria changed, 1 changed since the decision");
   expect(waitingText(queue.filter(item => item.reason === "not_reviewed"))).toBe("1 not reviewed");
   expect(reviewQueue([])).toEqual([]);
+});
+
+test("one project's waiting list ignores the reader's role, and its counts put every active requirement in one place", () => {
+  const requirements = [
+    requirement("r1", "p", null, "2026-09-05T00:00:00Z"),
+    requirement("r2", "p", decision({ outdated: true }), "2026-09-03T00:00:00Z", { evidenceComplete: true, evidenceMissing: [] }),
+    requirement("r3", "p", decision(), "2026-09-02T00:00:00Z"),
+    requirement("r4", "p", decision({ decision: "rejected" }), "2026-09-02T00:00:00Z"),
+    requirement("r5", "p", decision({ decision: "more_evidence" }), "2026-09-02T00:00:00Z"),
+    requirement("r6", "p", decision({ decision: "more_evidence", criteriaChanged: true }), "2026-09-01T00:00:00Z"),
+    requirement("r7", "p", null, "2026-09-01T00:00:00Z", { archivedAt: "2026-10-01T00:00:00Z" }),
+  ];
+  // Evidence complete first, then the longest-waiting.
+  expect(waitingIn(requirements).map(item => [item.requirement.id, item.reason])).toEqual([["r2", "outdated"], ["r6", "needs_review"], ["r1", "not_reviewed"]]);
+  expect(decisionCounts(requirements)).toEqual({ waiting: 3, accepted: 1, rejected: 1, more_evidence: 1 });
+  expect(decisionCounts([])).toEqual({ waiting: 0, accepted: 0, rejected: 0, more_evidence: 0 });
 });
