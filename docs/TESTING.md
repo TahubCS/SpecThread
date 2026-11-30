@@ -339,7 +339,7 @@ currently require network access during the web build.
   the Requirements tab and the overview, the row at 390px, and the error page for a
   list whose count is missing, text, or negative. The parser and wording are unit
   tested in tests/api/project-data.spec.ts.
-- Traceability matrix (ADR-080, US-49): tests/api/traceability.spec.ts checks each part met or
+- Traceability matrix (ADR-081, US-49): tests/api/traceability.spec.ts checks each part met or
   missing, Evidence complete, the decision wording, and "Not available" when the API sent no
   evidence status. tests/e2e/matrix.spec.ts opens it from the overview, reads the headings and
   rows, filters one milestone, opens a requirement, checks phone width, the empty states, and

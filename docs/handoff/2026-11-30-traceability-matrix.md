@@ -10,9 +10,9 @@
 - Changed files: `app/web/src/lib/traceability.ts` (new), `app/web/src/app/projects/[projectId]/
   matrix/page.tsx` and `matrix.module.css` (new), the project overview page; tests
   `tests/api/traceability.spec.ts` (new), `tests/e2e/matrix.spec.ts` (new),
-  `tests/e2e/scaffold.spec.ts`; docs PROJECT, TESTING, `docs/decisions/ADR-080-traceability-matrix.md`,
+  `tests/e2e/scaffold.spec.ts`; docs PROJECT, TESTING, `docs/decisions/ADR-081-traceability-matrix.md`,
   this file.
-- Decisions and assumptions: ADR-080. No endpoint, migration, or variable.
+- Decisions and assumptions: ADR-081. No endpoint, migration, or variable.
 - Checks (2026-11-30, local): `npm run typecheck`, `npx eslint`, `dotnet format app/api
   --verify-no-changes` passed; the traceability, matrix, and scaffold specs 10 passed; full
   `npm test` 536 passed.

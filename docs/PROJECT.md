@@ -92,7 +92,7 @@ Story: a traceability matrix
 As an instructor (Angela), I want one table with a row per requirement and a column for each part
 of the evidence rule and the review decision so that I can see where every requirement stands
 before sprint review. Source: scenario "Checking student team progress before sprint review".
-Acceptance criteria (ADR-080, US-49): each evidence cell says Met, Missing, or Not available in
+Acceptance criteria (ADR-081, US-49): each evidence cell says Met, Missing, or Not available in
 words; the matrix can be limited to one milestone; each requirement opens its page; every
 member can read it.
 
