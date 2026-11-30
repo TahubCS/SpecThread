@@ -12,6 +12,8 @@
   `tests/e2e/thread.spec.ts`, `tests/e2e/releases.spec.ts`; this file.
 - Decisions and assumptions: no new ADR; the glossary text stays in one place (PROJECT.md,
   "Evidence and verification language"). No migration or variable.
-- Checks: see the pull request; run before it was opened.
-- Known issues and risks: the glossary section can add a page to a short export.
+- Checks (2026-11-30, local): `npm run lint`, `npm run typecheck`, and
+  `dotnet format app/api --verify-no-changes` passed; full `npm test`: 509 passed.
+- Known issues and risks: the glossary section can add a page to a short export (the sample
+  export in tests/api/project-export.spec.ts now has two).
 - Next step: review and PR; then the complete evidence thread.
