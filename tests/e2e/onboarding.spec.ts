@@ -112,26 +112,38 @@ test("finished setup is remembered in a cookie bound to the user", async ({ brow
 
 test("when the setup check fails, signed-in pages still load and the landing Dashboard link still works", async ({ browser }) => {
   const user = await createTestSession("Check fails");
-  const context = await browser.newContext({ baseURL: "http://127.0.0.1:3100" });
-  try {
+  // Each fault gets its own context, closed before its fault is cleared. The pages prefetch their
+  // sidebar links in the background, and the page gate checks setup for each prefetch; one that
+  // reached the API after the fault was cleared would otherwise put the cookie in the jar the next
+  // fault is checked with.
+  const signedIn = async () => {
+    const context = await browser.newContext({ baseURL: "http://127.0.0.1:3100" });
     await context.addCookies([user.cookie]);
-    const page = await context.newPage();
+    return { context, page: await context.newPage() };
+  };
+  try {
     // 401 is what a mismatched Auth__Issuer answers; 500 and a dropped connection cover a broken API.
     for (const fault of [{ status: 401 }, { status: 500 }, { close: true }]) {
       await failApi(user.userId, { method: "GET", path: "^/onboarding$", ...fault });
-      await page.goto("/");
-      await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Dashboard" }).click();
-      await expect(page).toHaveURL(/\/dashboard$/);
-      await expect(page.getByRole("heading", { name: "Your work" })).toBeVisible();
-      const response = await page.goto("/teams");
-      expect(response?.status(), JSON.stringify(fault)).toBe(200);
-      // Nothing was confirmed, so nothing is remembered.
-      expect((await context.cookies()).some(cookie => cookie.name === ONBOARDED_COOKIE)).toBe(false);
+      const { context, page } = await signedIn();
+      try {
+        await page.goto("/");
+        await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Dashboard" }).click();
+        await expect(page).toHaveURL(/\/dashboard$/);
+        await expect(page.getByRole("heading", { name: "Your work" })).toBeVisible();
+        const response = await page.goto("/teams");
+        expect(response?.status(), JSON.stringify(fault)).toBe(200);
+        // Nothing was confirmed, so nothing is remembered.
+        expect((await context.cookies()).some(cookie => cookie.name === ONBOARDED_COOKIE), JSON.stringify(fault)).toBe(false);
+      } finally { await context.close(); }
       await clearApiFaults(user.userId);
     }
     // Once the API answers again, the check succeeds and is remembered as before.
-    await page.goto("/teams");
-    await expect(page).toHaveURL(/\/teams$/);
-    expect((await context.cookies()).some(cookie => cookie.name === ONBOARDED_COOKIE)).toBe(true);
-  } finally { await clearApiFaults(user.userId); await context.close(); await user.remove(); }
+    const { context, page } = await signedIn();
+    try {
+      await page.goto("/teams");
+      await expect(page).toHaveURL(/\/teams$/);
+      expect((await context.cookies()).some(cookie => cookie.name === ONBOARDED_COOKIE)).toBe(true);
+    } finally { await context.close(); }
+  } finally { await clearApiFaults(user.userId); await user.remove(); }
 });
