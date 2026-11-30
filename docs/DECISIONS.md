@@ -2,6 +2,12 @@ Architecture Decision Log
 
 Record durable choices here. Add a new entry; do not rewrite history merely because a later decision supersedes an earlier one.
 
+From ADR-076 on, each new decision is its own file, `docs/decisions/ADR-NNN-<short-title>.md`,
+written in the same form (title line `ADR-NNN: ...`, then Status, Context, Decision,
+Consequences). This file keeps ADR-001 to ADR-075 and takes no new entries, so parallel branches
+don't edit the same lines. Take the next number after the highest one here, in docs/decisions/,
+and in open pull requests; tests/api/docs.spec.ts fails when two ADRs share a number.
+
 ADR-001: Use Next.js for the web application
 
 Status: Accepted
