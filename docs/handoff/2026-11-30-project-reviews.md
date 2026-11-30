@@ -14,7 +14,9 @@
   `tests/e2e/scaffold.spec.ts`; docs PROJECT, HANDOFF, `docs/decisions/ADR-088-project-reviews.md`,
   this file.
 - Decisions and assumptions: ADR-088. No endpoint, migration, or configuration.
-- Checks: see the pull request; run before it was opened.
+- Checks: `npm run typecheck`, `npx eslint`, and `dotnet format app/api --verify-no-changes`
+  passed; full `npm test` 571 passed before merging `main` (PR #60, API only); after the merge,
+  typecheck and the API build passed.
 - Known issues and risks: none known. PR #61 changes the same HANDOFF placeholder line, so
   whichever merges second resolves it.
 - Next step: review and PR; after merging, move SPEC-72 to Done.
