@@ -2,8 +2,9 @@
 
 ## Current task: US-37, preferences for time zone, start page, and archived requirements (2026-11-30)
 
-- Branch: `feature/preferences`, from `main` at `56496ba` (after PR #40). Independent of open PRs
-  #44 to #47 (US-46, US-41, US-42, US-44; ADR-071 to 074); each adds an entry here and an ADR.
+- Branch: `feature/preferences`, from `main` at `56496ba` (after PR #40), with `main` at `d50262e`
+  (after #44, US-46) merged in. Independent of open PRs #45 to #47 (US-41, US-42, US-44; ADR-072
+  to 074); each adds an entry here and an ADR.
   US-39, US-40, and US-38 build on this table and wait for it to merge.
 - Scope: Jira SPEC-54 (US-37), epic F8 (SPEC-52), criteria updated after the product owner's
   answers: the zone applies to pages, not emails or PDFs; chosen from the server's list with a
@@ -35,6 +36,27 @@
   #47 add date-free pages, so they don't need the zone.
 - Next step: review and merge; then US-39 (comment email opt-out) on its own branch.
 
+## Previous task: US-46, project settings point to the team for members and invitations (2026-11-29)
+
+- Branch: `feature/project-settings-team-link`, from `main` at `82b1932` (after PR #43), with
+  `main` at `a2e49f9` (after PR #41) merged in. Independent of open PRs #38 to #40.
+- Scope: Jira SPEC-63 (US-46), first story of epic F8 (SPEC-52). The project invitations and
+  ownership placeholders are removed and redirect to project Settings; Settings links to the
+  team's Members page; projects can't move between teams. Recorded as ADR-071.
+- Completed: redirect pages for `settings/invitations` and `settings/ownership`; a "Members and
+  invitations" row on project Settings; both routes dropped from `lib/scaffold-routes.ts`.
+- Changed files: web `app/projects/[projectId]/settings/{page,invitations/page,ownership/page}.tsx`,
+  `lib/scaffold-routes.ts`; tests `tests/e2e/projects.spec.ts`; docs DECISIONS (ADR-071),
+  TESTING, this file.
+- Decisions and assumptions: every member sees the row; the team Members page already allows
+  every member to read it. No API, migration, or variable.
+- Checks (2026-11-29, local, .NET SDK 10.0.115 with `global.json` pointed at 10.0.100 only while
+  checking, not committed): `npm run typecheck`, `npx eslint .`, `dotnet format app/api
+  --verify-no-changes --no-restore` passed; `tests/e2e/projects.spec.ts` and
+  `tests/e2e/scaffold.spec.ts` 21 passed; full `npm test` 474 passed before merging #41 and
+  481 passed after.
+- Known issues and risks: none known.
+- Next step: review and merge; then US-41 (sessions) on its own branch.
 ## Previous task: US-18, evidence status summary across a project (2026-11-28)
 
 - Branch: `feature/us-18-evidence-summary`, from `main` at `d4f0079`. Independent of PRs #34 to
