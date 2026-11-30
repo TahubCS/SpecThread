@@ -95,6 +95,14 @@ scope. Acceptance criteria (ADR-065): each of these changes stores the user and 
 audit entries can't be edited or deleted by users. Every member reads a requirement's changes on
 its History page and the project's newest changes on its audit trail.
 
+Story: an inbox of other people's changes
+
+As a tech lead (Danielle), I want one inbox listing the latest changes other people made across my
+projects so that I see new decisions, links, edits, follow-ups, and comments without opening
+each audit trail. Source: MVP audit scope. Acceptance criteria (ADR-081, US-50): newest first,
+my own changes left out, filterable by kind, each opening its requirement, comment text never
+shown, at most 100 with a note when there are more.
+
 Story: record a release or deployment
 
 As a tech lead (Danielle), I want to record a release or deployment and see which requirements it

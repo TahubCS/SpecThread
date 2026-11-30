@@ -547,6 +547,10 @@ a.row:focus-visible { outline-offset: -2px; }
 .criteria-list + .evidence-status { margin-top: 14px; }
 .thread-note a { color: var(--app-text); text-decoration: underline; text-underline-offset: 3px; }
 /* The project audit trail (US-21): one row per change, newest first. */
+.inbox-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+.inbox-filter a { padding: 4px 10px; border: 1px solid var(--app-line); border-radius: 999px; color: var(--app-text-2); font-size: 13px; text-decoration: none; }
+.inbox-filter a:hover { color: var(--app-text); }
+.inbox-filter a[aria-current="page"] { border-color: var(--app-line-strong); background: var(--app-raised); color: var(--app-text); }
 .audit-list { display: grid; margin: 0; padding: 0; border: 1px solid var(--app-line); border-radius: 10px; list-style: none; }
 .audit-list > li { display: flex; align-items: flex-start; gap: 12px; padding: 10px 14px; }
 .audit-list > li + li { border-top: 1px solid var(--app-line); }

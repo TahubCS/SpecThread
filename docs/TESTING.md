@@ -329,6 +329,11 @@ currently require network access during the web build.
   the Requirements tab and the overview, the row at 390px, and the error page for a
   list whose count is missing, text, or negative. The parser and wording are unit
   tested in tests/api/project-data.spec.ts.
+- Inbox (ADR-081, US-50): tests/api/inbox.spec.ts checks merging trails newest first, leaving
+  out the user's own changes and archived projects, the area filter, and the 100 limit.
+  tests/e2e/inbox.spec.ts has a Reviewer comment and decide, then reads the owner's inbox from
+  the sidebar and the header bell: the wording, no comment text, the filter, opening the
+  requirement, an unreadable project, and phone width.
 - Evidence thread (ADR-064, US-16 and US-20): tests/api/thread.spec.ts checks
   `buildThread` without a browser: every kind of event oldest first with its wording,
   person, and time; evidence linked after a decision placed after it; GitHub events
