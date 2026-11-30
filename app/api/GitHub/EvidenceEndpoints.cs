@@ -33,6 +33,7 @@ internal static partial class EvidenceEndpoints
             .ProducesProblem(StatusCodes.Status502BadGateway).ProducesProblem(StatusCodes.Status503ServiceUnavailable);
         evidence.MapGet("/history", History).WithName("ListEvidenceHistory");
         MapSuggestions(evidence);
+        MapUnlinked(app);
         evidence.MapPost("/", Link).WithName("LinkEvidence")
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status502BadGateway).ProducesProblem(StatusCodes.Status503ServiceUnavailable);
