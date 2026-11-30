@@ -200,6 +200,10 @@ Suggestions are clearly labeled "Suggested" and are not counted as evidence unti
 
 A user can confirm or reject each suggestion.
 
+Once the GitHub webhook is set up (ADR-086), a pull request that says it closes a linked issue is
+suggested as soon as GitHub reports it, without pressing "Find suggestions"; it is still only a
+suggestion until someone confirms it, and a rejected one isn't suggested again (US-57).
+
 Confirming or rejecting is recorded with name and timestamp.
 
 Story: see what waits for my decision

@@ -107,6 +107,35 @@ test("a signed pull request or issue delivery refreshes the requirements that li
   await expect.poll(state, { timeout: 15_000 }).toEqual({ 4: "closed", 9: "merged" });
 });
 
+test("a new pull request that closes a linked issue is suggested, never linked, without a manual scan", async ({ request }) => {
+  const { owner, path, installationId, repositoryId } = await setUp(request);
+  // #12 is new on GitHub and says it fixes #4, which the requirement links.
+  await request.put(`${gitHub}/__github/repositories/${repositoryId}/items`, { data: { items: [
+    { number: 4, title: "Guests cannot pay", state: "open", user: "ada", created_at: "2026-09-01T10:00:00Z", updated_at: "2026-09-02T10:00:00Z" },
+    { number: 9, pull: true, title: "Add guest checkout", state: "open", user: "grace", created_at: "2026-09-05T10:00:00Z", updated_at: "2026-09-06T10:00:00Z",
+      commits: [{ sha: head, message: "Add guest path", date: "2026-09-05T09:00:00Z" }] },
+    { number: 12, pull: true, title: "Handle declined cards", state: "open", user: "linus", body: "Fixes #4", created_at: "2026-09-07T10:00:00Z",
+      updated_at: "2026-09-07T10:00:00Z", commits: [{ sha: sha("c0ffee1"), message: "Retry", date: "2026-09-07T09:00:00Z" }] },
+  ] } });
+  const suggested = async () => ((await (await owner.get(`${path}/suggestions`)).json()) as { id: string; number: number }[]).map(item => item.number);
+  const linked = async () => ((await (await owner.get(path)).json()) as { number: number }[]).map(item => item.number).sort((a, b) => a - b);
+  expect(await suggested()).toEqual([]);
+
+  const pull = { action: "opened", pull_request: { number: 12, body: "Fixes #4" }, ...repository(repositoryId, installationId) };
+  expect((await deliver(request, "pull_request", pull)).status()).toBe(202);
+  await expect.poll(suggested, { timeout: 15_000 }).toEqual([12]);
+  // A person still decides: nothing is linked on its own.
+  expect(await linked()).toEqual([4, 9]);
+
+  // Once rejected, another delivery doesn't suggest it again.
+  const [suggestion] = (await (await owner.get(`${path}/suggestions`)).json()) as { id: string }[];
+  expect((await owner.post(`${path}/suggestions/${suggestion.id}/reject`)).status()).toBe(204);
+  expect((await deliver(request, "pull_request", { ...pull, action: "edited" })).status()).toBe(202);
+  await new Promise(resolve => setTimeout(resolve, 1500));
+  expect(await suggested()).toEqual([]);
+  expect(await linked()).toEqual([4, 9]);
+});
+
 test("a check delivery refreshes the pull request whose commit it ran on", async ({ request }) => {
   const { path, owner, installationId, repositoryId } = await setUp(request);
   await request.put(`${gitHub}/__github/repositories/${repositoryId}/checks/${head}`, {

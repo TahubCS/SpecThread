@@ -357,7 +357,9 @@ currently require network access during the web build.
   it named, checks phone width, and covers the Observer and nothing-waiting messages.
 - GitHub webhooks (ADR-086, US-53): tests/schema/github-webhooks.spec.ts runs two APIs, one with
   `GitHub__WebhookSecret` and one without, against the fake GitHub. It checks that a signed
-  pull request delivery refreshes the pull request and the issue it closes, that a check delivery
+  pull request delivery refreshes the pull request and the issue it closes, that a new pull request
+  closing a linked issue becomes a pending suggestion (never a link) and isn't suggested again
+  once rejected (US-57), that a check delivery
   refreshes the pull request whose commit it ran on, that unsigned, wrongly signed, or forged
   deliveries are refused and change nothing, that the API without the secret answers 503, that
   other events, unlinked items, other repositories and installations, and archived requirements
