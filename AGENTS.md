@@ -16,9 +16,9 @@ docs/ARCHITECTURE.md — system boundaries and technology choices.
 
 docs/WORKFLOW.md — branch, task, review, and verification rules.
 
-docs/HANDOFF.md — current shared project state and handoff format.
+docs/HANDOFF.md — current shared project state and handoff format; each task's handoff is its own file in docs/handoff/ (read the newest few).
 
-docs/DECISIONS.md — accepted architectural decisions.
+docs/DECISIONS.md — accepted architectural decisions ADR-001 to ADR-075 and the ADR rules; later decisions are files in docs/decisions/.
 
 If code and documentation disagree, do not silently choose one. Identify the conflict and update the appropriate source as part of the same change, or ask the team when the intended behavior is unclear.
 
@@ -68,7 +68,7 @@ Validate all data at trust boundaries. Never trust webhook payloads, AI output, 
 
 Never commit secrets, tokens, .env files, generated credentials, or personal data.
 
-Do not invent API contracts, environment variables, database fields, or product behavior. Record real decisions in docs/DECISIONS.md.
+Do not invent API contracts, environment variables, database fields, or product behavior. Record real decisions as ADRs (new ones in docs/decisions/, ADR-076).
 
 Do not perform unrelated refactors in a feature branch.
 
@@ -140,7 +140,7 @@ Pull requests must explain the problem, solution, validation performed, screensh
 
 Documentation and handoff
 
-Every completed task must leave enough context for another teammate or AI agent to continue without guessing. Update docs/HANDOFF.md when shared project state changes. Record lasting choices in docs/DECISIONS.md; do not use the handoff file as permanent architecture documentation.
+Every completed task must leave enough context for another teammate or AI agent to continue without guessing. Write the task's handoff in its own file, docs/handoff/YYYY-MM-DD-<branch name without feature/>.md, and never edit another task's file. Update docs/HANDOFF.md only when shared project state changes. Record lasting choices as ADRs, each new one its own file in docs/decisions/ (ADR-076); do not use a handoff file as permanent architecture documentation.
 
 The handoff must include:
 

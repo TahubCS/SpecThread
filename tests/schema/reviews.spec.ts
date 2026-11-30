@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { startTestDatabase } from "../../scripts/test-database.mjs";
 import { startApi } from "../support/api-process";
+import { migrationCount } from "../support/migrations";
 import { stillWaiting, withTeamLock } from "../support/team-lock";
 
 // The review API (ADR-038) called directly, against a disposable PostgreSQL database.
@@ -302,5 +303,5 @@ test("the migration protects the new table, constrains its rows, and its rollbac
   expect(await count("SELECT count(*)::int AS count FROM pg_tables WHERE schemaname='public' AND tablename='requirement_reviews'")).toBe(0);
   expect(await count("SELECT count(*)::int AS count FROM pg_tables WHERE schemaname='public' AND tablename IN ('requirements','requirement_evidence','project_repositories')")).toBe(3);
   expect(await count(`SELECT count(*)::int AS count FROM "__EFMigrationsHistory"`)).toBe(history - 1);
-  expect(history).toBe(26); // Every migration through ProjectVerification.
+  expect(history).toBe(migrationCount()); // Every migration in app/api/Migrations.
 });

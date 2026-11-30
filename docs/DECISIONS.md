@@ -2,6 +2,12 @@ Architecture Decision Log
 
 Record durable choices here. Add a new entry; do not rewrite history merely because a later decision supersedes an earlier one.
 
+From ADR-076 on, each new decision is its own file, `docs/decisions/ADR-NNN-<short-title>.md`,
+written in the same form (title line `ADR-NNN: ...`, then Status, Context, Decision,
+Consequences). This file keeps ADR-001 to ADR-075 and takes no new entries, so parallel branches
+don't edit the same lines. Take the next number after the highest one here, in docs/decisions/,
+and in open pull requests; tests/api/docs.spec.ts fails when two ADRs share a number.
+
 ADR-001: Use Next.js for the web application
 
 Status: Accepted
@@ -1958,31 +1964,6 @@ requirements. Archived requirements are not exported. pdf-lib has had no release
 is stable, but a replacement may be needed if it stops working with a future Node.js. Rollback:
 remove the route, page, endpoint, and dependency.
 
-ADR-073: Integrations is a read-only overview of GitHub connections, with Atlassian and GitLab marked not available
-
-Status: Accepted
-
-Context: US-42 (Jira SPEC-59). The scaffold reserved `/settings/integrations`. GitHub sign-in is
-linked on Account (ADR-016), and a repository is connected per project by its team's Owner or an
-Admin (ADR-032, ADR-041), so nothing about integrations lived in one place. The product owner chose
-a read-only overview, with Atlassian (Jira) and GitLab shown as placeholders for later
-(2026-11-29). PROJECT.md keeps other source-control providers out of the MVP.
-
-Decision: The page shows whether the user's GitHub sign-in is linked (and says when GitHub sign-in
-isn't enabled in this deployment), how many active projects are connected, and every project of
-their teams, archived ones included and marked, grouped by team (by name, then ID), active projects
-first, each with its repository's full name or "Not connected" and a link to its repository
-settings. It changes nothing: linking stays on Account and connecting stays in project settings.
-Atlassian (Jira) and GitLab each get a card labeled "Not available yet" with one sentence and no
-button, link, or form. The web reads existing endpoints only: `/projects`, `/teams`, each team's
-archived projects, and each project's repository. A repository that can't be read shows "Couldn't
-be read" on its own row; a failed project or team list shows the error page. No API, migration, or
-variable.
-
-Consequences: The page makes one API call per team and per project, fine for a small team's
-dozens of projects; a single endpoint returning every connection would be the fix if that grows.
-The Atlassian and GitLab cards promise no date; adding either needs its own decision.
-
 ADR-071: Project settings send members and invitations to the team; no project ownership page
 
 Status: Accepted
@@ -2025,6 +2006,55 @@ Consequences: Signing a session out deletes its row, so its next page request go
 can't obtain new API tokens (the browser never holds one, ADR-015). An API token already minted for
 a request in flight stays valid until it expires. "Last active" is approximate to a day. Device
 names come from user agents, which browsers can change or fake; unknown ones read "Unknown device".
+
+ADR-073: Integrations is a read-only overview of GitHub connections, with Atlassian and GitLab marked not available
+
+Status: Accepted
+
+Context: US-42 (Jira SPEC-59). The scaffold reserved `/settings/integrations`. GitHub sign-in is
+linked on Account (ADR-016), and a repository is connected per project by its team's Owner or an
+Admin (ADR-032, ADR-041), so nothing about integrations lived in one place. The product owner chose
+a read-only overview, with Atlassian (Jira) and GitLab shown as placeholders for later
+(2026-11-29). PROJECT.md keeps other source-control providers out of the MVP.
+
+Decision: The page shows whether the user's GitHub sign-in is linked (and says when GitHub sign-in
+isn't enabled in this deployment), how many active projects are connected, and every project of
+their teams, archived ones included and marked, grouped by team (by name, then ID), active projects
+first, each with its repository's full name or "Not connected" and a link to its repository
+settings. It changes nothing: linking stays on Account and connecting stays in project settings.
+Atlassian (Jira) and GitLab each get a card labeled "Not available yet" with one sentence and no
+button, link, or form. The web reads existing endpoints only: `/projects`, `/teams`, each team's
+archived projects, and each project's repository. A repository that can't be read shows "Couldn't
+be read" on its own row; a failed project or team list shows the error page. No API, migration, or
+variable.
+
+Consequences: The page makes one API call per team and per project, fine for a small team's
+dozens of projects; a single endpoint returning every connection would be the fix if that grows.
+The Atlassian and GitLab cards promise no date; adding either needs its own decision.
+
+
+ADR-074: Getting started is a checklist worked out from current data, with guided project and repository steps
+
+Status: Accepted
+
+Context: US-44 (Jira SPEC-61). The scaffold reserved `/welcome`, `/onboarding/project`, and
+`/onboarding/repository` in the Getting started group. First-team onboarding at `/onboarding` already
+exists (ADR-040). The product owner chose a live checklist with guided steps over static pages
+(2026-11-29).
+
+Decision: Welcome lists four steps, each done or not done and linked to where it is done: join a
+team, create a project, connect a GitHub repository, and write a first requirement. Each is worked
+out on every visit from existing endpoints: `/teams`, `/projects` (whose `requirementCount` gives the
+requirements), and each active project's repository. Nothing is stored, so a step can become undone
+again. A repository that can't be read leaves its step "Couldn't be checked" rather than done or not.
+Project setup shows the existing create-project form for the teams the user owns or administers, and
+tells anyone else who can. Repository setup lists the user's active projects with their repository
+or "Not connected", marks connected ones, notes where only the Owner or an Admin can connect, and
+links to each project's repository settings. Styles live in a CSS module beside the Welcome page.
+
+Consequences: Each visit makes one API call per active project for its repository, as Integrations
+does (ADR-073). The checklist says nothing about archived projects. The onboarding step pages need
+finished first-team setup, like other pages (ADR-040). No API, migration, or variable.
 
 ADR-NNN: Title
 
