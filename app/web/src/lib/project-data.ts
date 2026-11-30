@@ -15,7 +15,10 @@ import {
 import { parseRequirement, type Requirement } from "./requirements";
 import { parseAuditTrail, parseRequirementEvents, type AuditEntry, type RequirementEvent } from "./requirement-events";
 import { parseRelease, parseReleases, type ProjectRelease } from "./releases";
-import { parseVerificationRuns, parseVerificationSettings, type VerificationRun, type VerificationSettings } from "./verification";
+import {
+  parseProjectVerificationRun, parseProjectVerificationRuns, parseVerificationRuns, parseVerificationSettings,
+  type ProjectVerificationRun, type VerificationRun, type VerificationSettings,
+} from "./verification";
 import { parseReviews, type Review } from "./reviews";
 
 /** Reads one API resource for the current request. Throws on any failure other than 404, which returns null. */
@@ -110,6 +113,19 @@ export const getVerificationSettings = cache(async (projectId: string): Promise<
 export const listVerificationRuns = cache(async (requirementId: string): Promise<VerificationRun[] | null> => {
   const body = isUuid(requirementId) ? await read(`/requirements/${requirementId}/verification-runs`) : null;
   return body === null ? null : parseVerificationRuns(body);
+});
+
+/** Lists a project's newest verification runs across its requirements (ADR-089). Call after `requireProject`. Null from an older API. */
+export const listProjectVerificationRuns = cache(async (projectId: string): Promise<{ runs: ProjectVerificationRun[]; more: boolean } | null> => {
+  const body = isUuid(projectId) ? await read(`/projects/${projectId}/verification/runs`) : null;
+  return body === null ? null : parseProjectVerificationRuns(body);
+});
+
+/** Loads one verification run of a project, or shows the not-found page. Call after `requireProject`. */
+export const requireProjectVerificationRun = cache(async (projectId: string, runId: string): Promise<ProjectVerificationRun> => {
+  const body = isUuid(projectId) && isUuid(runId) ? await read(`/projects/${projectId}/verification/runs/${runId}`) : null;
+  if (body === null) notFound();
+  return parseProjectVerificationRun(body);
 });
 
 /** Lists the issues and pull requests linked to a requirement, oldest first. Call after `requireRequirement`. */

@@ -26,6 +26,7 @@ internal static partial class VerificationEndpoints
         settings.MapGet("/", GetSettings).WithName("GetVerificationSettings");
         settings.MapPut("/", SetSettings).WithName("SetVerificationSettings").ProducesProblem(StatusCodes.Status409Conflict);
         settings.MapDelete("/", RemoveSettings).WithName("RemoveVerificationSettings").ProducesProblem(StatusCodes.Status409Conflict);
+        MapProjectRuns(settings);
         var runs = app.MapGroup("/requirements/{requirementId:guid}/verification-runs").WithTags("Verification").WithMetadata(ProjectEndpoints.Unauthorized);
         runs.MapGet("/", ListRuns).WithName("ListVerificationRuns");
         runs.MapPost("/", StartRun).WithName("StartVerificationRun").ProducesProblem(StatusCodes.Status409Conflict);
