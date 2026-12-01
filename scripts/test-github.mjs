@@ -264,10 +264,13 @@ export function startFakeGitHub({ port, appId, publicKey }) {
         if (!repository) return send(response, 422, { message: "Validation Failed" });
         const words = [...query.matchAll(/"([^"]*)"/g)].map(match => match[1].toLowerCase());
         const found = (items.get(repository.id) ?? []).filter(entry => words.every(word => entry.title.toLowerCase().includes(word)));
+        // sort=updated lists the most recently updated first, as GitHub does (ADR-087).
+        if (url.searchParams.get("sort") === "updated") found.sort((a, b) => Date.parse(b.updated_at ?? 0) - Date.parse(a.updated_at ?? 0));
         return send(response, 200, {
           total_count: found.length, incomplete_results: false,
           items: page(found, url).map(entry => ({
             number: entry.number, title: entry.title, state: entry.state, user: entry.user === null ? null : { login: entry.user ?? "octocat" },
+            ...(entry.updated_at ? { updated_at: entry.updated_at } : {}),
             html_url: `https://github.com/${repository.owner}/${repository.name}/${entry.pull ? "pull" : "issues"}/${entry.number}`,
             repository_url: `https://api.github.com/repos/${repository.owner}/${repository.name}`,
             ...(entry.pull ? { pull_request: { merged_at: entry.merged ? entry.closed_at ?? entry.updated_at : null } } : {}),
