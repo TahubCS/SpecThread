@@ -606,6 +606,39 @@ test("releases are linked by tag or address, and each records which linked chang
   expect(await byTag("v1.4.0")).toMatchObject({ title: "Guest checkout", sha: one, contains: { [ids["9"]]: true, [ids[late]]: true, [ids[gone]]: false, [ids[added]]: true } });
 });
 
+test("a background refresh answers at once, runs on the worker, and reports how it ended (ADR-096)", async ({ request }) => {
+  const { path, repositoryId } = await setUp(request, [item(20, "Guests cannot pay")]);
+  const member = await as(request, "member");
+  expect((await member.post(path, { reference: "20" })).status()).toBe(201);
+  const status = async () => (await (await member.get(`${path}/refresh`)).json()) as
+    { updating: boolean; finishedAt: string | null; problem: { status: number; detail: string | null } | null };
+  expect(await status()).toEqual({ updating: false, finishedAt: null, problem: null });
+
+  await request.put(`${gitHub}/__github/repositories/${repositoryId}/items`, { data: { items: [
+    item(20, "Guests cannot pay (fixed)", { state: "closed", closed_at: "2026-10-06T10:00:00Z" }),
+  ] } });
+  const queued = await member.post(`${path}/refresh?background=true`);
+  expect(queued.status()).toBe(202);
+  expect(typeof (await queued.json()).updating).toBe("boolean");
+  await expect.poll(async () => (await status()).updating, { timeout: 15_000 }).toBe(false);
+  const done = await status();
+  expect(done.problem).toBeNull();
+  expect(done.finishedAt).not.toBeNull();
+  expect((await (await member.get(path)).json())[0]).toMatchObject({ title: "Guests cannot pay (fixed)", state: "closed" });
+
+  // A refresh GitHub fails is reported as the direct refresh answers it: 502 for GitHub being unreachable.
+  await request.post(`${gitHub}/__github/faults`, { data: { bearer: "installation", path: `^/repositories/${repositoryId}/issues/20$`, status: 500, times: 1 } });
+  expect((await member.post(`${path}/refresh?background=true`)).status()).toBe(202);
+  await expect.poll(async () => (await status()).problem?.status, { timeout: 15_000 }).toBe(502);
+  expect((await status()).updating).toBe(false);
+
+  // Who may refresh is checked before anything is queued; outsiders see neither the refresh nor its status.
+  const outsider = await as(request, "outsider");
+  expect((await outsider.post(`${path}/refresh?background=true`)).status()).toBe(404);
+  expect((await outsider.get(`${path}/refresh`)).status()).toBe(404);
+  expect((await request.get(`${api.baseURL}${path}/refresh`)).status()).toBe(401);
+});
+
 test("the release migration constrains what a release row can be, and its rollback removes release links only", async () => {
   const count = async (sql: string) => (await database.pool.query(sql)).rows[0].count;
   const columns = "SELECT count(*)::int AS count FROM information_schema.columns WHERE table_name='requirement_evidence' AND column_name IN ('tag','prerelease','merge_sha','contains')";
@@ -703,37 +736,4 @@ test("the migration protects the new table and its rollback removes only that ta
   expect(await count("SELECT count(*)::int AS count FROM pg_tables WHERE schemaname='public' AND tablename='requirement_evidence'")).toBe(0);
   expect(await count("SELECT count(*)::int AS count FROM pg_tables WHERE schemaname='public' AND tablename IN ('project_repositories','requirements')")).toBe(2);
   expect(await count(`SELECT count(*)::int AS count FROM "__EFMigrationsHistory"`)).toBe(migrationCount() - 4);
-});
-
-test("a background refresh answers at once, runs on the worker, and reports how it ended (ADR-096)", async ({ request }) => {
-  const { path, repositoryId } = await setUp(request, [item(20, "Guests cannot pay")]);
-  const member = await as(request, "member");
-  expect((await member.post(path, { reference: "20" })).status()).toBe(201);
-  const status = async () => (await (await member.get(`${path}/refresh`)).json()) as
-    { updating: boolean; finishedAt: string | null; problem: { status: number; detail: string | null } | null };
-  expect(await status()).toEqual({ updating: false, finishedAt: null, problem: null });
-
-  await request.put(`${gitHub}/__github/repositories/${repositoryId}/items`, { data: { items: [
-    item(20, "Guests cannot pay (fixed)", { state: "closed", closed_at: "2026-10-06T10:00:00Z" }),
-  ] } });
-  const queued = await member.post(`${path}/refresh?background=true`);
-  expect(queued.status()).toBe(202);
-  expect(typeof (await queued.json()).updating).toBe("boolean");
-  await expect.poll(async () => (await status()).updating, { timeout: 15_000 }).toBe(false);
-  const done = await status();
-  expect(done.problem).toBeNull();
-  expect(done.finishedAt).not.toBeNull();
-  expect((await (await member.get(path)).json())[0]).toMatchObject({ title: "Guests cannot pay (fixed)", state: "closed" });
-
-  // A refresh GitHub fails is reported as the direct refresh answers it: 502 for GitHub being unreachable.
-  await request.post(`${gitHub}/__github/faults`, { data: { bearer: "installation", path: `^/repositories/${repositoryId}/issues/20$`, status: 500, times: 1 } });
-  expect((await member.post(`${path}/refresh?background=true`)).status()).toBe(202);
-  await expect.poll(async () => (await status()).problem?.status, { timeout: 15_000 }).toBe(502);
-  expect((await status()).updating).toBe(false);
-
-  // Who may refresh is checked before anything is queued; outsiders see neither the refresh nor its status.
-  const outsider = await as(request, "outsider");
-  expect((await outsider.post(`${path}/refresh?background=true`)).status()).toBe(404);
-  expect((await outsider.get(`${path}/refresh`)).status()).toBe(404);
-  expect((await request.get(`${api.baseURL}${path}/refresh`)).status()).toBe(401);
 });
