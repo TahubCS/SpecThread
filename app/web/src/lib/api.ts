@@ -11,15 +11,19 @@ import { auth } from "./auth";
  * see docs/API.md. Throws when SPECTHREAD_API_URL is not configured or there is no session.
  * Within one server render every call shares a single token exchange.
  *
- * Every call times out after API_TIMEOUT_MS, or after `timeoutMs` when the caller knows the API
- * needs longer, such as a write that reads many items from GitHub (ADR-048). A GET that fails
+ * A GET times out after API_TIMEOUT_MS and a write after API_WRITE_TIMEOUT_MS, or either after
+ * `timeoutMs` when the caller knows the API needs longer, such as a write that reads many items
+ * from GitHub (ADR-048). Writes get longer because they are never retried, and the API's first
+ * database connection after it starts can take about 10 seconds (ADR-101). A GET that fails
  * with a network error, a timeout, or 500/502/503/504 is retried once, because those are
  * usually brief (a database connection refused for a moment, a restarting API) and a refresh
  * would succeed. Writes are never retried, so nothing runs twice (ADR-046).
  */
 export async function apiFetch(
-  path: `/${string}`, { timeoutMs = API_TIMEOUT_MS, ...init }: RequestInit & { timeoutMs?: number } = {}, incomingHeaders?: Headers,
+  path: `/${string}`, { timeoutMs, ...init }: RequestInit & { timeoutMs?: number } = {}, incomingHeaders?: Headers,
 ): Promise<Response> {
+  const read = (init.method ?? "GET").toUpperCase() === "GET";
+  const limit = timeoutMs ?? (read ? API_TIMEOUT_MS : API_WRITE_TIMEOUT_MS);
   const base = apiBaseUrl(process.env.SPECTHREAD_API_URL);
   const url = new URL(path, base);
   if (url.origin !== base.origin) throw new Error("apiFetch path must stay on the API origin.");
@@ -30,8 +34,8 @@ export async function apiFetch(
   if (typeof init.body === "string" && !requestHeaders.has("content-type")) {
     requestHeaders.set("content-type", "application/json");
   }
-  const send = () => fetch(url, { ...init, headers: requestHeaders, cache: "no-store", signal: withTimeout(init.signal, timeoutMs) });
-  if ((init.method ?? "GET").toUpperCase() !== "GET") return send();
+  const send = () => fetch(url, { ...init, headers: requestHeaders, cache: "no-store", signal: withTimeout(init.signal, limit) });
+  if (!read) return send();
   try {
     const response = await send();
     if (!RETRYABLE_STATUSES.has(response.status)) return response;
@@ -46,6 +50,12 @@ export async function apiFetch(
 }
 
 const API_TIMEOUT_MS = 10_000;
+/**
+ * Writes wait longer than reads: they are never retried, so a slow first database connection on the
+ * API (about 10 seconds after a deploy or restart) must not fail them (ADR-101). Well under Vercel's
+ * function limit on this project, which lets requests run past 10 seconds.
+ */
+const API_WRITE_TIMEOUT_MS = 30_000;
 const RETRY_DELAY_MS = 300;
 const RETRYABLE_STATUSES = new Set([500, 502, 503, 504]);
 

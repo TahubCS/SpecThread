@@ -712,6 +712,8 @@ readiness. `/health/ready` (ADR-061) answers 503 with no detail without a databa
   parser and wording. tests/e2e/repository-sync.spec.ts reads seeded records on the page (order,
   wording, the failure count, the 14-day limit, links from the overview and repository settings,
   keyboard, phone width) and the no-repository and nothing-yet states.
+- Slow saves (ADR-101): tests/e2e/preferences.spec.ts delays the API's answer to a Preferences save
+  by 12 seconds, past the 10 seconds a read waits, and checks the save still succeeds.
 - Failure logs: tests/api/error-summary.spec.ts checks that `errorSummary` keeps the app's own
   API status messages and drops parse error text, network causes, and anything else, and scans
   app/web/src so no code logs a raw error object.
