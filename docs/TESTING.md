@@ -704,6 +704,8 @@ readiness. `/health/ready` (ADR-061) answers 503 with no detail without a databa
   Observer told they don't decide, and every section explaining a failed read while the page
   stays usable. tests/api/dashboard-sections.spec.ts checks the first five, the open setup
   steps, and the setup facts shared with Welcome.
+- Slow saves (ADR-101): tests/e2e/preferences.spec.ts delays the API's answer to a Preferences save
+  by 12 seconds, past the 10 seconds a read waits, and checks the save still succeeds.
 - Failure logs: tests/api/error-summary.spec.ts checks that `errorSummary` keeps the app's own
   API status messages and drops parse error text, network causes, and anything else, and scans
   app/web/src so no code logs a raw error object.
