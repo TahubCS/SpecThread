@@ -146,7 +146,8 @@ test("a save the API is slow to answer still succeeds, as after a deploy (ADR-10
   await page.getByLabel("Time zone").selectOption("Europe/London");
   await page.getByRole("button", { name: "Save preferences" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible({ timeout: 25_000 });
-  await expect(page.getByRole("alert")).toHaveCount(0);
+  // Next.js keeps an empty route announcer with the alert role on every page, so look for the error itself.
+  await expect(page.getByRole("alert").filter({ hasText: "could not be saved" })).toHaveCount(0);
   await page.reload();
   await expect(page.getByLabel("Time zone")).toHaveValue("Europe/London");
 });
