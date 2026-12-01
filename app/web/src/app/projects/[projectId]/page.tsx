@@ -33,8 +33,11 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]"
           <section className="project-section" aria-labelledby="evidence-summary-heading">
             <div className="project-section-heading">
               <h2 id="evidence-summary-heading">Evidence status</h2>
-              <Link href={`/projects/${project.id}/milestones`}>Milestones</Link>
-              <Link href={`/projects/${project.id}/matrix`}>Traceability matrix</Link>
+              <span className="section-links">
+                <Link href={`/projects/${project.id}/milestones`}>Milestones</Link>
+                <Link href={`/projects/${project.id}/reviews`}>Reviews</Link>
+                <Link href={`/projects/${project.id}/matrix`}>Traceability matrix</Link>
+              </span>
             </div>
             <ul className="evidence-summary" aria-labelledby="evidence-summary-heading">
               {evidenceSummary(requirements).map(({ filter, count }) => (

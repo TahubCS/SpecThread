@@ -15,6 +15,6 @@
 - Checks: `npm run typecheck`, `npx eslint`, and `dotnet format app/api --verify-no-changes`
   passed; full `npm test` 577 passed before merging `main` (PR #61); after the merge, typecheck,
   lint, and the scaffold, insights, and unlinked tests passed.
-- Known issues and risks: the "See what's waiting" link opens the project Reviews page, which is a
-  placeholder until PR #62 merges. PRs #61-#63 change the same HANDOFF placeholder line.
+- Known issues and risks: none known. The "See what's waiting" link opens the project Reviews page
+  (PR #62, merged).
 - Next step: review and PR; after merging, move SPEC-75 to Done.
