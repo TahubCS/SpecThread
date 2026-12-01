@@ -137,3 +137,16 @@ test("preferences that can't be read leave other pages in UTC, and the form work
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("preferences-mobile.png"), fullPage: true });
 });
+
+test("a save the API is slow to answer still succeeds, as after a deploy (ADR-101)", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto("/settings");
+  // Past the 10 seconds a read waits, as when the API's first database connection is slow.
+  await failApi(user.userId, { method: "PUT", path: "^/me/preferences$", delayMs: 12_000, times: 1 });
+  await page.getByLabel("Time zone").selectOption("Europe/London");
+  await page.getByRole("button", { name: "Save preferences" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByLabel("Time zone")).toHaveValue("Europe/London");
+});
