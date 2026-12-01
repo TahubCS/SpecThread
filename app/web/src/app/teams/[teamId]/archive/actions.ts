@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { apiFetch } from "@/lib/api";
-import { parseTeamProject } from "@/lib/team-projects";
+import { parseTeamProject } from "@/lib/team-types";
 import { requireTeamSession } from "@/lib/teams";
 import type { TeamActionState } from "../actions";
 
