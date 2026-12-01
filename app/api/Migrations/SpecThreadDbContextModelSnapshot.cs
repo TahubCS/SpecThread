@@ -674,6 +674,8 @@ namespace SpecThread.Api.Migrations
 
                     b.HasIndex("ConnectedBy");
 
+                    b.HasIndex("RepositoryId");
+
                     b.ToTable("project_repositories", "public", t =>
                         {
                             t.HasCheckConstraint("ck_project_repositories_ids", "installation_id > 0 AND repository_id > 0");
@@ -1191,6 +1193,14 @@ namespace SpecThread.Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("LinkedBy");
+
+                    b.HasIndex("RepositoryId", "MergeSha");
+
+                    b.HasIndex("RepositoryId", "Number");
+
+                    b.HasIndex("RepositoryId", "Sha");
+
+                    b.HasIndex("RepositoryId", "Tag");
 
                     b.HasIndex("RequirementId", "RepositoryId", "Number")
                         .IsUnique();
@@ -1857,6 +1867,8 @@ namespace SpecThread.Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("RequestedBy");
+
+                    b.HasIndex("RepositoryId", "Status");
 
                     b.HasIndex("RequirementId", "RequestedAt");
 

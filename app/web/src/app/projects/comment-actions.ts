@@ -72,8 +72,9 @@ export async function addComment(
       const problem = await response.json();
       return fail(fieldError(problem, "body") ?? fieldError(problem, "parentId") ?? failed);
     }
-    // 409 explains itself: archived, or the comment being answered was deleted.
-    if (response.status === 409) return fail(problemDetail(await response.json()) ?? failed);
+    // 409 explains itself: archived, or the comment being answered was deleted. 429: too many
+    // comments in a minute (ADR-097); the text stays in the form to post again.
+    if (response.status === 409 || response.status === 429) return fail(problemDetail(await response.json()) ?? failed);
     if (!response.ok) throw new Error(`Add comment returned ${response.status}.`);
   } catch (error) {
     console.error("Add comment failed", error);

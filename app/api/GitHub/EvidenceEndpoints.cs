@@ -39,8 +39,10 @@ internal static partial class EvidenceEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status502BadGateway).ProducesProblem(StatusCodes.Status503ServiceUnavailable);
         evidence.MapPost("/refresh", Refresh).WithName("RefreshEvidence")
+            .Produces<EvidenceRefreshStatus>(StatusCodes.Status202Accepted)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status502BadGateway).ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+        evidence.MapGet("/refresh", RefreshStatus).WithName("GetEvidenceRefreshStatus");
         evidence.MapDelete("/{evidenceId:guid}", Unlink).WithName("UnlinkEvidence")
             .ProducesProblem(StatusCodes.Status409Conflict);
         evidence.MapPost("/{evidenceId:guid}/move", Move).WithName("MoveEvidence")
@@ -98,7 +100,8 @@ internal static partial class EvidenceEndpoints
     }
 
     private static async Task<Results<Created<EvidenceResponse>, ValidationProblem, NotFound, ProblemHttpResult>> Link(
-        Guid requirementId, LinkEvidenceRequest request, ClaimsPrincipal user, SpecThreadDbContext db, IGitHubClient github, CancellationToken cancel)
+        Guid requirementId, LinkEvidenceRequest request, ClaimsPrincipal user, SpecThreadDbContext db, IGitHubClient github, ILoggerFactory loggers,
+        CancellationToken cancel)
     {
         var errors = new InputErrors();
         var text = errors.Required("reference", request.Reference, MaxReferenceLength);
@@ -159,6 +162,7 @@ internal static partial class EvidenceEndpoints
         }, cancel);
         if (saved.Problem is not null) return saved.Problem;
         if (saved.Evidence is null) return TypedResults.NotFound();
+        await CompareRecordedReleasesAsync(db, github, repository, loggers, cancel);
         return TypedResults.Created($"/requirements/{requirementId}/evidence/{saved.Evidence.Id}", ToResponse(saved.Evidence));
     }
 
@@ -234,8 +238,15 @@ internal static partial class EvidenceEndpoints
     // Reads every linked issue, pull request, and release of the connected repository again, the
     // check results of pull requests and commits, and what each release contains. Nothing is saved
     // unless all of them were read. A commit itself is not read again, because it never changes.
-    private static async Task<Results<Ok<List<EvidenceResponse>>, NotFound, ProblemHttpResult>> Refresh(
-        Guid requirementId, ClaimsPrincipal user, SpecThreadDbContext db, IGitHubClient github, CancellationToken cancel)
+    //
+    // With `background=true` (ADR-096) the same refresh runs on the background worker that webhook
+    // deliveries use, and the answer is 202 at once, so a refresh of many links never outlasts the
+    // web app's request limit. GET .../evidence/refresh then says whether it is still updating and how
+    // the last refresh ended. Who may refresh is checked here; the worker checks the requirement,
+    // project, and repository again before saving, as for a webhook delivery.
+    private static async Task<Results<Ok<List<EvidenceResponse>>, Accepted<EvidenceRefreshStatus>, NotFound, ProblemHttpResult>> Refresh(
+        Guid requirementId, bool? background, ClaimsPrincipal user, SpecThreadDbContext db, IGitHubClient github, GitHubWebhookQueue queue,
+        EvidenceRefreshTracker tracker, ILoggerFactory loggers, CancellationToken cancel)
     {
         var userId = user.CallerId();
         var scope = await FindAsync(db, userId, requirementId, cancel);
@@ -245,8 +256,21 @@ internal static partial class EvidenceEndpoints
         var repository = await db.ProjectRepositories.AsNoTracking().SingleOrDefaultAsync(r => r.ProjectId == scope.ProjectId, cancel);
         if (repository is null) return NoRepository();
 
+        if (background == true)
+        {
+            var previous = tracker.Request(requirementId);
+            if (queue.Enqueue(new GitHubWebhookWork(requirementId, repository, false)) == GitHubWebhookQueue.Outcome.Dropped)
+            {
+                tracker.Restore(requirementId, previous);
+                return TypedResults.Problem(
+                    "SpecThread is reading GitHub for many requirements right now. Try again in a few minutes.", statusCode: StatusCodes.Status409Conflict);
+            }
+            return TypedResults.Accepted($"/requirements/{requirementId}/evidence/refresh", tracker.StatusOf(requirementId));
+        }
+
         var outcome = await RefreshLinksAsync(db, github, requirementId, repository,
             () => LockAndRecheckAsync(db, userId, requirementId, repository, cancel), cancel);
+        if (outcome.Result == Recheck.Ready) await CompareRecordedReleasesAsync(db, github, repository, loggers, cancel);
         return outcome.Result switch
         {
             Recheck.Ready => TypedResults.Ok(await ReadAsync(db, requirementId, cancel)),
@@ -266,6 +290,43 @@ internal static partial class EvidenceEndpoints
         await RefreshLinksAsync(db, github, requirementId, repository, () => LockAndRecheckSystemAsync(db, requirementId, repository, cancel), cancel);
 
     internal sealed record RefreshOutcome(Recheck Result, GitHubFailure Failure = GitHubFailure.None);
+
+    // Whether a background refresh of the requirement's links is waiting or running, and how the
+    // last one ended, as the synchronous refresh would have answered it (ADR-096). Every member reads it.
+    private static async Task<Results<Ok<EvidenceRefreshStatus>, NotFound>> RefreshStatus(
+        Guid requirementId, ClaimsPrincipal user, SpecThreadDbContext db, EvidenceRefreshTracker tracker, CancellationToken cancel)
+    {
+        if (await FindAsync(db, user.CallerId(), requirementId, cancel) is null) return TypedResults.NotFound();
+        return TypedResults.Ok(tracker.StatusOf(requirementId));
+    }
+
+    // The problem the synchronous refresh answers for an outcome; null when it was saved.
+    internal static ProblemHttpResult? ProblemFor(RefreshOutcome outcome, ProjectRepository repository) => outcome.Result switch
+    {
+        Recheck.Ready => null,
+        Recheck.NotFound => TypedResults.Problem("This requirement no longer exists.", statusCode: StatusCodes.Status404NotFound),
+        Recheck.ReadOnly => ProjectEndpoints.EditorsOnly(),
+        Recheck.Archived => ProjectEndpoints.Archived(),
+        Recheck.Changed => Changed(),
+        _ => Failed(outcome.Failure, $"{repository.Owner}/{repository.Name}"),
+    };
+
+    // Brings the project's recorded releases up to date with the changes just saved (ADR-095).
+    // What the caller saved stands whatever happens here: a failure is only logged, by its kind.
+    internal static async Task CompareRecordedReleasesAsync(
+        SpecThreadDbContext db, IGitHubClient github, ProjectRepository repository, ILoggerFactory loggers, CancellationToken cancel)
+    {
+        var logger = loggers.CreateLogger("SpecThread.Api.GitHub.Releases");
+        try
+        {
+            var failure = await ReleaseEndpoints.CompareNewChangesAsync(db, github, repository, cancel);
+            if (failure != GitHubFailure.None) logger.LogWarning("Comparing recorded releases with new changes failed: {Failure}.", failure);
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            logger.LogWarning("Comparing recorded releases with new changes failed with {Error}.", error.GetType().Name);
+        }
+    }
 
     // The shared refresh: reads GitHub, then calls `lockAndRecheck` inside a transaction and saves
     // only when it answers Ready.

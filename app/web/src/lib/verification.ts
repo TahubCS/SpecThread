@@ -82,6 +82,22 @@ export function verificationRunText(run: Pick<VerificationRun, "status" | "resul
   }
 }
 
+/** How long after it was requested the API gives up on a run GitHub never listed (ADR-094). */
+export const VERIFICATION_NEVER_SEEN_MINUTES = 30;
+
+/**
+ * Why a run ended as not started, when GitHub never listed it: the API gives up on such a run
+ * VERIFICATION_NEVER_SEEN_MINUTES after it was requested (ADR-094). A run GitHub refused to start
+ * ends at once and gets no note here; its reason was shown when it was started. Null otherwise.
+ */
+export function verificationRunNote(run: Pick<VerificationRun, "status" | "result" | "url" | "startedAt" | "requestedAt" | "completedAt">): string | null {
+  if (run.status !== "completed" || run.result !== "not_started" || run.url !== null || run.startedAt !== null || run.completedAt === null) return null;
+  const waited = Date.parse(run.completedAt) - Date.parse(run.requestedAt);
+  return waited >= VERIFICATION_NEVER_SEEN_MINUTES * 60_000
+    ? "GitHub never showed this run. Check that the workflow's run-name includes the specthread_run input, then run it again."
+    : null;
+}
+
 /** Whether a requirement has a run GitHub hasn't finished, so another can't start yet. */
 export function hasUnfinishedRun(runs: Pick<VerificationRun, "status">[]): boolean {
   return runs.some(run => run.status !== "completed");

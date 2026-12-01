@@ -19,7 +19,7 @@ with RequirementDocuments, RequirementUpdatedBy, RequirementCriteriaVersions,
 RequirementMilestone, RequirementFollowUps, RequirementCriteriaVersionTexts,
 RequirementEvidenceEvents, RequirementEvidenceSuggestions, TeamReviewerObserverRoles,
 RequirementComments, RequirementEvents, ProjectReleases, ProjectVerification, UserPreferences,
-NotificationSettings, and ProjectEvents. Startup never calls `EnsureCreated`, `Migrate`, or a database
+NotificationSettings, ProjectEvents, WebhookLookupIndexes, UserTheme, and UserAccessibility. Startup never calls `EnsureCreated`, `Migrate`, or a database
 query. `/health` checks process liveness only; `/health/ready` runs `SELECT 1` when
 called and answers 503 if the database can't be reached (ADR-061). Resolving the context without
 `ConnectionStrings:Database` fails explicitly. Playwright verifies this failure
@@ -335,7 +335,7 @@ then RequirementDocuments, RequirementUpdatedBy, RequirementCriteriaVersions,
 RequirementMilestone, RequirementFollowUps, RequirementCriteriaVersionTexts,
 RequirementEvidenceEvents, RequirementEvidenceSuggestions, TeamReviewerObserverRoles,
 RequirementComments, RequirementEvents, ProjectReleases, ProjectVerification, UserPreferences,
-NotificationSettings, and ProjectEvents.
+NotificationSettings, ProjectEvents, WebhookLookupIndexes, UserTheme, and UserAccessibility.
 
 ## Project documents migration
 
@@ -712,21 +712,40 @@ rollout, the new web shows a Settings history unavailable message if the previou
 app/api` or applying the rollback script. This deletes project events. Back up the table first to
 retain the full record. Reapplying backfills only project creations and then-current connections.
 
+## Webhook lookup indexes migration
+
+WebhookLookupIndexes (ADR-093) adds indexes only, for the lookups a GitHub webhook delivery makes by
+repository rather than by requirement: `requirement_evidence` on (repository_id, number),
+(repository_id, sha), (repository_id, merge_sha), and (repository_id, tag);
+`project_repositories` on repository_id; and `verification_runs` on (repository_id, status). No
+table, column, or data changes.
+
+```sh
+dotnet ef migrations add WebhookLookupIndexes --project app/api --configuration Release
+node scripts/generate-webhook-lookup-indexes.mjs
+```
+
+The generator writes `schema/webhook-lookup-indexes.sql` and
+`schema/webhook-lookup-indexes-rollback.sql` offline. CI applies it after ProjectEvents and before
+deploying the API (ADR-044); the previous API runs unchanged against it. The rollback script
+drops the six indexes and deliveries then scan those tables again. Use the scoped script if
+later migrations are still in use. Rolling EF back to `ProjectEvents` also rolls back later migrations.
+
 ## Account display preferences migrations
 
 `UserTheme` and `UserAccessibility` add four columns to the existing restricted
 `user_preferences` table. Existing accounts receive the same defaults as new accounts.
-The browser and schema test setup applies the generated SQL after `ProjectEvents`.
+The browser and schema test setup applies the generated SQL after `WebhookLookupIndexes`.
 
 Regenerate test SQL after a Release build with a design-time database configuration:
 
 ```sh
-dotnet ef migrations script ProjectEvents UserTheme --project app/api --configuration Release --no-build -o docs/schema/user-theme.sql
+dotnet ef migrations script WebhookLookupIndexes UserTheme --project app/api --configuration Release --no-build -o docs/schema/user-theme.sql
 dotnet ef migrations script UserTheme UserAccessibility --project app/api --configuration Release --no-build -o docs/schema/user-accessibility.sql
 ```
 
 Rollback requires reverting the application releases first, then migrating to
-`ProjectEvents`. Export or back up the preference rows first if the display choices need
+`WebhookLookupIndexes`. Export or back up the preference rows first if the display choices need
 to be retained.
 
 ## Supabase tooling

@@ -219,7 +219,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
         heading: "Which requirements it includes",
         paragraphs: [
           "SpecThread asks GitHub which of the project's linked commits and merged pull requests are in the release's history. Each requirement it includes shows the deployment on its page.",
-          "This is as of the last comparison. Compare again picks up work linked since.",
+          "Work linked later, and pull requests merged later, are compared with each recorded release as soon as they are linked or refreshed. Compare again asks GitHub about every linked change at once.",
         ],
       },
       {

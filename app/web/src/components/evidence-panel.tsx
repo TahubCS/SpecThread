@@ -1,10 +1,11 @@
 "use client";
 
 import { useTimeZone } from "@/components/time-zone";
-import { useActionState, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect, useState } from "react";
 import { CircleDot, GitCommitHorizontal, GitPullRequest, RefreshCw, Tag, X } from "lucide-react";
 import {
-  decideSuggestion, findSuggestions, linkEvidence, moveEvidence, refreshEvidence, searchEvidence, unlinkEvidence,
+  decideSuggestion, evidenceRefreshState, findSuggestions, linkEvidence, moveEvidence, refreshEvidence, searchEvidence, unlinkEvidence,
 } from "@/app/projects/evidence-actions";
 import {
   checkSummary, EVIDENCE_REFERENCE_MAX, EVIDENCE_SEARCH_MAX, evidenceChanges, evidenceEventText, evidenceLabel, releaseContents, releasesContaining,
@@ -45,7 +46,8 @@ export function EvidencePanel({ projectId, requirementId, evidence, history = nu
 }) {
   const timeZone = useTimeZone();
   const [link, linkAction, linking] = useActionState(linkEvidence.bind(null, projectId, requirementId), { reference: "", error: null, linked: 0 });
-  const [refreshed, refreshAction, refreshing] = useActionState(refreshEvidence.bind(null, projectId, requirementId), { error: null });
+  const [refreshed, refreshAction, refreshing] = useActionState(refreshEvidence.bind(null, projectId, requirementId),
+    { error: null, updating: false, requestedAt: 0 });
   const [unlinked, unlinkAction, unlinking] = useActionState(unlinkEvidence.bind(null, projectId, requirementId), { error: null });
   const [moved, moveAction, moving] = useActionState(moveEvidence.bind(null, projectId, requirementId), { error: null });
   const [movingId, setMovingId] = useState<string | null>(null);
@@ -124,6 +126,7 @@ export function EvidencePanel({ projectId, requirementId, evidence, history = nu
         </form>
       )}
       {refreshed.error && <p role="alert" className="notice notice-error">{refreshed.error}</p>}
+      {refreshed.updating && <RefreshProgress key={refreshed.requestedAt} projectId={projectId} requirementId={requirementId} />}
       <Suggestions projectId={projectId} requirementId={requirementId} suggestions={suggestions} editable={editable} />
       {editable && <LinkForm key={link.linked} action={linkAction} pending={linking} state={link} repository={repository} />}
       {editable && (
@@ -413,3 +416,29 @@ function LinkForm({ action, pending, state, repository }: {
     </form>
   );
 }
+
+/**
+ * Shown while a refresh still runs in the background (ADR-096): asks every few seconds whether it
+ * is done, then reloads the page's data and shows why nothing was saved, if it wasn't.
+ */
+function RefreshProgress({ projectId, requirementId }: { projectId: string; requirementId: string }) {
+  const router = useRouter();
+  const [finished, setFinished] = useState<{ error: string | null } | null>(null);
+  useEffect(() => {
+    if (finished) return;
+    let stopped = false;
+    const timer = setInterval(async () => {
+      const state = await evidenceRefreshState(projectId, requirementId);
+      if (stopped || state.updating) return;
+      stopped = true;
+      clearInterval(timer);
+      setFinished({ error: state.error });
+      router.refresh();
+    }, REFRESH_PROGRESS_MS);
+    return () => { stopped = true; clearInterval(timer); };
+  }, [finished, projectId, requirementId, router]);
+  if (!finished) return <p className="notice" role="status">Still reading GitHub. This page updates when it&apos;s done.</p>;
+  return finished.error ? <p role="alert" className="notice notice-error">{finished.error}</p> : null;
+}
+
+const REFRESH_PROGRESS_MS = 3_000;

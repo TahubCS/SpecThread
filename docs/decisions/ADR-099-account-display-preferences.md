@@ -1,4 +1,4 @@
-# ADR-093: Apply account display preferences before rendering
+# ADR-099: Apply account display preferences before rendering
 
 Status: Accepted
 
@@ -16,5 +16,5 @@ theme on that browser for signed-out pages.
 Consequences: Public pages without an account or theme cookie use Light. Signed-in pages make
 one cached preferences read per render. The two migrations default existing rows to Light,
 system motion, default text size, and standard link styling. To roll back, deploy the previous
-web and API versions before rolling EF back to ProjectEvents. This removes only the four new
+web and API versions before rolling EF back to WebhookLookupIndexes. This removes only the four new
 columns and their saved choices.

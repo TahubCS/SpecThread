@@ -51,6 +51,27 @@ export function setupSteps(facts: SetupFacts): SetupStep[] {
 }
 
 /** How many steps are done, such as "2 of 4 steps done". Steps that couldn't be checked count as not done. */
+/**
+ * The checklist's facts from what loadSetup read: a repository that couldn't be read leaves
+ * "connected" unknown when no other project shows one, and a first requirement goes in the first
+ * project the user can edit.
+ */
+export function setupFactsOf({ teams, projects, requirements }: {
+  teams: readonly unknown[];
+  projects: readonly { id: string; teamRole: string; repository: string | null }[];
+  requirements: number;
+}): SetupFacts {
+  const readable = projects.filter(project => project.repository !== "unreadable");
+  const connected = readable.filter(project => project.repository !== null).length;
+  return {
+    teams: teams.length,
+    projects: projects.length,
+    connected: connected === 0 && readable.length < projects.length ? null : connected,
+    requirements,
+    firstProjectId: projects.find(project => project.teamRole !== "reviewer" && project.teamRole !== "observer")?.id ?? null,
+  };
+}
+
 export function progressText(steps: readonly SetupStep[]): string {
   return `${steps.filter(step => step.done === true).length} of ${steps.length} steps done`;
 }

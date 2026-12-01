@@ -17,6 +17,10 @@ internal static partial class VerificationEndpoints
 {
     public const int MaxRuns = 50;
 
+    // How long after dispatch a run GitHub hasn't listed is given up on (ADR-094). The web app
+    // uses the same window to explain such a run (lib/verification.ts).
+    public static readonly TimeSpan NeverSeenAfter = TimeSpan.FromMinutes(30);
+
     [GeneratedRegex(@"^[A-Za-z0-9._-]{1,100}\.ya?ml$")]
     private static partial Regex WorkflowName();
 
@@ -173,6 +177,8 @@ internal static partial class VerificationEndpoints
         var scope = await FindAsync(db, userId, requirementId, cancel);
         if (scope is null) return TypedResults.NotFound();
         if (!TeamRoles.CanEdit(scope.Role)) return ProjectEndpoints.EditorsOnly();
+        // Like the evidence refresh, an archived requirement or project is read-only until restored.
+        if (scope.Archived) return ProjectEndpoints.Archived();
         var repository = await db.ProjectRepositories.AsNoTracking().SingleOrDefaultAsync(r => r.ProjectId == scope.ProjectId, cancel);
         if (repository is null) return NoRepository();
         var failure = await RefreshRunsCoreAsync(db, github, requirementId, repository, cancel);
@@ -194,7 +200,17 @@ internal static partial class VerificationEndpoints
                 repository.InstallationId, repository.RepositoryId, run.Workflow, RunName(run), run.RequestedAt.AddMinutes(-5), cancel);
             if (found.Failure != GitHubFailure.None) return found.Failure;
             run.CheckedAt = Clock.UtcNow();
-            if (found.Value is not { } seen) continue;
+            if (found.Value is not { } seen)
+            {
+                // A run GitHub still hasn't listed this long after it was dispatched never will be,
+                // for example when the workflow's run name lacks specthread_run. It ends as not
+                // started, so the requirement can be verified again (ADR-094).
+                if (run.Status == "requested" && run.CheckedAt - run.RequestedAt >= NeverSeenAfter)
+                {
+                    (run.Status, run.Result, run.CompletedAt) = ("completed", "not_started", run.CheckedAt);
+                }
+                continue;
+            }
             (run.GitHubRunId, run.Url, run.StartedAt) = (seen.Id, seen.Url, seen.StartedAt);
             if (seen.Result == "running")
             {
@@ -220,10 +236,11 @@ internal static partial class VerificationEndpoints
         db.Requirements.AsNoTracking().Where(r => r.Id == requirementId)
             .Join(db.ProjectsFor(userId), r => r.ProjectId, p => p.Id, (r, p) => new Scope(p.Id,
                 db.Teams.Any(t => t.Id == p.TeamId && t.OwnerUserId == userId) ? TeamRoles.Owner
-                    : db.TeamMembers.Where(m => m.TeamId == p.TeamId && m.UserId == userId).Select(m => m.Role).First()))
+                    : db.TeamMembers.Where(m => m.TeamId == p.TeamId && m.UserId == userId).Select(m => m.Role).First(),
+                r.ArchivedAt != null || p.ArchivedAt != null))
             .SingleOrDefaultAsync(cancel);
 
-    private sealed record Scope(Guid ProjectId, string Role);
+    private sealed record Scope(Guid ProjectId, string Role, bool Archived);
 
     private static VerificationSettingsResponse ToSettings(ProjectVerification? settings, ProjectRepository? repository) =>
         settings is null

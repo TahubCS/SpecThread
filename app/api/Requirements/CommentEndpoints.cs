@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SpecThread.Api.Data;
 using SpecThread.Api.Projects;
+using SpecThread.Api.RateLimiting;
 
 namespace SpecThread.Api.Requirements;
 
@@ -17,7 +18,8 @@ internal static class CommentEndpoints
         var comments = app.MapGroup("/requirements/{requirementId:guid}/comments").WithTags("Requirements")
             .WithMetadata(ProjectEndpoints.Unauthorized);
         comments.MapGet("/", List).WithName("ListComments");
-        comments.MapPost("/", Add).WithName("AddComment").ProducesProblem(StatusCodes.Status409Conflict);
+        comments.MapPost("/", Add).WithName("AddComment").ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests).RequireRateLimiting(RateLimitSetup.Comments);
         comments.MapPatch("/{commentId:guid}", Edit).WithName("EditComment")
             .ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status409Conflict);
         comments.MapDelete("/{commentId:guid}", Delete).WithName("DeleteComment")

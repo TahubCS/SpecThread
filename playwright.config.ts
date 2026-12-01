@@ -79,6 +79,8 @@ export default defineConfig({
         ConnectionStrings__Database: "", Auth__Issuer: "http://127.0.0.1:5101",
         // Telemetry off, even when a developer's shell or user-secrets point it at a local viewer.
         OTEL_EXPORTER_OTLP_ENDPOINT: "", OTEL_EXPORTER_OTLP_HEADERS: "",
+        // Tests write quickly as one user; tests/schema/rate-limits.spec.ts checks the limits (ADR-097).
+        RateLimits__WritesPerMinute: "100000", RateLimits__CommentsPerMinute: "100000",
       },
     },
   ],
