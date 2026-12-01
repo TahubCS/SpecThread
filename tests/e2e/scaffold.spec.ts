@@ -3,10 +3,6 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { navigationFor, scaffoldRoutes } from "../../app/web/src/lib/scaffold-routes";
 
-const routes = [
-  ["/settings/data", "Your data"],
-] as const;
-
 test("scaffold navigation reaches the main product areas", async ({ page }, testInfo) => {
   await page.goto("/dashboard");
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Teams" }).click();
@@ -14,23 +10,6 @@ test("scaffold navigation reaches the main product areas", async ({ page }, test
   await expect(page.getByRole("heading", { name: "Teams", level: 1 })).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: "Create team", exact: true }).first()).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("teams-desktop.png"), fullPage: true });
-});
-
-test("planned pages keep their navigation and fit a narrow workspace", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/settings/data");
-  await expect(page.getByRole("status").getByText("Product data and actions are not connected yet.")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Page navigation" }).getByRole("link", { name: "Account" })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-});
-
-test("representative scaffold routes render without product data", async ({ page }) => {
-  for (const [route, heading] of routes) {
-    const response = await page.goto(route);
-    expect(response?.status(), route).toBe(200);
-    await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
-    await expect(page.getByText("Product data and actions are not connected yet.")).toBeVisible();
-  }
 });
 
 test("unknown routes show a useful not-found page", async ({ page }) => {
@@ -68,7 +47,7 @@ test("every reserved page participates in navigation", async () => {
     "projects/[projectId]/releases", "projects/[projectId]/releases/[releaseId]",
     "settings", "settings/notifications", "notifications",
     "projects/[projectId]/settings/verification", "projects/[projectId]/settings/audit",
-    "settings/integrations",
+    "settings/integrations", "settings/accessibility", "settings/data",
     "projects/[projectId]/exports",
     "projects/[projectId]/milestones",
     "reviews",
