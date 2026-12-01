@@ -24,13 +24,16 @@ handoffs, newest first, are in docs/handoff/archive/2026-09-19-to-2026-11-29.md.
   (ADR-044). Apply nothing to Supabase by hand.
 - The GitHub App has "Actions: Read and write" (ADR-070), accepted on its installations
   (2026-11-30).
+- GitHub webhooks are live in production (ADR-086, 2026-12-01): the GitHub App's webhook is active
+  for Issues, Pull request, Check run, Check suite, Release, and Workflow run, and Render's
+  `GitHub__WebhookSecret` matches it; signed deliveries answer 202.
 
 ## Open risks and follow-ups
 
-- GitHub webhooks refresh links, checks, and verification runs once the GitHub App's webhook and
-  `GitHub__WebhookSecret` are set up (ADR-086, docs/DEPLOYMENT.md); until then, and for recorded
-  releases, only a manual refresh updates them. A first refresh of a large requirement can
-  approach Vercel's 60-second limit.
+- Recorded releases on the Releases tab are compared again only by a manual refresh; webhooks
+  refresh linked evidence and verification runs (ADR-086). Webhook refreshes wait in memory, so an
+  API restart drops them until the next delivery or a manual refresh. A first manual refresh of a
+  large requirement can approach Vercel's 60-second limit.
 - A pull request lists its first 100 commits (ADR-034); a release comparison is refused above
   300 linked changes (ADR-066).
 - Each user can turn comment emails off in Notification settings (ADR-080). Comment emails are
