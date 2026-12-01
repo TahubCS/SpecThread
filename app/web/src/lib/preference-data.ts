@@ -1,7 +1,9 @@
 import "server-only";
+import { cookies } from "next/headers";
+import { requestSession } from "./teams";
 import { cache } from "react";
 import { apiFetch } from "./api";
-import { DEFAULT_PREFERENCES, parsePreferences, parseTimeZones, type Preferences } from "./preferences";
+import { DEFAULT_PREFERENCES, parsePreferences, parseTimeZones, isTheme, THEME_COOKIE, type Theme, type Preferences } from "./preferences";
 import { usableTimeZone } from "./projects";
 
 /** The signed-in user's preferences, read once per render. Throws when they can't be read. */
@@ -34,4 +36,15 @@ export async function getTimeZones(): Promise<string[]> {
 /** The time zone dates are shown in on this page. */
 export async function getTimeZone(): Promise<string> {
   return usableTimeZone((await displayPreferences()).timeZone);
+}
+
+/** Account settings win over the device cookie, which also carries the theme to signed-out pages. */
+export async function displayTheme(): Promise<Theme> {
+  const deviceTheme = (await cookies()).get(THEME_COOKIE)?.value;
+  try {
+    if (await requestSession()) return (await getPreferences()).theme;
+  } catch {
+    console.warn("Reading display preferences failed.");
+  }
+  return isTheme(deviceTheme) ? deviceTheme : "light";
 }

@@ -41,11 +41,11 @@ internal static partial class PreferenceEndpoints
     {
         var userId = user.CallerId();
         var saved = await db.UserPreferences.AsNoTracking().SingleOrDefaultAsync(p => p.UserId == userId, cancel);
-        if (saved is null) return TypedResults.Ok(new PreferencesResponse(DefaultTimeZone, "dashboard", null, false, null));
+        if (saved is null) return TypedResults.Ok(new PreferencesResponse(DefaultTimeZone, "dashboard", null, false, null, "light"));
         // A team the caller has left no longer opens: the start page falls back to the dashboard.
         var team = saved.StartTeamId is { } teamId && await TeamEndpoints.ForCaller(db, userId).AnyAsync(t => t.Id == teamId, cancel);
         return TypedResults.Ok(new PreferencesResponse(saved.TimeZone, team || saved.StartPage != "team" ? saved.StartPage : "dashboard",
-            team ? saved.StartTeamId : null, saved.ShowArchivedRequirements, saved.UpdatedAt));
+            team ? saved.StartTeamId : null, saved.ShowArchivedRequirements, saved.UpdatedAt, saved.Theme));
     }
 
     private static async Task<Results<Ok<PreferencesResponse>, ValidationProblem, ProblemHttpResult>> Save(
@@ -64,6 +64,8 @@ internal static partial class PreferenceEndpoints
         }
         else if (request.StartTeamId is not null) errors["startTeamId"] = ["A team is chosen only for a team's projects."];
         if (request.ShowArchivedRequirements is null) errors["showArchivedRequirements"] = ["Choose whether to show archived requirements."];
+        if (request.Theme is not null and not ("light" or "dark" or "system"))
+            errors["theme"] = ["Choose Light, Dark, or System."];
         if (errors.Count > 0) return TypedResults.ValidationProblem(errors);
         if (!await db.Set<AuthUser>().AnyAsync(u => u.Id == userId, cancel))
             return TypedResults.Problem("The signed-in user has no account record.", statusCode: StatusCodes.Status403Forbidden);
@@ -72,17 +74,18 @@ internal static partial class PreferenceEndpoints
         var showArchived = request.ShowArchivedRequirements!.Value;
         // One statement, so two first saves at once can't both insert.
         await db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO public.user_preferences (user_id, time_zone, start_page, start_team_id, show_archived_requirements, updated_at)
-            VALUES ({userId}, {timeZone}, {startPage}, {startTeamId}, {showArchived}, now())
+            INSERT INTO public.user_preferences (user_id, time_zone, start_page, start_team_id, show_archived_requirements, updated_at, theme)
+            VALUES ({userId}, {timeZone}, {startPage}, {startTeamId}, {showArchived}, now(), {request.Theme ?? "light"})
             ON CONFLICT (user_id) DO UPDATE SET time_zone = EXCLUDED.time_zone, start_page = EXCLUDED.start_page,
                 start_team_id = EXCLUDED.start_team_id, show_archived_requirements = EXCLUDED.show_archived_requirements,
-                updated_at = EXCLUDED.updated_at
+                updated_at = EXCLUDED.updated_at,
+                theme = CASE WHEN {request.Theme is not null} THEN EXCLUDED.theme ELSE user_preferences.theme END
             """, cancel);
         var saved = await db.UserPreferences.AsNoTracking().SingleAsync(p => p.UserId == userId, cancel);
-        return TypedResults.Ok(new PreferencesResponse(saved.TimeZone, saved.StartPage, saved.StartTeamId, saved.ShowArchivedRequirements, saved.UpdatedAt));
+        return TypedResults.Ok(new PreferencesResponse(saved.TimeZone, saved.StartPage, saved.StartTeamId, saved.ShowArchivedRequirements, saved.UpdatedAt, saved.Theme));
     }
 }
 
-internal sealed record PreferencesResponse(string TimeZone, string StartPage, Guid? StartTeamId, bool ShowArchivedRequirements, DateTime? UpdatedAt);
+internal sealed record PreferencesResponse(string TimeZone, string StartPage, Guid? StartTeamId, bool ShowArchivedRequirements, DateTime? UpdatedAt, string Theme);
 
-internal sealed record SavePreferencesRequest(string? TimeZone, string? StartPage, Guid? StartTeamId, bool? ShowArchivedRequirements);
+internal sealed record SavePreferencesRequest(string? TimeZone, string? StartPage, Guid? StartTeamId, bool? ShowArchivedRequirements, string? Theme);

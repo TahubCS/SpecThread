@@ -1,15 +1,15 @@
 .landing {
-  --bg: #090909; --surface: #111111; --surface2: #181818;
-  --line: rgba(255, 255, 255, .07); --line2: rgba(255, 255, 255, .13);
-  --fg: #ededed; --muted: #a2a2a2; --faint: #7c7c7c;
-  --accent: #f5f5f5; --accent-ink: #090909;
-  --ok: #62c68d; --warn: #d9b25e; --bad: #e57a72;
+  --bg: light-dark(#fafafa, #090909); --surface: light-dark(#ffffff, #111111); --surface2: light-dark(#f2f2f3, #181818);
+  --line: light-dark(#dedee2, #3a3a3a); --line2: light-dark(#777780, #818189);
+  --fg: light-dark(#202024, #ededed); --muted: light-dark(#505058, #a2a2a2); --faint: light-dark(#54545e, #a0a0aa);
+  --accent: light-dark(#202024, #f5f5f5); --accent-ink: light-dark(#ffffff, #090909);
+  --ok: light-dark(#176341, #62c68d); --warn: light-dark(#765009, #d9b25e); --bad: light-dark(#a12635, #e57a72);
   --shadow: 0 40px 120px rgba(0, 0, 0, .55);
   --mono: var(--font-geist-mono), "Geist Mono", monospace;
   min-height: 100vh;
   background: var(--bg);
   color: var(--fg);
-  color-scheme: dark;
+  color-scheme: inherit;
   font-family: var(--font-geist-sans), "Geist", system-ui, sans-serif;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -34,7 +34,7 @@
 .landing-nav-links a:hover { color: var(--fg); }
 .landing-nav-divider { width: 1px; height: 16px; background: var(--line2); }
 .landing .landing-nav-cta { padding: 8px 16px; border-radius: 999px; background: var(--fg); color: var(--bg); font-weight: 500; }
-.landing .landing-nav-cta:hover { color: var(--bg); background: #fff; }
+.landing .landing-nav-cta:hover { color: var(--bg); background: light-dark(#111115, #ffffff); }
 .landing-mobile-menu { display: none; }
 .landing-mobile-menu summary { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--line2); border-radius: 8px; color: var(--fg); cursor: pointer; list-style: none; }
 .landing-mobile-menu summary::-webkit-details-marker { display: none; }
@@ -51,7 +51,7 @@
 .landing-lead { max-width: 640px; margin: 24px 0 0; font-size: 17px; line-height: 1.6; color: var(--muted); text-wrap: pretty; }
 .landing-body { margin: 10px 0 0; font-size: 15px; line-height: 1.6; color: var(--muted); text-wrap: pretty; }
 .landing .landing-primary { padding: 12px 22px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 500; }
-.landing .landing-primary:hover { background: #ffffff; }
+.landing .landing-primary:hover { background: light-dark(#111115, #ffffff); }
 .landing-ghost-button { display: inline-flex; flex: none; align-items: center; gap: 7px; padding: 7px 14px; border: 1px solid var(--line2); border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
 .landing-ghost-button:hover { border-color: var(--accent); color: var(--fg); }
 .landing-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px; margin-top: 80px; }
@@ -191,7 +191,7 @@
 .signin-switch { margin: 28px 0 0; font-size: 14px; color: var(--muted); }
 .landing .signin-switch a { color: var(--fg); }
 .signin-alert, .signin-status { margin: 24px 0 0; padding: 11px 14px; border-radius: 8px; font-size: 13.5px; }
-.signin-alert { border: 1px solid #7a3a42; background: #2c1c1f; color: #ffc9cc; }
+.signin-alert { border: 1px solid light-dark(#a74855, #bf7580); background: light-dark(#fff0f1, #2c1c1f); color: light-dark(#832634, #ffc9cc); }
 .signin-status { border: 1px solid var(--line2); background: var(--surface); color: var(--muted); }
 .landing .signin-footer { display: flex; align-items: center; gap: 24px; height: 40px; max-width: none; margin: 0; padding: 0; font-size: 12.5px; color: var(--faint); }
 .landing .signin-footer a:hover { color: var(--fg); }

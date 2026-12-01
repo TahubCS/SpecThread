@@ -20,7 +20,7 @@ export default async function PreferencesPage() {
       </header>
       <PreferencesForm
         initial={{
-          timeZone: preferences.timeZone, start: startChoice(preferences), showArchivedRequirements: preferences.showArchivedRequirements,
+          theme: preferences.theme, timeZone: preferences.timeZone, start: startChoice(preferences), showArchivedRequirements: preferences.showArchivedRequirements,
           errors: {}, saved: false, updatedAt: preferences.updatedAt, attempt: 0,
         }}
         timeZones={timeZones}

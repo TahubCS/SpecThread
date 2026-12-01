@@ -5,7 +5,15 @@
 
 export type StartPage = "dashboard" | "projects" | "team";
 
+export type Theme = "light" | "dark" | "system";
+export const THEME_COOKIE = "specthread-theme";
+
+export function isTheme(value: unknown): value is Theme {
+  return value === "light" || value === "dark" || value === "system";
+}
+
 export type Preferences = {
+  theme: Theme;
   timeZone: string;
   startPage: StartPage;
   startTeamId: string | null;
@@ -14,7 +22,7 @@ export type Preferences = {
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
-  timeZone: "UTC", startPage: "dashboard", startTeamId: null, showArchivedRequirements: false, updatedAt: null,
+  theme: "light", timeZone: "UTC", startPage: "dashboard", startTeamId: null, showArchivedRequirements: false, updatedAt: null,
 };
 
 const isStartPage = (value: unknown): value is StartPage => value === "dashboard" || value === "projects" || value === "team";
@@ -31,6 +39,7 @@ export function parsePreferences(value: unknown): Preferences {
     throw new Error("The API returned unexpected preferences.");
   }
   return {
+    theme: isTheme(item.theme) ? item.theme : "light",
     timeZone: item.timeZone, startPage: item.startPage, startTeamId: item.startTeamId as string | null,
     showArchivedRequirements: item.showArchivedRequirements, updatedAt: item.updatedAt as string | null,
   };

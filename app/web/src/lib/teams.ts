@@ -7,7 +7,7 @@ import { apiFetch } from "./api";
 import { parseOnboarding, parseTeam, parseTeamMembers, parseTeams } from "./team-types";
 
 /** One session lookup per server render, shared by every team read in it. */
-const requestSession = cache(async () => auth.api.getSession({ headers: await headers() }));
+export const requestSession = cache(async () => auth.api.getSession({ headers: await headers() }));
 
 /** Validates the session on pages and actions, including calls without the page proxy. */
 export async function requireTeamSession(next: string) {

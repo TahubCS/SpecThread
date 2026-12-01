@@ -38,7 +38,7 @@ async function as(request: APIRequestContext, sub: string) {
   };
 }
 
-const defaults = { timeZone: "UTC", startPage: "dashboard", startTeamId: null, showArchivedRequirements: false, updatedAt: null };
+const defaults = { theme: "light", timeZone: "UTC", startPage: "dashboard", startTeamId: null, showArchivedRequirements: false, updatedAt: null };
 
 test("preferences start at the defaults and are saved, read back, and kept per user", async ({ request }) => {
   const ana = await as(request, "ana");

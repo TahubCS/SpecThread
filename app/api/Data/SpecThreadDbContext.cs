@@ -100,12 +100,14 @@ public sealed class SpecThreadDbContext(DbContextOptions<SpecThreadDbContext> op
         var preferences = model.Entity<UserPreferences>();
         preferences.ToTable("user_preferences", table =>
         {
+            table.HasCheckConstraint("ck_user_preferences_theme", "theme IN ('light', 'dark', 'system')");
             table.HasCheckConstraint("ck_user_preferences_time_zone", "length(time_zone) BETWEEN 1 AND 64");
             table.HasCheckConstraint("ck_user_preferences_start_page",
                 "start_page IN ('dashboard', 'projects', 'team') AND (start_page = 'team') = (start_team_id IS NOT NULL)");
         });
         preferences.HasKey(x => x.UserId);
         preferences.Property(x => x.UserId).HasColumnName("user_id");
+        preferences.Property(x => x.Theme).HasColumnName("theme").HasDefaultValue("light");
         preferences.Property(x => x.TimeZone).HasColumnName("time_zone").HasDefaultValue("UTC");
         preferences.Property(x => x.StartPage).HasColumnName("start_page").HasDefaultValue("dashboard");
         preferences.Property(x => x.StartTeamId).HasColumnName("start_team_id");

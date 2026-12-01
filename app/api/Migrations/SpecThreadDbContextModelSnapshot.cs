@@ -1730,6 +1730,13 @@ namespace SpecThread.Api.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("start_team_id");
 
+                    b.Property<string>("Theme")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("light")
+                        .HasColumnName("theme");
+
                     b.Property<string>("TimeZone")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -1750,6 +1757,8 @@ namespace SpecThread.Api.Migrations
                     b.ToTable("user_preferences", "public", t =>
                         {
                             t.HasCheckConstraint("ck_user_preferences_start_page", "start_page IN ('dashboard', 'projects', 'team') AND (start_page = 'team') = (start_team_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_user_preferences_theme", "theme IN ('light', 'dark', 'system')");
 
                             t.HasCheckConstraint("ck_user_preferences_time_zone", "length(time_zone) BETWEEN 1 AND 64");
                         });
