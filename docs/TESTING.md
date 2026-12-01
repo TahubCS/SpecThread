@@ -516,7 +516,7 @@ currently require network access during the web build.
   file-name rule, the template, and the note for a run GitHub never listed. tests/e2e/verification.spec.ts sets up the workflow
   (a missing one explained), reads the template, runs it from a requirement, refreshes to
   "Check failed" with the time and log link, an Observer reading without running, phone
-  width, and a run GitHub won't start. tests/e2e/projects.spec.ts uses Project activity as its
+  width, and a run GitHub won't start. tests/e2e/projects.spec.ts uses Saved views as its
   scaffold example.
 - Preferences (ADR-075, US-37). tests/schema/preferences.spec.ts (API on 5141): defaults
   before the first save, saving and reading back per user, unknown or Windows-style time zones,

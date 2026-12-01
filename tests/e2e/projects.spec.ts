@@ -123,8 +123,8 @@ test("project tabs show its requirements, planned sections keep the frame, and t
   await page.goto(`/projects/${projectId}/members`);
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 
-  await page.goto(`/projects/${projectId}/activity`);
-  await expect(page.getByRole("heading", { name: "Project activity", level: 1 })).toBeVisible();
+  await page.goto(`/projects/${projectId}/saved-views`);
+  await expect(page.getByRole("heading", { name: "Saved views", level: 1 })).toBeVisible();
   await expect(page.getByText("Product data and actions are not connected yet.")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Checkout" })).toBeVisible();
 });
