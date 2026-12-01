@@ -123,10 +123,11 @@ test("project tabs show its requirements, planned sections keep the frame, and t
   await page.goto(`/projects/${projectId}/members`);
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 
-  await page.goto(`/projects/${projectId}/saved-views`);
-  await expect(page.getByRole("heading", { name: "Saved views", level: 1 })).toBeVisible();
-  await expect(page.getByText("Product data and actions are not connected yet.")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Checkout" })).toBeVisible();
+  // Placeholders for features nobody decided on were removed (ADR-102), so their addresses are not found.
+  for (const removed of ["saved-views", "dependencies", "requirements/templates"]) {
+    await page.goto(`/projects/${projectId}/${removed}`);
+    await expect(page.getByRole("heading", { name: "Page not found" }), removed).toBeVisible();
+  }
 });
 
 test("project settings point to the team for members and invitations, and the old pages redirect there", async ({ page }, testInfo) => {

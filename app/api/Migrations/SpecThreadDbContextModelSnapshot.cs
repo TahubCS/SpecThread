@@ -727,6 +727,68 @@ namespace SpecThread.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SpecThread.Api.Data.RepositorySyncEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("Failure")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("failure");
+
+                    b.Property<string>("GitHubEvent")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("github_event");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<int?>("Refreshes")
+                        .HasColumnType("integer")
+                        .HasColumnName("refreshes");
+
+                    b.Property<Guid?>("RequirementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requirement_id");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("result");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequirementId");
+
+                    b.HasIndex("ProjectId", "OccurredAt", "Id");
+
+                    b.ToTable("repository_sync_events", "public", t =>
+                        {
+                            t.HasCheckConstraint("ck_repository_sync_events_kind", "kind IN ('delivery', 'refresh', 'verification_refresh')");
+
+                            t.HasCheckConstraint("ck_repository_sync_events_result", "(kind = 'delivery' AND result IN ('received', 'queued', 'dropped')) OR (kind <> 'delivery' AND result IN ('saved', 'failed'))");
+
+                            t.HasCheckConstraint("ck_repository_sync_events_shape", "(kind = 'delivery') = (github_event IS NOT NULL AND refreshes IS NOT NULL AND requirement_id IS NULL) AND (refreshes IS NULL OR refreshes >= 0) AND ((failure IS NOT NULL) = (result = 'failed'))");
+                        });
+                });
+
             modelBuilder.Entity("SpecThread.Api.Data.Requirement", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2028,6 +2090,20 @@ namespace SpecThread.Api.Migrations
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("SpecThread.Api.Data.RepositorySyncEvent", b =>
+                {
+                    b.HasOne("SpecThread.Api.Data.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SpecThread.Api.Data.Requirement", null)
+                        .WithMany()
+                        .HasForeignKey("RequirementId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("SpecThread.Api.Data.Requirement", b =>

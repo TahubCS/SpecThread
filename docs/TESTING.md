@@ -145,9 +145,9 @@ currently require network access during the web build.
   sign-in and back (tests/e2e/sessions.spec.ts). The api project checks device names, row order
   without tokens, and the not-fresh check (tests/api/sessions.spec.ts). Not exercised: Better Auth
   failing while signing out.
-- Route scaffold: navigation to the Teams area, representative static and dynamic
-  placeholder pages that are still planned, a useful 404 for an unknown URL, and
-  planned-page links that never point at an example project. Projects and Teams are
+- Route scaffold: navigation to the Teams area, the route catalog matching every page (no
+  placeholder pages remain, ADR-102), a useful 404 for an unknown URL, and catalog links that
+  never point at an example project. Projects and Teams are
   real pages now and are covered by their own tests.
 - Integrations (ADR-073): projects of two teams grouped by team name with active ones first, each
   repository or "Not connected", archived projects marked, the summary count, repository settings
@@ -161,7 +161,7 @@ currently require network access during the web build.
   message, keyboard submission, and the narrow layout. Project workspace: the details
   panel, recent requirements and the Requirements tab with rows seeded through SQL,
   the absence of a members page (ADR-031), Settings linking members and invitations to the team
-  and the former invitations and ownership pages redirecting to Settings (ADR-071), a planned section inside the project frame,
+  and the former invitations and ownership pages redirecting to Settings (ADR-071), the removed placeholder addresses answering not found (ADR-102),
   rename with a rejected blank
   name, archive after confirmation and the archived read-only state, a non-owner member
   seeing no rename or archive controls, and not-found for non-members, unknown IDs, and
@@ -516,8 +516,7 @@ currently require network access during the web build.
   file-name rule, the template, and the note for a run GitHub never listed. tests/e2e/verification.spec.ts sets up the workflow
   (a missing one explained), reads the template, runs it from a requirement, refreshes to
   "Check failed" with the time and log link, an Observer reading without running, phone
-  width, and a run GitHub won't start. tests/e2e/projects.spec.ts uses Saved views as its
-  scaffold example.
+  width, and a run GitHub won't start.
 - Preferences (ADR-075, US-37). tests/schema/preferences.spec.ts (API on 5141): defaults
   before the first save, saving and reading back per user, unknown or Windows-style time zones,
   start pages, and missing values refused with field messages, a team start page only for the
@@ -704,6 +703,15 @@ readiness. `/health/ready` (ADR-061) answers 503 with no detail without a databa
   Observer told they don't decide, and every section explaining a failed read while the page
   stays usable. tests/api/dashboard-sections.spec.ts checks the first five, the open setup
   steps, and the setup facts shared with Welcome.
+- Repository sync (ADR-102): tests/schema/repository-sync.spec.ts (API on 5151, GitHub stand-in on
+  5152) sends signed deliveries and checks the delivery and refresh records newest first, a delivery
+  nothing links recorded as received, a member's background refresh recorded, a refresh GitHub
+  fails recorded as `unavailable` and counted for the last day, records older than 14 days hidden
+  and deleted, outsiders and signed-out callers refused, a project without a repository, and the
+  migration's RLS, grants, constraints, and rollback. tests/api/repository-sync.spec.ts checks the
+  parser and wording. tests/e2e/repository-sync.spec.ts reads seeded records on the page (order,
+  wording, the failure count, the 14-day limit, links from the overview and repository settings,
+  keyboard, phone width) and the no-repository and nothing-yet states.
 - Failure logs: tests/api/error-summary.spec.ts checks that `errorSummary` keeps the app's own
   API status messages and drops parse error text, network causes, and anything else, and scans
   app/web/src so no code logs a raw error object.

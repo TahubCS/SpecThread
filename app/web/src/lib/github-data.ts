@@ -7,6 +7,7 @@ import { isUuid } from "./projects";
 import {
   parseAvailableRepositories, parseProjectRepository, type AvailableRepositories, type ProjectRepository,
 } from "./repositories";
+import { parseRepositorySync, type RepositorySync } from "./repository-sync";
 import { parseUnlinkedActivity, type UnlinkedActivity } from "./unlinked";
 
 /** Why the signed-in user's GitHub token is unavailable. */
@@ -82,4 +83,16 @@ export async function listUnlinkedActivity(projectId: string): Promise<UnlinkedL
   if (response.status === 502) return { status: "unavailable", detail: null };
   if (!response.ok) throw new Error(`GET /projects unlinked activity returned ${response.status}.`);
   return { status: "ok", activity: parseUnlinkedActivity(await response.json()) };
+}
+
+/**
+ * Loads the project's repository sync activity (ADR-102). Call after `requireProject`; a project
+ * the user can't read is the not-found page.
+ */
+export async function getRepositorySync(projectId: string): Promise<RepositorySync> {
+  if (!isUuid(projectId)) notFound();
+  const response = await apiFetch(`/projects/${projectId}/repository/sync`);
+  if (response.status === 404) notFound();
+  if (!response.ok) throw new Error(`GET /projects repository sync returned ${response.status}.`);
+  return parseRepositorySync(await response.json());
 }

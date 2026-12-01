@@ -88,6 +88,7 @@ Observers get 403 with "Your role on this team can read this project but not cha
 | PUT | `/projects/{projectId}/repository` | team Owner/Admin | `{ installationId, repositoryId, githubToken }` | 200 `{ repository: ProjectRepository }` |
 | DELETE | `/projects/{projectId}/repository` | team Owner/Admin | | 204 (idempotent) |
 | GET | `/projects/{projectId}/repository/unlinked` | member | | 200 `{ repository, checked, items: UnlinkedItem[] }` (recently updated issues and pull requests no active requirement links, newest first, of at most 50; ADR-087); 409 without a repository |
+| GET | `/projects/{projectId}/repository/sync` | member | | 200 `{ repository, lastDeliveryAt, failuresLast24Hours, events, more }`: the connected repository's owner/name (or null), when GitHub last sent a webhook delivery about it, how many background refreshes failed in the last 24 hours, and the newest 100 records of the last 14 days, newest first. Each record is a delivery (`gitHubEvent`, `refreshes`, result `received`, `queued`, or `dropped`) or a background refresh of a requirement's links (`refresh`) or verification runs (`verification_refresh`) with result `saved` or `failed` and a `failure` name (ADR-102) |
 
 | GET | `/requirements/{requirementId}/evidence` | member | | 200 `Evidence[]` (oldest first by GitHub's created time) |
 | GET | `/requirements/{requirementId}/evidence/search` | member | query `q`: words from a title | 200 `{ items: EvidenceSearchItem[] }` (at most 20) |

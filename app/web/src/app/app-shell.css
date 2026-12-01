@@ -577,3 +577,6 @@ a.row:focus-visible { outline-offset: -2px; }
 /* The dashboard (ADR-098): its heading with the New project button, then its sections. */
 .dashboard-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; }
 .dashboard-heading ~ section { margin-top: 28px; }
+
+/* Repository sync (ADR-102): a refresh that failed is marked as well as worded. */
+.audit-list .badge.is-failed { border-color: var(--app-danger); color: var(--app-danger); }

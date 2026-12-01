@@ -40,6 +40,7 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]/
               Connected by {members.find(member => member.userId === repository.connectedBy)?.name ?? "a former member"} on{" "}
               <time dateTime={repository.connectedAt}>{formatDate(repository.connectedAt, timeZone)}</time>
             </p>
+            <p><Link href={`/projects/${project.id}/repository/sync`}>See how it stays in sync with GitHub</Link></p>
           </div>
           {canChange && <RepositoryDisconnect projectId={project.id} fullName={repository.fullName} />}
         </>

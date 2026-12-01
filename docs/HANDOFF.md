@@ -40,13 +40,11 @@ handoffs, newest first, are in docs/handoff/archive/2026-09-19-to-2026-11-29.md.
   300 linked changes (ADR-066).
 - Each user can turn comment emails off in Notification settings (ADR-080). Comment emails are
   sent individually; each member may post at most 10 comments a minute (ADR-097).
-- Six pages still render `ScaffoldPage`: requirement templates, saved views, requirement
-  dependencies, repository sync status, and the F8 settings pages Accessibility and Your data.
-  Placeholders that duplicated finished pages were removed (ADR-092).
-- Post-deploy checks named in earlier handoffs that this file can't confirm: the Grafana
-  service-health dashboard import and uptime checks (2026-11-25), the visitor-IP hashing
-  variable on Vercel (2026-11-25), and one end-to-end verification run on a real repository
-  (ADR-070).
+- No page is a placeholder any more: duplicates were removed (ADR-092), and requirement templates,
+  saved views, and requirement dependencies were removed while Repository sync was built (ADR-102).
+- Confirmed on 2026-12-01: the Grafana service-health dashboard and its six uptime checks, and the
+  visitor-IP hashing on Vercel. Still unconfirmed: one end-to-end verification run on a real
+  repository (ADR-070) and a real webhook delivery updating a requirement (ADR-086).
 
 ## How to write a handoff
 
