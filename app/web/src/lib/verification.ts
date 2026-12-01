@@ -112,3 +112,40 @@ jobs:
       # The predefined scenario: change this path to the project's verification test.
       - run: npx playwright test tests/verification --reporter=line
 `;
+
+/** One run with the requirement it belongs to, as a project's Verification page lists it (ADR-089, US-56). */
+export type ProjectVerificationRun = { run: VerificationRun; requirementTitle: string; requirementArchived: boolean };
+
+/** The API lists at most this many runs per project, newest first (docs/API.md). */
+export const PROJECT_VERIFICATION_RUNS_MAX = 100;
+
+/** Validates one project run from an API response. Throws when the shape is not the documented one. */
+export function parseProjectVerificationRun(value: unknown): ProjectVerificationRun {
+  const item = value as Record<string, unknown> | null;
+  if (typeof item !== "object" || item === null || typeof item.requirementTitle !== "string" || typeof item.requirementArchived !== "boolean") {
+    throw new Error("The API returned unexpected verification runs.");
+  }
+  return { run: parseVerificationRun(item.run), requirementTitle: item.requirementTitle, requirementArchived: item.requirementArchived };
+}
+
+/** Validates a project's runs from an API response, newest first, with whether older ones exist. */
+export function parseProjectVerificationRuns(value: unknown): { runs: ProjectVerificationRun[]; more: boolean } {
+  const item = value as Record<string, unknown> | null;
+  if (typeof item !== "object" || item === null || !Array.isArray(item.runs) || typeof item.more !== "boolean" ||
+      item.runs.length > PROJECT_VERIFICATION_RUNS_MAX) {
+    throw new Error("The API returned unexpected verification runs.");
+  }
+  return { runs: item.runs.map(parseProjectVerificationRun), more: item.more };
+}
+
+/** Counts runs by outcome: passed, failed, still going (requested or running), and anything else. */
+export function verificationRunCounts(runs: Pick<VerificationRun, "status" | "result">[]): { passed: number; failed: number; unfinished: number; other: number } {
+  const counts = { passed: 0, failed: 0, unfinished: 0, other: 0 };
+  for (const run of runs) {
+    if (run.status !== "completed") counts.unfinished++;
+    else if (run.result === "passed") counts.passed++;
+    else if (run.result === "failed") counts.failed++;
+    else counts.other++;
+  }
+  return counts;
+}
