@@ -12,7 +12,9 @@
   this file.
 - Decisions and assumptions: ADR-090. No endpoint, migration, or configuration. Only the current
   decision is known per requirement, and the wording says so.
-- Checks: see the pull request; run before it was opened.
+- Checks: `npm run typecheck`, `npx eslint`, and `dotnet format app/api --verify-no-changes`
+  passed; full `npm test` 577 passed before merging `main` (PR #61); after the merge, typecheck,
+  lint, and the scaffold, insights, and unlinked tests passed.
 - Known issues and risks: the "See what's waiting" link opens the project Reviews page, which is a
   placeholder until PR #62 merges. PRs #61-#63 change the same HANDOFF placeholder line.
 - Next step: review and PR; after merging, move SPEC-75 to Done.

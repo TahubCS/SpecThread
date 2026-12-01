@@ -105,6 +105,16 @@ Acceptance criteria (ADR-081, US-49): each evidence cell says Met, Missing, or N
 words; the matrix can be limited to one milestone; each requirement opens its page; every
 member can read it.
 
+Story: notice unlinked GitHub activity
+
+As a tech lead (Danielle), I want to see the connected repository's recently updated issues and
+pull requests that no requirement links so that work done outside the requirements is noticed
+and traced. Source: the product goal of tracing requirements to implementation evidence.
+Acceptance criteria (ADR-087, US-54): up to the 50 most recently updated, newest first, each with
+its kind, state, author, and GitHub link; items linked only by archived requirements count as
+unlinked; editors link an item to an active requirement from the list; a missing or unreadable
+repository is explained.
+
 Story: audit important changes
 
 As a tech lead (Danielle), I want every important change (requirement edits, links, releases,

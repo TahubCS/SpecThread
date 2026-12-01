@@ -7,6 +7,7 @@ import { isUuid } from "./projects";
 import {
   parseAvailableRepositories, parseProjectRepository, type AvailableRepositories, type ProjectRepository,
 } from "./repositories";
+import { parseUnlinkedActivity, type UnlinkedActivity } from "./unlinked";
 
 /** Why the signed-in user's GitHub token is unavailable. */
 export type GitHubAccess =
@@ -56,4 +57,29 @@ export async function listAvailableRepositories(token: string): Promise<Reposito
   if (response.status === 502) return { status: "unavailable" };
   if (!response.ok) throw new Error(`POST /github/repositories returned ${response.status}.`);
   return { status: "ok", list: parseAvailableRepositories(await response.json()) };
+}
+
+/** What reading a project's unlinked GitHub activity produced: the list, or the reason there is none. */
+export type UnlinkedListing =
+  | { status: "ok"; activity: UnlinkedActivity }
+  | { status: "not-configured" }
+  | { status: "unavailable"; detail: string | null };
+
+/**
+ * Loads the connected repository's recently updated issues and pull requests that no active
+ * requirement links (ADR-087). Call after `requireProject` and `getProjectRepository` found a
+ * repository; a 409 then means the app was uninstalled or the repository disconnected meanwhile.
+ */
+export async function listUnlinkedActivity(projectId: string): Promise<UnlinkedListing> {
+  if (!isUuid(projectId)) notFound();
+  const response = await apiFetch(`/projects/${projectId}/repository/unlinked`);
+  if (response.status === 404) notFound();
+  if (response.status === 409) {
+    const detail = ((await response.json().catch(() => null)) as { detail?: unknown } | null)?.detail;
+    return { status: "unavailable", detail: typeof detail === "string" ? detail : null };
+  }
+  if (response.status === 503) return { status: "not-configured" };
+  if (response.status === 502) return { status: "unavailable", detail: null };
+  if (!response.ok) throw new Error(`GET /projects unlinked activity returned ${response.status}.`);
+  return { status: "ok", activity: parseUnlinkedActivity(await response.json()) };
 }

@@ -84,6 +84,7 @@ Observers get 403 with "Your role on this team can read this project but not cha
 | GET | `/projects/{projectId}/repository` | member | | 200 `{ repository: ProjectRepository \| null }` |
 | PUT | `/projects/{projectId}/repository` | team Owner/Admin | `{ installationId, repositoryId, githubToken }` | 200 `{ repository: ProjectRepository }` |
 | DELETE | `/projects/{projectId}/repository` | team Owner/Admin | | 204 (idempotent) |
+| GET | `/projects/{projectId}/repository/unlinked` | member | | 200 `{ repository, checked, items: UnlinkedItem[] }` (recently updated issues and pull requests no active requirement links, newest first, of at most 50; ADR-087); 409 without a repository |
 
 | GET | `/requirements/{requirementId}/evidence` | member | | 200 `Evidence[]` (oldest first by GitHub's created time) |
 | GET | `/requirements/{requirementId}/evidence/search` | member | query `q`: words from a title | 200 `{ items: EvidenceSearchItem[] }` (at most 20) |
@@ -373,6 +374,10 @@ type EvidenceSearchItem = {
   number: number; kind: "issue" | "pull_request"; title: string; state: "open" | "closed" | "merged";
   author: string | null; url: string;
   linked: boolean; // linked to this requirement when the search ran
+};
+type UnlinkedItem = {
+  number: number; kind: "issue" | "pull_request"; title: string; state: "open" | "closed" | "merged";
+  author: string | null; url: string; updatedAt: string | null; // GitHub's updated time, UTC
 };
 type EvidenceEvent = {
   id: string; evidenceId: string; // for a rejection, the suggestion's ID
