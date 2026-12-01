@@ -31,7 +31,7 @@ handoffs, newest first, are in docs/handoff/archive/2026-09-19-to-2026-11-29.md.
 - A pull request lists its first 100 commits (ADR-034); a release comparison is refused above
   300 linked changes (ADR-066).
 - Comment emails have no opt-out (F8, US-39, adds one), no digest, and no rate limit (ADR-059).
-- About 20 pages still render `ScaffoldPage` placeholders; My reviews (ADR-083) and Unlinked activity (ADR-087) no longer do.
+- About 19 pages still render `ScaffoldPage` placeholders; My reviews (ADR-083), Unlinked activity (ADR-087), and project Reviews (ADR-088) no longer do.
 - Post-deploy checks named in earlier handoffs that this file can't confirm: the Grafana
   service-health dashboard import and uptime checks (2026-11-25), the visitor-IP hashing
   variable on Vercel (2026-11-25), and one end-to-end verification run on a real repository

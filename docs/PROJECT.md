@@ -87,6 +87,15 @@ scenario "Checking student team progress before sprint review". Acceptance crite
 the project page shows counts of requirements by evidence status; each count opens the list of
 matching requirements; requirements that share the same linked pull request are flagged.
 
+Story: a project's review state
+
+As a tech lead (Danielle) or client reviewer (Robert), I want one page per project counting its
+requirements by review decision and listing those waiting for one so that I know before a review
+meeting what still needs sign-off. Source: scenario "Signing off a contract milestone".
+Acceptance criteria (ADR-088, US-55): counts of Waiting, Accepted, More evidence requested, and
+Rejected cover every active requirement once; waiting ones are listed Evidence complete first,
+each saying why and opening its requirement; every member reads it.
+
 Story: a traceability matrix
 
 As an instructor (Angela), I want one table with a row per requirement and a column for each part

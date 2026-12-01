@@ -265,6 +265,7 @@ a.row:focus-visible { outline-offset: -2px; }
 .project-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 10px; }
 .project-section-heading a { color: var(--app-text-2); font-size: 13px; }
 .project-section-heading a:hover { color: var(--app-text); }
+.project-section-heading .section-links { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: flex-end; }
 .project-side { display: grid; gap: 10px; }
 .side-card { padding: 14px 16px; border: 1px solid var(--app-line); border-radius: 10px; background: var(--app-surface); }
 .side-card h2 { margin-bottom: 10px; color: var(--app-text-2); font-size: 13.5px; font-weight: 500; }
