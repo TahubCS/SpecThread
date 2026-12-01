@@ -23,6 +23,24 @@ public sealed class ProjectEvent
     public string? Repository { get; set; }
 }
 
+// One thing that happened while keeping a project's evidence in step with GitHub (ADR-102): a
+// webhook delivery about the connected repository (Kind "delivery", with the GitHub event and how
+// many refreshes it queued or dropped), or a background refresh of one requirement's links or
+// verification runs (Kind "refresh" or "verification_refresh") and whether it saved. Failure names
+// why one didn't, as a kind ("unavailable", "not_installed", ...), never GitHub's text. Kept 14 days.
+public sealed class RepositorySyncEvent
+{
+    public Guid Id { get; set; }
+    public Guid ProjectId { get; set; }
+    public DateTime OccurredAt { get; set; }
+    public required string Kind { get; set; }
+    public string? GitHubEvent { get; set; }
+    public Guid? RequirementId { get; set; }
+    public required string Result { get; set; }
+    public int? Refreshes { get; set; }
+    public string? Failure { get; set; }
+}
+
 public sealed class ProjectMember
 {
     public Guid ProjectId { get; set; }

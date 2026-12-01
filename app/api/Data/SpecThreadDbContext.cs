@@ -7,6 +7,7 @@ public sealed class SpecThreadDbContext(DbContextOptions<SpecThreadDbContext> op
 {
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<ProjectEvent> ProjectEvents => Set<ProjectEvent>();
+    public DbSet<RepositorySyncEvent> RepositorySyncEvents => Set<RepositorySyncEvent>();
     public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
     public DbSet<Requirement> Requirements => Set<Requirement>();
     public DbSet<AcceptanceCriterion> AcceptanceCriteria => Set<AcceptanceCriterion>();
@@ -256,6 +257,31 @@ public sealed class SpecThreadDbContext(DbContextOptions<SpecThreadDbContext> op
         projectEvent.HasIndex(x => new { x.ProjectId, x.OccurredAt, x.Id });
         projectEvent.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
         projectEvent.HasOne<AuthUser>().WithMany().HasForeignKey(x => x.Actor).OnDelete(DeleteBehavior.Restrict);
+
+        var syncEvent = model.Entity<RepositorySyncEvent>();
+        syncEvent.ToTable("repository_sync_events", table =>
+        {
+            table.HasCheckConstraint("ck_repository_sync_events_kind", "kind IN ('delivery', 'refresh', 'verification_refresh')");
+            table.HasCheckConstraint("ck_repository_sync_events_result",
+                "(kind = 'delivery' AND result IN ('received', 'queued', 'dropped')) OR (kind <> 'delivery' AND result IN ('saved', 'failed'))");
+            table.HasCheckConstraint("ck_repository_sync_events_shape",
+                "(kind = 'delivery') = (github_event IS NOT NULL AND refreshes IS NOT NULL AND requirement_id IS NULL) " +
+                "AND (refreshes IS NULL OR refreshes >= 0) AND ((failure IS NOT NULL) = (result = 'failed'))");
+        });
+        syncEvent.HasKey(x => x.Id);
+        syncEvent.Property(x => x.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
+        syncEvent.Property(x => x.ProjectId).HasColumnName("project_id");
+        syncEvent.Property(x => x.OccurredAt).HasColumnName("occurred_at");
+        syncEvent.Property(x => x.Kind).HasColumnName("kind").HasMaxLength(30);
+        syncEvent.Property(x => x.GitHubEvent).HasColumnName("github_event").HasMaxLength(30);
+        syncEvent.Property(x => x.RequirementId).HasColumnName("requirement_id");
+        syncEvent.Property(x => x.Result).HasColumnName("result").HasMaxLength(20);
+        syncEvent.Property(x => x.Refreshes).HasColumnName("refreshes");
+        syncEvent.Property(x => x.Failure).HasColumnName("failure").HasMaxLength(30);
+        syncEvent.HasIndex(x => new { x.ProjectId, x.OccurredAt, x.Id });
+        syncEvent.HasIndex(x => x.RequirementId);
+        syncEvent.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        syncEvent.HasOne<Requirement>().WithMany().HasForeignKey(x => x.RequirementId).OnDelete(DeleteBehavior.Restrict);
 
         var repository = model.Entity<ProjectRepository>();
         repository.ToTable("project_repositories", table =>

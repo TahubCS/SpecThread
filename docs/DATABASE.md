@@ -13,13 +13,13 @@ dotnet tool restore
 dotnet build app/api --configuration Release
 ```
 
-`SpecThreadDbContext` maps six Better Auth tables and twenty-eight product tables in
+`SpecThreadDbContext` maps six Better Auth tables and twenty-nine product tables in
 `public`, with the migrations listed under "Combined migration order" below, ending
 with RequirementDocuments, RequirementUpdatedBy, RequirementCriteriaVersions,
 RequirementMilestone, RequirementFollowUps, RequirementCriteriaVersionTexts,
 RequirementEvidenceEvents, RequirementEvidenceSuggestions, TeamReviewerObserverRoles,
 RequirementComments, RequirementEvents, ProjectReleases, ProjectVerification, UserPreferences,
-NotificationSettings, ProjectEvents, WebhookLookupIndexes, UserTheme, and UserAccessibility. Startup never calls `EnsureCreated`, `Migrate`, or a database
+NotificationSettings, ProjectEvents, WebhookLookupIndexes, UserTheme, UserAccessibility, and RepositorySyncEvents. Startup never calls `EnsureCreated`, `Migrate`, or a database
 query. `/health` checks process liveness only; `/health/ready` runs `SELECT 1` when
 called and answers 503 if the database can't be reached (ADR-061). Resolving the context without
 `ConnectionStrings:Database` fails explicitly. Playwright verifies this failure
@@ -335,7 +335,7 @@ then RequirementDocuments, RequirementUpdatedBy, RequirementCriteriaVersions,
 RequirementMilestone, RequirementFollowUps, RequirementCriteriaVersionTexts,
 RequirementEvidenceEvents, RequirementEvidenceSuggestions, TeamReviewerObserverRoles,
 RequirementComments, RequirementEvents, ProjectReleases, ProjectVerification, UserPreferences,
-NotificationSettings, ProjectEvents, WebhookLookupIndexes, UserTheme, and UserAccessibility.
+NotificationSettings, ProjectEvents, WebhookLookupIndexes, UserTheme, UserAccessibility, and RepositorySyncEvents.
 
 ## Project documents migration
 
@@ -747,6 +747,28 @@ dotnet ef migrations script UserTheme UserAccessibility --project app/api --conf
 Rollback requires reverting the application releases first, then migrating to
 `WebhookLookupIndexes`. Export or back up the preference rows first if the display choices need
 to be retained.
+
+## Repository sync events migration
+
+RepositorySyncEvents (ADR-102) adds `repository_sync_events`: one row per webhook delivery about a
+project's connected repository (`kind` `delivery`, with `github_event`, `refreshes`, and `result`
+`received`, `queued`, or `dropped`) or per background refresh of one requirement's links or
+verification runs (`kind` `refresh` or `verification_refresh`, with `requirement_id`, `result`
+`saved` or `failed`, and a `failure` name when failed). Check constraints keep each kind's shape;
+foreign keys to `projects` and `requirements` are restrictive. RLS is enabled with no browser-role
+grants or policies. An index on (project_id, occurred_at, id) serves the newest-first read. The API
+deletes a project's rows older than 14 days when it records the next one.
+
+```sh
+dotnet ef migrations add RepositorySyncEvents --project app/api --configuration Release
+node scripts/generate-repository-sync-events.mjs
+```
+
+The generator adds RLS, then writes `schema/repository-sync-events.sql` and
+`schema/repository-sync-events-rollback.sql` offline. CI applies it after UserAccessibility and before
+deploying the API (ADR-044); the previous API never reads the table. Rollback: `dotnet ef database
+update UserAccessibility --project app/api`, or the rollback script, drops the table and every record;
+roll the API back first, since this API writes it on every webhook delivery.
 
 ## Supabase tooling
 

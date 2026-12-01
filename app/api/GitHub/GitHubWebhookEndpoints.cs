@@ -71,9 +71,13 @@ internal static partial class GitHubWebhookEndpoints
             return TypedResults.StatusCode(StatusCodes.Status202Accepted);
         }
 
-        var work = await FindWorkAsync(db, delivery, cancel);
-        var dropped = work.Count(item => queue.Enqueue(item) == GitHubWebhookQueue.Outcome.Dropped);
+        var (projects, work) = await FindWorkAsync(db, delivery, cancel);
+        var droppedWork = work.Where(item => queue.Enqueue(item) == GitHubWebhookQueue.Outcome.Dropped).ToList();
+        var dropped = droppedWork.Count;
         deliveries.Remember(deliveryId);
+        // Each connected project keeps a record of the delivery, for its Repository sync page (ADR-102).
+        await RepositorySyncEndpoints.RecordAsync(db, projects.ConvertAll(project => RepositorySyncEndpoints.Delivery(project, name,
+            work.Count(item => item.Repository.ProjectId == project), droppedWork.Count(item => item.Repository.ProjectId == project))), logger, cancel);
         logger.LogInformation("GitHub {Event} delivery queued {Count} refreshes.", name, work.Count - dropped);
         if (dropped > 0)
         {
@@ -186,13 +190,16 @@ internal static partial class GitHubWebhookEndpoints
     // The active requirements in active projects connected to the delivery's repository that the
     // delivery concerns: those linking the numbered items, the commit, or the release; for a
     // workflow run, those with a verification run GitHub hasn't finished.
-    private static async Task<List<GitHubWebhookWork>> FindWorkAsync(SpecThreadDbContext db, WebhookEvent delivery, CancellationToken cancel)
+    // Also returns the active projects connected to the delivery's repository, whether or not the
+    // delivery concerns anything they link.
+    private static async Task<(List<Guid> Projects, List<GitHubWebhookWork> Work)> FindWorkAsync(
+        SpecThreadDbContext db, WebhookEvent delivery, CancellationToken cancel)
     {
         var repositories = await db.ProjectRepositories.AsNoTracking()
             .Where(r => r.RepositoryId == delivery.RepositoryId && (delivery.InstallationId == null || r.InstallationId == delivery.InstallationId))
             .Join(db.Projects.Where(p => p.ArchivedAt == null), r => r.ProjectId, p => p.Id, (r, p) => r)
             .ToListAsync(cancel);
-        if (repositories.Count == 0) return [];
+        if (repositories.Count == 0) return ([], []);
         var projects = repositories.Select(r => r.ProjectId).ToList();
         var active = db.Requirements.Where(r => projects.Contains(r.ProjectId) && r.ArchivedAt == null);
 
@@ -202,7 +209,7 @@ internal static partial class GitHubWebhookEndpoints
                 .Where(run => run.RepositoryId == delivery.RepositoryId && run.Status != "completed")
                 .Join(active, run => run.RequirementId, r => r.Id, (run, r) => new { r.Id, r.ProjectId })
                 .Distinct().ToListAsync(cancel);
-            return waiting.ConvertAll(x => new GitHubWebhookWork(x.Id, repositories.First(r => r.ProjectId == x.ProjectId), true));
+            return (projects, waiting.ConvertAll(x => new GitHubWebhookWork(x.Id, repositories.First(r => r.ProjectId == x.ProjectId), true)));
         }
 
         var numbers = delivery.Numbers;
@@ -215,7 +222,7 @@ internal static partial class GitHubWebhookEndpoints
             _ => linked.Where(e => (e.Kind == "issue" || e.Kind == "pull_request") && e.Number != null && numbers.Contains(e.Number.Value)),
         };
         var found = await linked.Join(active, e => e.RequirementId, r => r.Id, (e, r) => new { r.Id, r.ProjectId }).Distinct().ToListAsync(cancel);
-        return found.ConvertAll(x => new GitHubWebhookWork(x.Id, repositories.First(r => r.ProjectId == x.ProjectId), false));
+        return (projects, found.ConvertAll(x => new GitHubWebhookWork(x.Id, repositories.First(r => r.ProjectId == x.ProjectId), false)));
     }
 }
 
@@ -302,6 +309,7 @@ internal sealed class GitHubWebhookWorker(
         {
             // Read before GitHub is, so a member's request made after this moment waits for the next refresh (ADR-096).
             var started = Clock.UtcNow();
+            string? syncFailure;
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
@@ -311,6 +319,7 @@ internal sealed class GitHubWebhookWorker(
                 {
                     var failure = await VerificationEndpoints.RefreshRunsCoreAsync(db, github, work.RequirementId, work.Repository, stoppingToken);
                     if (failure != GitHubFailure.None) logger.LogWarning("A webhook refresh of verification runs failed: {Failure}.", failure);
+                    syncFailure = RepositorySyncEndpoints.FailureOf(failure);
                 }
                 else
                 {
@@ -326,6 +335,7 @@ internal sealed class GitHubWebhookWorker(
                     }
                     var problem = EvidenceEndpoints.ProblemFor(outcome, work.Repository)?.ProblemDetails;
                     tracker.Finished(work.RequirementId, started, problem?.Status, problem?.Detail);
+                    syncFailure = RepositorySyncEndpoints.FailureOf(outcome);
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -340,7 +350,27 @@ internal sealed class GitHubWebhookWorker(
                 {
                     tracker.Finished(work.RequirementId, started, StatusCodes.Status500InternalServerError, "The evidence could not be refreshed. Please try again.");
                 }
+                syncFailure = "error";
             }
+            await RecordRefreshAsync(work, syncFailure, stoppingToken);
+        }
+    }
+
+    // Keeps a record of the refresh for the project's Repository sync page (ADR-102), through a fresh
+    // context: after a failed refresh the worker's context still holds what it read from GitHub,
+    // which must not be saved.
+    private async Task RecordRefreshAsync(GitHubWebhookWork work, string? failure, CancellationToken stoppingToken)
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<SpecThreadDbContext>();
+            await RepositorySyncEndpoints.RecordAsync(db,
+                [RepositorySyncEndpoints.Refresh(work.Repository.ProjectId, work.RequirementId, work.VerificationRuns, failure)], logger, stoppingToken);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // Shutting down: the record is skipped.
         }
     }
 }

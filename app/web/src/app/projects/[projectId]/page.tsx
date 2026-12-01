@@ -82,6 +82,7 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]"
           <p className="side-activity"><Link href={`/projects/${project.id}/insights`}>Insights</Link></p>
           <p className="side-activity"><Link href={`/projects/${project.id}/verification`}>Verification runs</Link></p>
           {repository && <p className="side-activity"><Link href={`/projects/${project.id}/repository/unlinked`}>Unlinked GitHub activity</Link></p>}
+          {repository && <p className="side-activity"><Link href={`/projects/${project.id}/repository/sync`}>Repository sync</Link></p>}
           <p className="side-activity">
             {creator ? `${creator.name} created the project` : "Project created"} · <time dateTime={project.createdAt}>{formatDate(project.createdAt, timeZone)}</time>
           </p>

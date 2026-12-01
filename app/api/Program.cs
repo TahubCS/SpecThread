@@ -97,6 +97,7 @@ app.MapRequirementEventEndpoints();
 app.MapReleaseEndpoints();
 app.MapVerificationEndpoints();
 app.MapGitHubWebhookEndpoints();
+app.MapRepositorySyncEndpoints();
 app.MapExportEndpoints();
 app.MapMilestoneEndpoints();
 app.MapTeamEndpoints();

@@ -30,7 +30,6 @@ export const scaffoldRoutes = [
   ["/projects/[projectId]", "Project overview"],
   ["/projects/[projectId]/requirements", "Requirements"],
   ["/projects/[projectId]/requirements/new", "Create requirement"],
-  ["/projects/[projectId]/requirements/templates", "Requirement templates"],
   ["/projects/[projectId]/requirements/[requirementId]", "Requirement overview"],
   ["/projects/[projectId]/requirements/[requirementId]/edit", "Edit requirement"],
   ["/projects/[projectId]/requirements/[requirementId]/evidence", "Evidence thread"],
@@ -47,10 +46,8 @@ export const scaffoldRoutes = [
   ["/projects/[projectId]/settings/verification", "Verification settings"],
   ["/projects/[projectId]/settings/audit", "Settings history"],
   ["/projects/[projectId]/matrix", "Traceability matrix"],
-  ["/projects/[projectId]/saved-views", "Saved views"],
   ["/projects/[projectId]/exports", "Exports"],
   ["/projects/[projectId]/insights", "Project insights"],
-  ["/projects/[projectId]/dependencies", "Requirement dependencies"],
   ["/projects/[projectId]/milestones", "Milestones"],
   ["/projects/[projectId]/audit", "Project audit trail"],
 ] as const;
