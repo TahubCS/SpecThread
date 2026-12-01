@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import { DOCUMENT_TITLE_MAX, documentFileError, parseDocument } from "@/lib/documents";
 import { fieldError, isUuid } from "@/lib/projects";
+import { errorSummary } from "@/lib/error-summary";
 
 export type DocumentFormState = { errors: { file?: string; title?: string; form?: string } | null };
 export type DocumentArchiveState = { error: string | null };
@@ -40,7 +41,7 @@ export async function uploadDocument(projectId: string, _previous: DocumentFormS
     if (!response.ok) throw new Error(`Upload document returned ${response.status}.`);
     documentId = parseDocument(await response.json()).id;
   } catch (error) {
-    console.error("Upload document failed", error);
+    console.error("Upload document failed", errorSummary(error));
     return { errors: { form: failed } };
   }
   revalidatePath(`/projects/${projectId}`, "layout");
@@ -56,7 +57,7 @@ export async function archiveDocument(projectId: string, documentId: string): Pr
     if (response.status === 409) return { error: PROJECT_ARCHIVED };
     if (!response.ok) throw new Error(`Archive document returned ${response.status}.`);
   } catch (error) {
-    console.error("Archive document failed", error);
+    console.error("Archive document failed", errorSummary(error));
     return { error: failed };
   }
   revalidatePath(`/projects/${projectId}`, "layout");

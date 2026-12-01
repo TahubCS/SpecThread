@@ -24,7 +24,10 @@ The Npgsql pool metrics and SQL spans name the database `specthread`
 `/health` and `/health/ready` (ADR-061) requests are counted in metrics but not traced,
 because Render checks `/health` every few seconds and the uptime checks call `/health/ready`.
 A failed readiness check logs a warning with the exception type only. The web app sends traces only; its console output stays in Vercel's own logs, which
-the Hobby plan keeps for about an hour.
+the Hobby plan keeps for about an hour. Web code logs a failure with `errorSummary(error)` from
+`lib/error-summary.ts`: the error's kind, plus the API status of the app's own "<call> returned
+<status>." errors, never another message, the cause, or the stack, which can quote a response body
+or name a host. tests/api/error-summary.spec.ts fails if a raw error object is logged.
 
 ## Never recorded
 

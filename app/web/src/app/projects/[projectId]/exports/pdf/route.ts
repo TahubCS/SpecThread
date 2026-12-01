@@ -2,6 +2,7 @@ import { apiFetch } from "@/lib/api";
 import { readAuthConfig } from "@/lib/auth-config";
 import { isUuid } from "@/lib/projects";
 import { buildExportPdf, exportFileName, parseProjectExport } from "@/lib/project-export";
+import { errorSummary } from "@/lib/error-summary";
 
 const notFound = () => new Response("Project not found.", { status: 404 });
 
@@ -32,7 +33,7 @@ export async function GET(request: Request, { params }: RouteContext<"/projects/
       },
     });
   } catch (error) {
-    console.error("Export project failed", error);
+    console.error("Export project failed", errorSummary(error));
     return new Response("The export could not be made. Please try again.", { status: 502 });
   }
 }

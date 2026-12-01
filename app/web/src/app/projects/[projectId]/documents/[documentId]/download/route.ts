@@ -1,6 +1,7 @@
 import { apiFetch } from "@/lib/api";
 import { parseDocument } from "@/lib/documents";
 import { isUuid } from "@/lib/projects";
+import { errorSummary } from "@/lib/error-summary";
 
 const passedHeaders = ["content-type", "content-disposition"];
 const notFound = () => new Response("Document not found.", { status: 404 });
@@ -32,7 +33,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/projects
     }
     return new Response(bytes, { headers });
   } catch (error) {
-    console.error("Download document failed", error);
+    console.error("Download document failed", errorSummary(error));
     return new Response("The document could not be downloaded. Please try again.", { status: 502 });
   }
 }

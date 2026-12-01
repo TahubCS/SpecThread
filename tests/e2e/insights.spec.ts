@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { addTestTeamMember, createTestSession, createTestTeam, expect, test } from "./fixtures";
+import { activateWithKeyboard, addTestTeamMember, createTestSession, createTestTeam, expect, test } from "./fixtures";
 
 // A project's Insights page (US-58, ADR-090): progress, review times, and new requirements per week.
 let owner: Awaited<ReturnType<typeof createTestSession>>;
@@ -49,7 +49,8 @@ test("an Observer reads how far the project is, how long decisions take, and wha
   await observing.addCookies([observer.cookie]);
   const angela = await observing.newPage();
   await angela.goto(`/projects/${projectId}`);
-  await angela.getByRole("link", { name: "Insights" }).click();
+  // From the keyboard, as a mouse-free user would.
+  await activateWithKeyboard(angela.getByRole("link", { name: "Insights" }));
   await expect(angela).toHaveURL(`/projects/${projectId}/insights`);
   await expect(angela.getByRole("heading", { name: "Insights", level: 1 })).toBeVisible();
   await expect(tile(angela, "Active requirements")).toContainText("2");

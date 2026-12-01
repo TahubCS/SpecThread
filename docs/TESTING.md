@@ -704,6 +704,9 @@ readiness. `/health/ready` (ADR-061) answers 503 with no detail without a databa
   Observer told they don't decide, and every section explaining a failed read while the page
   stays usable. tests/api/dashboard-sections.spec.ts checks the first five, the open setup
   steps, and the setup facts shared with Welcome.
+- Failure logs: tests/api/error-summary.spec.ts checks that `errorSummary` keeps the app's own
+  API status messages and drops parse error text, network causes, and anything else, and scans
+  app/web/src so no code logs a raw error object.
 - Response parsers: tests/api/response-parsers.spec.ts checks the invitation, invitation
   preview, issued invitation, and notification settings parsers against wrong shapes.
   `parseTeamProject` is not covered without a browser, because lib/team-projects.ts is
@@ -711,7 +714,10 @@ readiness. `/health/ready` (ADR-061) answers 503 with no detail without a databa
 
 ## Conventions
 
-Use browser fixtures in tests/e2e and request fixtures in tests/api. Browser tests
+Use browser fixtures in tests/e2e and request fixtures in tests/api. A browser test checks phone
+width with `expectFitsPhone(page)` and keyboard use with `activateWithKeyboard(control)` from
+tests/e2e/fixtures.ts; the documents, export, follow-ups, milestones, unlinked activity, matrix,
+inbox, my-reviews, project reviews, audit, releases, verification, insights, and dashboard specs do. Browser tests
 import `test` from `tests/e2e/fixtures.ts`, which signs each test in with a real seeded
 session by default. Signed-out tests set `test.use({ signedIn: false })`. Tests that
 log out must create their own session with `createTestSession`, because the default

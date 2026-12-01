@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { addTestTeamMember, createTestSession, createTestTeam, expect, runTestSql, test } from "./fixtures";
+import { addTestTeamMember, createTestSession, createTestTeam, expect, expectFitsPhone, runTestSql, test } from "./fixtures";
 
 // Milestones (US-51): how far each milestone's requirements are toward sign-off.
 let owner: Awaited<ReturnType<typeof createTestSession>>;
@@ -56,6 +56,7 @@ test("milestones count their requirements, say when one is Accepted, and open it
   ]);
   await expect(cards.nth(2).getByRole("link")).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath("milestones.png"), fullPage: true });
+  await expectFitsPhone(page);
 
   // Each milestone opens the requirement list, the matrix, and the export filtered to it.
   const sprint = cards.nth(1);

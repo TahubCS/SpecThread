@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { createTestSession, createTestTeam, expect, test } from "./fixtures";
+import { createTestSession, createTestTeam, expect, expectFitsPhone, test } from "./fixtures";
 import { clearApiFaults, failApi } from "../support/api-faults";
 
 // Marking a requirement as a follow-up of another (ADR-052). Each test uses its own new user.
@@ -44,6 +44,7 @@ test("a follow-up link shows on both requirements, and adding and removing it ar
   await expect(page.getByText("There are no other active requirements in this project to link.")).toBeVisible();
   await expect(page.getByText(/^Version 1 ·/)).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("follow-up.png"), fullPage: true });
+  await expectFitsPhone(page);
 
   await followUpOf.getByRole("link", { name: /Box opens/ }).click();
   await expect(page).toHaveURL(original);

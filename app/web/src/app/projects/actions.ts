@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import { problemDetail } from "@/lib/evidence";
 import { fieldError, isUuid, parseProject, projectNameError } from "@/lib/projects";
+import { errorSummary } from "@/lib/error-summary";
 
 export type ProjectFormState = { name: string; teamId: string; error: string | null; teamError?: string };
 export type RenameState = { name: string; error: string | null; saved: boolean };
@@ -40,7 +41,7 @@ export async function createProject(_previous: ProjectFormState, formData: FormD
     if (!response.ok) throw new Error(`Create project returned ${response.status}.`);
     projectId = parseProject(await response.json()).id;
   } catch (error) {
-    console.error("Create project failed", error);
+    console.error("Create project failed", errorSummary(error));
     return { name, teamId, error: failed };
   }
   revalidatePath("/projects");
@@ -64,7 +65,7 @@ export async function renameProject(projectId: string, _previous: RenameState, f
     if (!response.ok) throw new Error(`Rename project returned ${response.status}.`);
     saved = parseProject(await response.json()).name;
   } catch (error) {
-    console.error("Rename project failed", error);
+    console.error("Rename project failed", errorSummary(error));
     return { name, error: failed, saved: false };
   }
   revalidatePath(`/projects/${projectId}`, "layout");
@@ -81,7 +82,7 @@ export async function archiveProject(projectId: string): Promise<ArchiveState> {
     if (response.status === 403) return { error: MANAGERS_ONLY };
     if (!response.ok) throw new Error(`Archive project returned ${response.status}.`);
   } catch (error) {
-    console.error("Archive project failed", error);
+    console.error("Archive project failed", errorSummary(error));
     return { error: failed };
   }
   revalidatePath("/projects");

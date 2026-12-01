@@ -9,6 +9,7 @@ import { problemDetail } from "@/lib/evidence";
 import { fieldError, isUuid, parseMembers, parseProject } from "@/lib/projects";
 import { parseRequirement } from "@/lib/requirements";
 import { requireTeamSession } from "@/lib/teams";
+import { errorSummary } from "@/lib/error-summary";
 
 /** `changed` counts successful saves, so a form can reset itself; `notice` reports a saved comment whose emails failed. */
 export type CommentState = { error: string | null; changed: number; notice?: string };
@@ -77,7 +78,7 @@ export async function addComment(
     if (response.status === 409 || response.status === 429) return fail(problemDetail(await response.json()) ?? failed);
     if (!response.ok) throw new Error(`Add comment returned ${response.status}.`);
   } catch (error) {
-    console.error("Add comment failed", error);
+    console.error("Add comment failed", errorSummary(error));
     return fail(failed);
   }
   // The comment is saved from here on, so nothing below may report it as failed, which would invite a duplicate.
@@ -110,7 +111,7 @@ export async function editComment(
     if (response.status === 404) return fail("This comment is no longer available.");
     if (!response.ok) throw new Error(`Edit comment returned ${response.status}.`);
   } catch (error) {
-    console.error("Edit comment failed", error);
+    console.error("Edit comment failed", errorSummary(error));
     return fail(failed);
   }
   revalidatePath(detailPath(projectId, requirementId), "layout");
@@ -132,7 +133,7 @@ export async function deleteComment(
     // Already deleted, for example by someone else: show the thread as it is now.
     if (!response.ok && response.status !== 404) throw new Error(`Delete comment returned ${response.status}.`);
   } catch (error) {
-    console.error("Delete comment failed", error);
+    console.error("Delete comment failed", errorSummary(error));
     return fail(failed);
   }
   revalidatePath(detailPath(projectId, requirementId), "layout");
