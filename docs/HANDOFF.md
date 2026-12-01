@@ -15,8 +15,11 @@ handoffs, newest first, are in docs/handoff/archive/2026-09-19-to-2026-11-29.md.
   (ADR-068), and the predefined verification (ADR-070).
 - Jira: epics F1 to F7 are Done. F8, personal settings, help, and getting started (SPEC-52 to
   SPEC-63), is in progress: project settings point to the team (US-46, ADR-071), signed-in
-  sessions (US-41, ADR-072), the integrations overview (US-42, ADR-073), and the getting started
-  checklist (US-44, ADR-074) are merged; the rest are on their own branches. The Kanban board (SPEC-36 to SPEC-43) belongs to a teammate.
+  sessions (US-41, ADR-072), the integrations overview (US-42, ADR-073), the getting started
+  checklist (US-44, ADR-074), Preferences (US-37, ADR-075), Help (US-36, ADR-079), and the comment
+  email setting (US-39, ADR-080) are merged. Project Settings history (US-45, ADR-091) sits alongside
+  the project audit trail and Inbox. Accessibility, theme, and Your data are the remaining F8
+  stories. The Kanban board (SPEC-36 to SPEC-43) belongs to a teammate.
 - Every merge to `main` runs CI, which applies pending migrations and deploys the API
   (ADR-044). Apply nothing to Supabase by hand.
 - The GitHub App has "Actions: Read and write" (ADR-070), accepted on its installations
@@ -33,8 +36,10 @@ handoffs, newest first, are in docs/handoff/archive/2026-09-19-to-2026-11-29.md.
   large requirement can approach Vercel's 60-second limit.
 - A pull request lists its first 100 commits (ADR-034); a release comparison is refused above
   300 linked changes (ADR-066).
-- Comment emails have no opt-out (F8, US-39, adds one), no digest, and no rate limit (ADR-059).
-- About 16 pages still render `ScaffoldPage` placeholders; My reviews (ADR-083), Unlinked activity (ADR-087), project Reviews (ADR-088), the project Verification pages (ADR-089), and project Insights (ADR-090) no longer do.
+- Each user can turn comment emails off in Notification settings (ADR-080). Comment emails are
+  sent individually and have no rate limit (ADR-059).
+- Fifteen pages still render `ScaffoldPage`. Two of them are F8 settings pages, Accessibility and
+  Your data. Project Settings history is connected (ADR-091).
 - Post-deploy checks named in earlier handoffs that this file can't confirm: the Grafana
   service-health dashboard import and uptime checks (2026-11-25), the visitor-IP hashing
   variable on Vercel (2026-11-25), and one end-to-end verification run on a real repository

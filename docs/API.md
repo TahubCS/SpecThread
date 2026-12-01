@@ -44,6 +44,7 @@ Observers get 403 with "Your role on this team can read this project but not cha
 | PATCH | `/projects/{projectId}` | team Owner/Admin | `{ name }` | 200 `Project` |
 | POST | `/projects/{projectId}/archive` | team Owner/Admin | | 200 `Project` (idempotent) |
 | POST | `/projects/{projectId}/restore` | team Owner/Admin | | 200 `Project` (idempotent) |
+| GET | `/projects/{projectId}/settings/history` | member | | 200 `ProjectEvent[]` for the project, newest first, including archived projects (ADR-091) |
 | GET | `/teams/{teamId}/projects` | team member | query `archived=true` for archive; default false | 200 `Project[]`, by name then ID |
 | GET | `/projects/{projectId}/requirements` | member | query `archived=true` for archived only; default active only; `milestone=` for one label | 200 `RequirementSummary[]` (oldest first) |
 | POST | `/projects/{projectId}/requirements` | editor | `{ title, description?, acceptanceCriteria, documentIds?, milestone? }` | 201 `Requirement` |
@@ -57,7 +58,7 @@ Observers get 403 with "Your role on this team can read this project but not cha
 | POST | `/requirements/{requirementId}/follow-ups` | editor | `{ originalRequirementId }` | 201 `FollowUpLink` |
 | DELETE | `/requirements/{requirementId}/follow-ups/{originalRequirementId}` | editor | | 204 |
 | GET | `/requirements/{requirementId}/events` | member | | 200 `RequirementEvent[]`, newest first (ADR-065) |
-| GET | `/projects/{projectId}/audit` | member | | 200 `AuditEntry[]`, the newest 200 across the project, newest first (ADR-065) |
+| GET | `/projects/{projectId}/audit` | member | | 200 `AuditEntry[]`, the newest 200 across the project, including its settings changes (ADR-065, ADR-091) |
 | GET | `/projects/{projectId}/releases` | member | | 200 `ProjectRelease[]`, newest deployment first (ADR-066) |
 | POST | `/projects/{projectId}/releases` | Owner, Admin, Member | `{ tag, environment, deployedOn }` | 201 `ProjectRelease` (400 on a field, including a tag GitHub has no published release for; 409 without a repository, archived, already recorded for that environment, more than 300 changes to compare, or the repository changing; 502/503 GitHub) |
 | GET | `/releases/{releaseId}` | member | | 200 `ProjectRelease` |
@@ -266,16 +267,26 @@ type RequirementEvent = {
   version: number | null; changes: ("title" | "description" | "criteria" | "documents")[] | null;
   milestone: string | null; actor: string; occurredAt: string;
 };
+// A project settings change (ADR-091). Names are set on renames and the repository's full name
+// on connects and disconnects. actorName is the account's current display name.
+type ProjectChange = {
+  actorName: string; oldName: string | null; newName: string | null; repository: string | null;
+};
+type ProjectEvent = {
+  id: string; actor: string; occurredAt: string; projectChange: ProjectChange;
+  action: "created" | "renamed" | "archived" | "restored" | "connected" | "disconnected";
+};
 // One entry of a project's audit trail. area says which record it comes from; action is that
-// record's own action (for "decision", the decision). Comment text is never included.
+// record's own action (for "decision", the decision). Comment activity has no comment text.
 type AuditEntry = {
-  id: string; requirementId: string; requirementTitle: string;
-  area: "requirement" | "evidence" | "decision" | "follow_up" | "comment";
+  id: string; requirementId: string | null; requirementTitle: string | null; // null for project_settings
+  area: "requirement" | "evidence" | "decision" | "follow_up" | "comment" | "project_settings";
   action: string; actor: string; occurredAt: string;
   version: number | null;            // requirement: version after the change; decision: version decided on
   changes: RequirementEvent["changes"]; milestone: string | null; // requirement
   label: string | null; title: string | null; // evidence: the link as it was
   otherRequirementTitle: string | null; // evidence moves: the other side; follow_up: the original requirement
+  projectChange: ProjectChange | null; // ADR-091; absent on older API responses
 };
 // A published GitHub release recorded as deployed to an environment (ADR-066). tag, name, url,
 // sha, author, prerelease, and publishedAt are GitHub's. environment is 1 to 50 characters;
@@ -494,10 +505,14 @@ remain 401, and an account without a user row remains 403. Project access follow
 
 Change histories kept: criteria versions (ADR-051), acceptance decisions (ADR-038), follow-up
 link changes (ADR-052), evidence link changes (ADR-054, ADR-056), comment changes (ADR-059),
-and requirement changes (ADR-065). `GET /projects/{projectId}/audit` merges requirement
-changes, evidence link changes, decisions, follow-up changes, and comment activity into one
-audit trail, newest first (ADR-065). Team, membership, and project settings changes are not
-recorded there.
+requirement changes (ADR-065), and project settings changes (ADR-091). `GET
+/projects/{projectId}/audit` merges these records (except criteria versions, which are read through
+their own endpoints) into one trail, newest first. `GET /projects/{projectId}/settings/history`
+lists the project settings changes without the audit trail's 200-entry cap. It records creation,
+renames, archive and restore, and repository connects and disconnects. Project changes and events
+are saved in the same transaction. Saving the same name, repeating archive or restore, or
+disconnecting an empty connection creates no event. Every current team member can read either
+history, including for archived projects. Both histories are read-only.
 
 
 Team management uses authenticated server actions. Role changes require explicit

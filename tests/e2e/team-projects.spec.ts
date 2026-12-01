@@ -17,11 +17,12 @@ test.beforeEach(async ({ context }) => {
   runSql(`INSERT INTO teams(id,name,description,owner_user_id) VALUES ('${teamId}','Project team','Our projects','${session.userId}');
     INSERT INTO team_members(team_id,user_id) VALUES ('${teamId}','${session.userId}');`);
 });
-test.afterEach(() => {
+test.afterEach(async () => {
   if (runSql && teamId) runSql(`DELETE FROM acceptance_criteria WHERE requirement_id IN (SELECT id FROM requirements WHERE project_id IN (SELECT id FROM projects WHERE team_id='${teamId}'));
     DELETE FROM requirements WHERE project_id IN (SELECT id FROM projects WHERE team_id='${teamId}');
+    DELETE FROM project_events WHERE project_id IN (SELECT id FROM projects WHERE team_id='${teamId}');
     DELETE FROM projects WHERE team_id='${teamId}';`);
-  session?.remove();
+  await session?.remove();
 });
 
 test("team Projects shows only its active projects and the archive shows only its archived projects", async ({ page }, testInfo) => {
@@ -61,6 +62,9 @@ test("team Projects shows only its active projects and the archive shows only it
   await expect(page.getByRole("heading", { name: "No archived projects" })).toBeVisible();
   await page.getByRole("link", { name: "Back to projects" }).click();
   await expect(table.getByRole("link", { name: "Old billing" })).toBeVisible();
+  await page.goto(`/projects/${archived}/settings/audit`);
+  await expect(page.getByRole("list", { name: "Settings history" })).toContainText("Restored the project");
+  await page.goto(`/teams/${teamId}/projects`);
   await table.getByRole("link", { name: "Checkout" }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${active}$`));
 });
@@ -91,7 +95,11 @@ test("archive restoration is hidden from Members and rechecks an Admin's current
     await page.getByRole("button", { name: "Restore", exact: true }).click();
     await dialog.getByRole("button", { name: "Restore project", exact: true }).click();
     await expect(page.getByRole("heading", { name: "No archived projects" })).toBeVisible();
-  } finally { admin.remove(); member.remove(); }
+  } finally {
+    runSql(`DELETE FROM project_events WHERE project_id='${project}';`);
+    await admin.remove();
+    await member.remove();
+  }
 });
 
 test("team project and archive pages conceal data from another account", async ({ page, context }) => {
