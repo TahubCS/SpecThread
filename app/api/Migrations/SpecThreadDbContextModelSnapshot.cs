@@ -1713,6 +1713,13 @@ namespace SpecThread.Api.Migrations
                         .HasColumnType("text")
                         .HasColumnName("user_id");
 
+                    b.Property<string>("ReduceMotion")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("system")
+                        .HasColumnName("reduce_motion");
+
                     b.Property<bool>("ShowArchivedRequirements")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -1730,6 +1737,13 @@ namespace SpecThread.Api.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("start_team_id");
 
+                    b.Property<string>("TextSize")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("default")
+                        .HasColumnName("text_size");
+
                     b.Property<string>("Theme")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -1744,6 +1758,12 @@ namespace SpecThread.Api.Migrations
                         .HasDefaultValue("UTC")
                         .HasColumnName("time_zone");
 
+                    b.Property<bool>("UnderlineLinks")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("underline_links");
+
                     b.Property<DateTime>("UpdatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -1756,7 +1776,11 @@ namespace SpecThread.Api.Migrations
 
                     b.ToTable("user_preferences", "public", t =>
                         {
+                            t.HasCheckConstraint("ck_user_preferences_reduce_motion", "reduce_motion IN ('system', 'always', 'never')");
+
                             t.HasCheckConstraint("ck_user_preferences_start_page", "start_page IN ('dashboard', 'projects', 'team') AND (start_page = 'team') = (start_team_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_user_preferences_text_size", "text_size IN ('default', 'large', 'larger')");
 
                             t.HasCheckConstraint("ck_user_preferences_theme", "theme IN ('light', 'dark', 'system')");
 

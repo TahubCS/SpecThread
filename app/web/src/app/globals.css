@@ -50,3 +50,23 @@ footer { max-width: 1000px; margin: auto; padding: 24px; width: 100%; color: lig
 .details dt { font-weight: 600; }
 .details dd { margin: 0; overflow-wrap: anywhere; }
 .method-list > li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid light-dark(#eee, #292929); }
+
+:root[data-text-size="large"] { font-size: 112.5%; }
+:root[data-text-size="larger"] { font-size: 125%; }
+:root[data-underline-links] a[href] { text-decoration-line: underline !important; }
+:root[data-motion="always"] *,
+:root[data-motion="always"] *::before,
+:root[data-motion="always"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="never"]) *,
+  :root:not([data-motion="never"]) *::before,
+  :root:not([data-motion="never"]) *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

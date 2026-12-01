@@ -38,7 +38,7 @@ async function as(request: APIRequestContext, sub: string) {
   };
 }
 
-const defaults = { theme: "light", timeZone: "UTC", startPage: "dashboard", startTeamId: null, showArchivedRequirements: false, updatedAt: null };
+const defaults = { reduceMotion: "system", textSize: "default", underlineLinks: false, theme: "light", timeZone: "UTC", startPage: "dashboard", startTeamId: null, showArchivedRequirements: false, updatedAt: null };
 
 test("preferences start at the defaults and are saved, read back, and kept per user", async ({ request }) => {
   const ana = await as(request, "ana");
@@ -121,6 +121,30 @@ test("the time zone list is the server's own, UTC first, and every listed zone c
   }
   await ben.put("/me/preferences", { timeZone: "UTC", startPage: "dashboard", startTeamId: null, showArchivedRequirements: false });
   expect((await request.get(`${api.baseURL}/time-zones`)).status()).toBe(401);
+});
+
+test("the theme is account-scoped and older preference saves preserve it", async ({ request }) => {
+  const ana = await as(request, "ana");
+  const ben = await as(request, "ben");
+  const previous = await (await ana.get("/me/preferences")).json();
+  expect((await ana.put("/me/preferences", { ...previous, theme: "sepia" })).status()).toBe(400);
+  expect((await ana.put("/me/preferences", { ...previous, theme: "dark" })).status()).toBe(200);
+  const { timeZone, startPage, startTeamId, showArchivedRequirements } = previous;
+  expect((await ana.put("/me/preferences", { timeZone, startPage, startTeamId, showArchivedRequirements })).status()).toBe(200);
+  expect(await (await ana.get("/me/preferences")).json()).toMatchObject({ theme: "dark" });
+  expect(await (await ben.get("/me/preferences")).json()).toMatchObject({ theme: "light" });
+});
+
+test("accessibility writes only the caller's display settings and rejects invalid values", async ({ request }) => {
+  const ana = await as(request, "ana");
+  const ben = await as(request, "ben");
+  const previous = await (await ana.get("/me/preferences")).json();
+  const other = await (await ben.get("/me/preferences")).json();
+  const settings = { reduceMotion: "always", textSize: "larger", underlineLinks: true };
+  expect((await ana.put("/me/preferences/accessibility", { ...settings, textSize: "huge" })).status()).toBe(400);
+  expect((await ana.put("/me/preferences/accessibility", settings)).status()).toBe(204);
+  expect(await (await ana.get("/me/preferences")).json()).toEqual({ ...previous, ...settings, updatedAt: expect.any(String) });
+  expect(await (await ben.get("/me/preferences")).json()).toEqual(other);
 });
 
 test("the migration protects and constrains the table, and its rollback removes only it", async () => {

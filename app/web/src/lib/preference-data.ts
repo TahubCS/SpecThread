@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { requestSession } from "./teams";
 import { cache } from "react";
 import { apiFetch } from "./api";
-import { DEFAULT_PREFERENCES, parsePreferences, parseTimeZones, isTheme, THEME_COOKIE, type Theme, type Preferences } from "./preferences";
+import { DEFAULT_PREFERENCES, parsePreferences, parseTimeZones, isTheme, THEME_COOKIE, type Preferences } from "./preferences";
 import { usableTimeZone } from "./projects";
 
 /** The signed-in user's preferences, read once per render. Throws when they can't be read. */
@@ -39,12 +39,12 @@ export async function getTimeZone(): Promise<string> {
 }
 
 /** Account settings win over the device cookie, which also carries the theme to signed-out pages. */
-export async function displayTheme(): Promise<Theme> {
+export async function displayAppearance() {
   const deviceTheme = (await cookies()).get(THEME_COOKIE)?.value;
   try {
-    if (await requestSession()) return (await getPreferences()).theme;
+    if (await requestSession()) return await getPreferences();
   } catch {
     console.warn("Reading display preferences failed.");
   }
-  return isTheme(deviceTheme) ? deviceTheme : "light";
+  return { ...DEFAULT_PREFERENCES, theme: isTheme(deviceTheme) ? deviceTheme : "light" };
 }

@@ -586,23 +586,28 @@ recording invitation secrets. Project management writes share the team transacti
 lock with role/removal/transfer changes and construct their response before commit,
 so concurrent revocation cannot commit a write and then fail its membership read.
 
-## Preferences (ADR-075)
+## Preferences (ADR-075, ADR-093)
 
 | Method | Path | Who | Body | Success |
 |---|---|---|---|---|
 | GET | `/me/preferences` | any signed-in user | | 200 `Preferences`; the defaults until first saved |
-| PUT | `/me/preferences` | existing account | `{ timeZone, startPage, startTeamId, showArchivedRequirements }` | 200 `Preferences` |
+| PUT | `/me/preferences` | existing account | `{ timeZone, startPage, startTeamId, showArchivedRequirements, theme? }` | 200 `Preferences` |
+| PUT | `/me/preferences/accessibility` | existing account | `{ reduceMotion, textSize, underlineLinks }` | 204 |
 | GET | `/time-zones` | any signed-in user | | 200 `string[]`: the IANA zones this server accepts, UTC first |
 
 `Preferences` is `{ timeZone, startPage: "dashboard" | "projects" | "team", startTeamId: uuid | null,
-showArchivedRequirements: boolean, updatedAt: string | null }`. Defaults are UTC, dashboard, no
-team, false, and a null `updatedAt`. A caller only ever reads and writes their own. PUT replaces
-every value and answers 400 with field errors for a zone that isn't an IANA name this server
+showArchivedRequirements: boolean, theme: "light" | "dark" | "system",
+reduceMotion: "system" | "always" | "never", textSize: "default" | "large" | "larger",
+underlineLinks: boolean, updatedAt: string | null }`. Defaults are UTC, Dashboard, no team,
+archived items hidden, Light, system motion, default text size, standard link styling, and a null
+`updatedAt`. A caller only ever reads and writes their own. The Preferences PUT replaces the
+submitted Preferences fields, keeps the current theme when omitted, and answers 400 with field errors for a zone that isn't an IANA name this server
 knows (Windows names such as "Eastern Standard Time" are refused), a start page other than the
 three, `startTeamId` missing for `team`, given otherwise, or not one of the caller's teams, and a
 missing `showArchivedRequirements`; 403 when the token's user has no account record. The save is
 one upsert, so concurrent first saves don't conflict. GET answers `dashboard` with a null team
-when the stored team is one the caller has left.
+when the stored team is one the caller has left. The accessibility PUT validates and replaces
+only its three fields, leaving theme and other preferences intact.
 
 ## Notification settings (ADR-080)
 
@@ -617,3 +622,11 @@ missing or null (a value of another type fails request binding, also 400) and 40
 token's user has no account record. The save is one upsert. `ProjectMember.commentEmails` says
 whether each member wants comment emails, so the web server action that sends them (ADR-059)
 skips those who don't.
+
+## Personal data (ADR-094)
+
+`GET /me/data` returns a private, uncached JSON object for the signed-in caller. The
+document contains `profile`, `signInMethods`, `memberships`, `preferences` (including
+comment emails), `comments`, and `decisions`. The API looks up every category by the
+JWT subject. No user ID is accepted in the path or request body. The web download uses
+`/api/me/data` and the filename `specthread-personal-data.json`.

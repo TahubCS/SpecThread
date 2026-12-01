@@ -21,6 +21,7 @@ internal static partial class PreferenceEndpoints
         var preferences = app.MapGroup("/me/preferences").WithTags("Preferences").WithMetadata(ProjectEndpoints.Unauthorized);
         preferences.MapGet("/", Get).WithName("GetPreferences");
         preferences.MapPut("/", Save).WithName("SavePreferences").ProducesProblem(StatusCodes.Status403Forbidden);
+        preferences.MapPut("/accessibility", SaveAccessibility).WithName("SaveAccessibility").ProducesProblem(StatusCodes.Status403Forbidden);
         app.MapGet("/time-zones", TimeZones).WithTags("Preferences").WithName("ListTimeZones").WithMetadata(ProjectEndpoints.Unauthorized);
     }
 
@@ -41,11 +42,12 @@ internal static partial class PreferenceEndpoints
     {
         var userId = user.CallerId();
         var saved = await db.UserPreferences.AsNoTracking().SingleOrDefaultAsync(p => p.UserId == userId, cancel);
-        if (saved is null) return TypedResults.Ok(new PreferencesResponse(DefaultTimeZone, "dashboard", null, false, null, "light"));
+        if (saved is null) return TypedResults.Ok(new PreferencesResponse(DefaultTimeZone, "dashboard", null, false, null, "light", "system", "default", false));
         // A team the caller has left no longer opens: the start page falls back to the dashboard.
         var team = saved.StartTeamId is { } teamId && await TeamEndpoints.ForCaller(db, userId).AnyAsync(t => t.Id == teamId, cancel);
         return TypedResults.Ok(new PreferencesResponse(saved.TimeZone, team || saved.StartPage != "team" ? saved.StartPage : "dashboard",
-            team ? saved.StartTeamId : null, saved.ShowArchivedRequirements, saved.UpdatedAt, saved.Theme));
+            team ? saved.StartTeamId : null, saved.ShowArchivedRequirements, saved.UpdatedAt, saved.Theme,
+            saved.ReduceMotion, saved.TextSize, saved.UnderlineLinks));
     }
 
     private static async Task<Results<Ok<PreferencesResponse>, ValidationProblem, ProblemHttpResult>> Save(
@@ -82,10 +84,39 @@ internal static partial class PreferenceEndpoints
                 theme = CASE WHEN {request.Theme is not null} THEN EXCLUDED.theme ELSE user_preferences.theme END
             """, cancel);
         var saved = await db.UserPreferences.AsNoTracking().SingleAsync(p => p.UserId == userId, cancel);
-        return TypedResults.Ok(new PreferencesResponse(saved.TimeZone, saved.StartPage, saved.StartTeamId, saved.ShowArchivedRequirements, saved.UpdatedAt, saved.Theme));
+        return TypedResults.Ok(new PreferencesResponse(saved.TimeZone, saved.StartPage, saved.StartTeamId, saved.ShowArchivedRequirements, saved.UpdatedAt, saved.Theme,
+            saved.ReduceMotion, saved.TextSize, saved.UnderlineLinks));
     }
+    private static async Task<Results<NoContent, ValidationProblem, ProblemHttpResult>> SaveAccessibility(
+        SaveAccessibilityRequest request, ClaimsPrincipal user, SpecThreadDbContext db, CancellationToken cancel)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (request.ReduceMotion is not ("system" or "always" or "never"))
+            errors["reduceMotion"] = ["Choose how to reduce motion."];
+        if (request.TextSize is not ("default" or "large" or "larger"))
+            errors["textSize"] = ["Choose a text size."];
+        if (request.UnderlineLinks is null)
+            errors["underlineLinks"] = ["Choose whether to underline links."];
+        if (errors.Count > 0) return TypedResults.ValidationProblem(errors);
+
+        var userId = user.CallerId();
+        if (!await db.Set<AuthUser>().AnyAsync(u => u.Id == userId, cancel))
+            return TypedResults.Problem("The signed-in user has no account record.", statusCode: StatusCodes.Status403Forbidden);
+
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO public.user_preferences (user_id, reduce_motion, text_size, underline_links, updated_at)
+            VALUES ({userId}, {request.ReduceMotion}, {request.TextSize}, {request.UnderlineLinks}, now())
+            ON CONFLICT (user_id) DO UPDATE SET reduce_motion = EXCLUDED.reduce_motion,
+                text_size = EXCLUDED.text_size, underline_links = EXCLUDED.underline_links, updated_at = EXCLUDED.updated_at
+            """, cancel);
+        return TypedResults.NoContent();
+    }
+
 }
 
-internal sealed record PreferencesResponse(string TimeZone, string StartPage, Guid? StartTeamId, bool ShowArchivedRequirements, DateTime? UpdatedAt, string Theme);
+internal sealed record PreferencesResponse(string TimeZone, string StartPage, Guid? StartTeamId, bool ShowArchivedRequirements, DateTime? UpdatedAt, string Theme,
+    string ReduceMotion, string TextSize, bool UnderlineLinks);
 
 internal sealed record SavePreferencesRequest(string? TimeZone, string? StartPage, Guid? StartTeamId, bool? ShowArchivedRequirements, string? Theme);
+
+internal sealed record SaveAccessibilityRequest(string? ReduceMotion, string? TextSize, bool? UnderlineLinks);

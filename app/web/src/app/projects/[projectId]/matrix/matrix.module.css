@@ -1,7 +1,7 @@
 .filter { margin: 12px 0 16px; }
 .frame { overflow-x: auto; border: 1px solid var(--app-line); border-radius: 8px; }
 .frame:focus-visible { outline: 2px solid light-dark(#51418b, #b5a9f5); outline-offset: 2px; }
-.matrix { width: 100%; min-width: 760px; border-collapse: collapse; text-align: left; font-size: 13px; }
+.matrix { width: 100%; min-width: 760px; border-collapse: collapse; text-align: left; font-size: 0.8125rem; }
 .matrix caption { padding: 12px; text-align: left; color: var(--app-text-2); }
 .matrix :is(th, td) { padding: 10px; border-top: 1px solid var(--app-line); vertical-align: top; }
 .matrix td { white-space: nowrap; }

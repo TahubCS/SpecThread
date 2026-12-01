@@ -712,6 +712,23 @@ rollout, the new web shows a Settings history unavailable message if the previou
 app/api` or applying the rollback script. This deletes project events. Back up the table first to
 retain the full record. Reapplying backfills only project creations and then-current connections.
 
+## Account display preferences migrations
+
+`UserTheme` and `UserAccessibility` add four columns to the existing restricted
+`user_preferences` table. Existing accounts receive the same defaults as new accounts.
+The browser and schema test setup applies the generated SQL after `ProjectEvents`.
+
+Regenerate test SQL after a Release build with a design-time database configuration:
+
+```sh
+dotnet ef migrations script ProjectEvents UserTheme --project app/api --configuration Release --no-build -o docs/schema/user-theme.sql
+dotnet ef migrations script UserTheme UserAccessibility --project app/api --configuration Release --no-build -o docs/schema/user-accessibility.sql
+```
+
+Rollback requires reverting the application releases first, then migrating to
+`ProjectEvents`. Export or back up the preference rows first if the display choices need
+to be retained.
+
 ## Supabase tooling
 
 ```sh

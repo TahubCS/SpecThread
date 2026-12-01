@@ -12,7 +12,22 @@ export function isTheme(value: unknown): value is Theme {
   return value === "light" || value === "dark" || value === "system";
 }
 
-export type Preferences = {
+export type ReduceMotion = "system" | "always" | "never";
+export type TextSize = "default" | "large" | "larger";
+
+export const DEFAULT_ACCESSIBILITY = { reduceMotion: "system", textSize: "default", underlineLinks: false } as const;
+
+export function isReduceMotion(value: unknown): value is ReduceMotion {
+  return value === "system" || value === "always" || value === "never";
+}
+
+export function isTextSize(value: unknown): value is TextSize {
+  return value === "default" || value === "large" || value === "larger";
+}
+
+export type Accessibility = { reduceMotion: ReduceMotion; textSize: TextSize; underlineLinks: boolean };
+
+export type Preferences = Accessibility & {
   theme: Theme;
   timeZone: string;
   startPage: StartPage;
@@ -22,7 +37,7 @@ export type Preferences = {
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
-  theme: "light", timeZone: "UTC", startPage: "dashboard", startTeamId: null, showArchivedRequirements: false, updatedAt: null,
+  ...DEFAULT_ACCESSIBILITY, theme: "light", timeZone: "UTC", startPage: "dashboard", startTeamId: null, showArchivedRequirements: false, updatedAt: null,
 };
 
 const isStartPage = (value: unknown): value is StartPage => value === "dashboard" || value === "projects" || value === "team";
@@ -40,6 +55,9 @@ export function parsePreferences(value: unknown): Preferences {
   }
   return {
     theme: isTheme(item.theme) ? item.theme : "light",
+    reduceMotion: isReduceMotion(item.reduceMotion) ? item.reduceMotion : "system",
+    textSize: isTextSize(item.textSize) ? item.textSize : "default",
+    underlineLinks: item.underlineLinks === true,
     timeZone: item.timeZone, startPage: item.startPage, startTeamId: item.startTeamId as string | null,
     showArchivedRequirements: item.showArchivedRequirements, updatedAt: item.updatedAt as string | null,
   };
