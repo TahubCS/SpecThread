@@ -156,6 +156,8 @@ Source: MVP scope. Acceptance criteria (ADR-070): only the predefined verificati
 run, and arbitrary tests are out of scope; the result, time, and run log are stored as evidence on
 the linked requirement. The verification runs in the project's own GitHub Actions, not on
 SpecThread's servers.
+Every member also reads the project's newest runs across all requirements, counted by outcome,
+and each run's own page (ADR-089, US-56).
 
 Story: milestone progress toward sign-off
 

@@ -65,6 +65,8 @@ Observers get 403 with "Your role on this team can read this project but not cha
 | GET | `/projects/{projectId}/verification` | member | | 200 `VerificationSettings` (ADR-070) |
 | PUT | `/projects/{projectId}/verification` | team Owner, Admin | `{ workflow, branch }` | 200 `VerificationSettings` once GitHub confirms the workflow exists and is active (400 on a field; 409 no repository, disabled, archived) |
 | DELETE | `/projects/{projectId}/verification` | team Owner, Admin | | 204; recorded runs stay |
+| GET | `/projects/{projectId}/verification/runs` | member | | 200 `{ runs: ProjectVerificationRun[], more }`, newest first across the project's requirements, at most 100 (ADR-089) |
+| GET | `/projects/{projectId}/verification/runs/{runId}` | member | | 200 `ProjectVerificationRun`; 404 when the run isn't in this project |
 | POST | `/github/webhooks` | anonymous; signed by GitHub | the GitHub App's webhook delivery | 202 (refreshes are queued; other events and unlinked items are ignored), 400 when the body isn't JSON, 401 without a valid `X-Hub-Signature-256`, 413 over 1 MB, 503 when `GitHub:WebhookSecret` isn't set (ADR-086) |
 | GET | `/requirements/{requirementId}/verification-runs` | member | | 200 `VerificationRun[]`, newest first, at most 50 |
 | POST | `/requirements/{requirementId}/verification-runs` | Owner, Admin, Member | (body ignored) | 201 `VerificationRun` with status `requested`; 409 not set up, set up for another repository, a run still unfinished, archived, or GitHub refused to start it (kept as `not_started`); 502/503 GitHub |
@@ -302,6 +304,8 @@ type VerificationRun = { id: string; requirementId: string; workflow: string; br
   result: "passed" | "failed" | "cancelled" | "skipped" | "neutral" | "not_started" | null;
   url: string | null; requestedBy: string; requestedAt: string; startedAt: string | null;
   completedAt: string | null; checkedAt: string | null };
+// A run with its requirement, as a project lists it (ADR-089).
+type ProjectVerificationRun = { run: VerificationRun; requirementTitle: string; requirementArchived: boolean };
 // What a PDF export contains (ADR-068). Active requirements only, oldest first; milestone is the
 // trimmed filter, or null for all. latestDecision names the reviewer (not an ID) so the PDF
 // reads on its own; outdated and criteriaChanged as on the requirement list.
