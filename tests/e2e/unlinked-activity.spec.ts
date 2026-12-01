@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { addTestTeamMember, createTestSession, createTestTeam, expect, runTestSql, test } from "./fixtures";
+import { activateWithKeyboard, addTestTeamMember, createTestSession, createTestTeam, expect, expectFitsPhone, runTestSql, test } from "./fixtures";
 import { githubId, setGitHubItems, setGitHubUser, type FakeItem } from "../support/github";
 
 // The Unlinked activity page (US-54, ADR-087): recent issues and pull requests no active requirement
@@ -68,11 +68,13 @@ test("a member sees recent unlinked issues and pull requests and links one to a 
   const choose = page.getByLabel("Link to").first();
   await expect(choose.locator("option")).toHaveText(["Choose a requirement", "Guest checkout", "Saved carts"]);
   await page.screenshot({ path: testInfo.outputPath("unlinked-activity.png"), fullPage: true });
+  await expectFitsPhone(page);
 
   // Linking it to a requirement takes it off the list.
   const form = page.getByRole("form", { name: "Link Issue #4" });
   await form.getByLabel("Link to").selectOption({ label: "Guest checkout" });
-  await form.getByRole("button", { name: "Link" }).click();
+  // Linking works from the keyboard as well as by clicking.
+  await activateWithKeyboard(form.getByRole("button", { name: "Link" }));
   await expect(rows(page)).toHaveCount(2);
   await expect(page.getByText("2 of the 3 most recently updated issues and pull requests are not linked")).toBeVisible();
   await expect(page.getByRole("link", { name: "Issue #4: Guests cannot pay" })).toHaveCount(0);

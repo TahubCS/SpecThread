@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { PDFDocument } from "pdf-lib";
-import { addTestTeamMember, createTestSession, createTestTeam, expect, test } from "./fixtures";
+import { activateWithKeyboard, addTestTeamMember, createTestSession, createTestTeam, expect, expectFitsPhone, test } from "./fixtures";
 
 // Exporting requirements as a PDF (ADR-068, US-22).
 let owner: Awaited<ReturnType<typeof createTestSession>>;
@@ -46,8 +46,10 @@ test("a reviewer downloads one milestone's requirements as a PDF whose links lea
   await expect(client.getByRole("heading", { name: "Export as PDF", level: 1 })).toBeVisible();
   await expect(client.getByLabel("Requirements to include")).toHaveValue("Sprint 1");
   await client.screenshot({ path: testInfo.outputPath("export-page.png") });
+  await expectFitsPhone(client);
 
-  const [download] = await Promise.all([client.waitForEvent("download"), client.getByRole("button", { name: "Download PDF" }).click()]);
+  // The PDF downloads from the keyboard as well as by clicking.
+  const [download] = await Promise.all([client.waitForEvent("download"), activateWithKeyboard(client.getByRole("button", { name: "Download PDF" }))]);
   expect(download.suggestedFilename()).toMatch(/^checkout-sprint-1-\d{4}-\d{2}-\d{2}\.pdf$/);
   const bytes = await readFile((await download.path())!);
   expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");

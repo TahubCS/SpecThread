@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { addTestTeamMember, createTestSession, createTestTeam, expect, test } from "./fixtures";
+import { activateWithKeyboard, addTestTeamMember, createTestSession, createTestTeam, expect, test } from "./fixtures";
 import { clearApiFaults, failApi } from "../support/api-faults";
 
 // My reviews (US-48): the requirements waiting for the signed-in user's decision across projects.
@@ -56,7 +56,8 @@ test("a reviewer sees what waits for their decision across projects, and a decid
   await robert.screenshot({ path: testInfo.outputPath("my-reviews.png"), fullPage: true });
 
   // Each entry opens the requirement, where the decision is recorded; once decided it leaves the list.
-  await waiting("Checkout").filter({ hasText: "Order ships" }).getByRole("link").click();
+  // From the keyboard, as a mouse-free user would.
+  await activateWithKeyboard(waiting("Checkout").filter({ hasText: "Order ships" }).getByRole("link"));
   await expect(robert).toHaveURL(checkout.urls[1]);
   await robert.getByRole("radio", { name: "Accept", exact: true }).check();
   await robert.getByRole("button", { name: "Record decision" }).click();

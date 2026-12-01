@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import { problemDetail } from "@/lib/evidence";
 import { fieldError, isUuid } from "@/lib/projects";
+import { errorSummary } from "@/lib/error-summary";
 import {
   milestoneError, parseRequirement, readMilestoneInput, readRequirementInput, requirementErrors, requirementProblemErrors, type RequirementErrors,
 } from "@/lib/requirements";
@@ -42,7 +43,7 @@ export async function createRequirement(projectId: string, _previous: Requiremen
     if (!response.ok) throw new Error(`Create requirement returned ${response.status}.`);
     requirementId = parseRequirement(await response.json()).id;
   } catch (error) {
-    console.error("Create requirement failed", error);
+    console.error("Create requirement failed", errorSummary(error));
     return failure(failed);
   }
   revalidatePath(`/projects/${projectId}`, "layout");
@@ -82,7 +83,7 @@ export async function updateRequirement(
     if (!response.ok) throw new Error(`Update requirement returned ${response.status}.`);
     parseRequirement(await response.json());
   } catch (error) {
-    console.error("Update requirement failed", error);
+    console.error("Update requirement failed", errorSummary(error));
     return failure(failed);
   }
   revalidatePath(`/projects/${projectId}`, "layout");
@@ -98,7 +99,7 @@ export async function archiveRequirement(projectId: string, requirementId: strin
     if (response.status === 409) return { error: PROJECT_ARCHIVED };
     if (!response.ok) throw new Error(`Archive requirement returned ${response.status}.`);
   } catch (error) {
-    console.error("Archive requirement failed", error);
+    console.error("Archive requirement failed", errorSummary(error));
     return { error: failed };
   }
   revalidatePath(`/projects/${projectId}`, "layout");
@@ -114,7 +115,7 @@ export async function restoreRequirement(projectId: string, requirementId: strin
     if (response.status === 409) return { error: "This project is archived, so its requirements can't be restored." };
     if (!response.ok) throw new Error(`Restore requirement returned ${response.status}.`);
   } catch (error) {
-    console.error("Restore requirement failed", error);
+    console.error("Restore requirement failed", errorSummary(error));
     return { error: failed };
   }
   revalidatePath(`/projects/${projectId}`, "layout");
@@ -143,7 +144,7 @@ export async function setMilestone(
     if (response.status === 409) return fail(problemDetail(await response.json()) ?? failed);
     if (!response.ok) throw new Error(`Set milestone returned ${response.status}.`);
   } catch (error) {
-    console.error("Set milestone failed", error);
+    console.error("Set milestone failed", errorSummary(error));
     return fail(failed);
   }
   revalidatePath(`/projects/${projectId}`, "layout");

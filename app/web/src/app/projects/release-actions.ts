@@ -6,6 +6,7 @@ import { apiFetch } from "@/lib/api";
 import { problemDetail } from "@/lib/evidence";
 import { fieldError, isUuid } from "@/lib/projects";
 import { parseRelease, releaseFormError } from "@/lib/releases";
+import { errorSummary } from "@/lib/error-summary";
 
 export type ReleaseFormState = {
   values: { tag: string; environment: string; deployedOn: string };
@@ -59,7 +60,7 @@ export async function recordRelease(projectId: string, _previous: ReleaseFormSta
     if (!response.ok) throw new Error(`Record release returned ${response.status}.`);
     releaseId = parseRelease(await response.json()).id;
   } catch (error) {
-    console.error("Record release failed", error);
+    console.error("Record release failed", errorSummary(error));
     return { values, errors, error: failed };
   }
   revalidatePath(`/projects/${projectId}`, "layout");
@@ -78,7 +79,7 @@ export async function refreshRelease(projectId: string, releaseId: string): Prom
     if (!response.ok) throw new Error(`Refresh release returned ${response.status}.`);
     parseRelease(await response.json());
   } catch (error) {
-    console.error("Refresh release failed", error);
+    console.error("Refresh release failed", errorSummary(error));
     return { error: failed };
   }
   revalidatePath(`/projects/${projectId}`, "layout");

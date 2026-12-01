@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { addTestTeamMember, createTestSession, createTestTeam, expect, test } from "./fixtures";
+import { activateWithKeyboard, addTestTeamMember, createTestSession, createTestTeam, expect, test } from "./fixtures";
 import { clearApiFaults, failApi } from "../support/api-faults";
 
 // The requirement change record and the project audit trail (ADR-065, US-21).
@@ -36,7 +36,8 @@ test("each change to a requirement shows who made it and when, and the project a
   await page.goto(`${url}/edit`);
   await page.getByLabel("Title").fill("Guest checkout, card only");
   await page.getByLabel("Criterion 1", { exact: true }).fill("Pay by card without an account");
-  await page.getByRole("button", { name: "Save changes" }).click();
+  // From the keyboard, as a mouse-free user would.
+  await activateWithKeyboard(page.getByRole("button", { name: "Save changes" }));
   await expect(page.getByRole("heading", { name: "Guest checkout, card only", level: 1 })).toBeVisible();
   await page.getByLabel("Milestone or sprint").fill("Sprint 4");
   await page.getByRole("button", { name: "Save", exact: true }).click();

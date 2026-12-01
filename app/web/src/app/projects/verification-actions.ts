@@ -5,6 +5,7 @@ import { apiFetch } from "@/lib/api";
 import { problemDetail } from "@/lib/evidence";
 import { fieldError, isUuid } from "@/lib/projects";
 import { parseVerificationRun, parseVerificationRuns, parseVerificationSettings, VERIFICATION_WORKFLOW_PATTERN } from "@/lib/verification";
+import { errorSummary } from "@/lib/error-summary";
 
 export type VerificationSettingsState = {
   values: { workflow: string; branch: string }; errors: { workflow?: string; branch?: string }; error: string | null; saved: boolean;
@@ -43,7 +44,7 @@ export async function saveVerificationSettings(
     if (!response.ok) throw new Error(`Save verification returned ${response.status}.`);
     parseVerificationSettings(await response.json());
   } catch (error) {
-    console.error("Save verification failed", error);
+    console.error("Save verification failed", errorSummary(error));
     return { values, errors, error: failed, saved: false };
   }
   revalidatePath(`/projects/${projectId}`, "layout");
@@ -59,7 +60,7 @@ export async function removeVerificationSettings(projectId: string): Promise<Ver
     if (response.status === 403 || response.status === 409) return { error: problemDetail(await response.json()) ?? failed };
     if (response.status !== 204) throw new Error(`Remove verification returned ${response.status}.`);
   } catch (error) {
-    console.error("Remove verification failed", error);
+    console.error("Remove verification failed", errorSummary(error));
     return { error: failed };
   }
   revalidatePath(`/projects/${projectId}`, "layout");
@@ -83,7 +84,7 @@ export async function startVerificationRun(projectId: string, requirementId: str
     if (!response.ok) throw new Error(`Start verification returned ${response.status}.`);
     parseVerificationRun(await response.json());
   } catch (error) {
-    console.error("Start verification failed", error);
+    console.error("Start verification failed", errorSummary(error));
     return { error: failed };
   }
   revalidatePath(`/projects/${projectId}/requirements/${requirementId}`);
@@ -102,7 +103,7 @@ export async function refreshVerificationRuns(projectId: string, requirementId: 
     if (!response.ok) throw new Error(`Refresh verification returned ${response.status}.`);
     parseVerificationRuns(await response.json());
   } catch (error) {
-    console.error("Refresh verification failed", error);
+    console.error("Refresh verification failed", errorSummary(error));
     return { error: failed };
   }
   revalidatePath(`/projects/${projectId}/requirements/${requirementId}`);
