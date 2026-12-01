@@ -35,8 +35,9 @@ handoffs, newest first, are in docs/handoff/archive/2026-09-19-to-2026-11-29.md.
   300 linked changes (ADR-066).
 - Each user can turn comment emails off in Notification settings (ADR-080). Comment emails are
   sent individually and have no rate limit (ADR-059).
-- Fifteen pages still render `ScaffoldPage`. Two of them are F8 settings pages, Accessibility and
-  Your data. Project Settings history is connected (ADR-091).
+- Six pages still render `ScaffoldPage`: requirement templates, saved views, requirement
+  dependencies, repository sync status, and the F8 settings pages Accessibility and Your data.
+  Placeholders that duplicated finished pages were removed (ADR-092).
 - Post-deploy checks named in earlier handoffs that this file can't confirm: the Grafana
   service-health dashboard import and uptime checks (2026-11-25), the visitor-IP hashing
   variable on Vercel (2026-11-25), and one end-to-end verification run on a real repository
