@@ -7,7 +7,7 @@ import {
   refreshVerificationRuns, removeVerificationSettings, saveVerificationSettings, startVerificationRun, type VerificationSettingsState,
 } from "@/app/projects/verification-actions";
 import { formatDateTime } from "@/lib/projects";
-import { hasUnfinishedRun, verificationRunText, type VerificationRun } from "@/lib/verification";
+import { hasUnfinishedRun, verificationRunNote, verificationRunText, type VerificationRun } from "@/lib/verification";
 
 const external = { target: "_blank", rel: "noreferrer" } as const;
 
@@ -83,6 +83,7 @@ export function VerificationPanel({ projectId, requirementId, runs, people, canR
                 Started by {people[run.requestedBy] ?? "a former member"} on <time dateTime={run.requestedAt}>{formatDateTime(run.requestedAt, timeZone)}</time>
                 {run.completedAt && <> · finished <time dateTime={run.completedAt}>{formatDateTime(run.completedAt, timeZone)}</time></>}
               </p>
+              {verificationRunNote(run) && <p className="evidence-changes">{verificationRunNote(run)}</p>}
             </li>
           ))}
         </ul>

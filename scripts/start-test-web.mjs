@@ -60,6 +60,8 @@ try {
       GitHub__AppId: gitHubAppId,
       GitHub__AppSlug: "specthread-test",
       GitHub__PrivateKey: gitHubKey.privateKey.export({ type: "pkcs1", format: "pem" }),
+      // Browser tests write quickly as one user; tests/schema/rate-limits.spec.ts checks the limits (ADR-097).
+      RateLimits__WritesPerMinute: "100000", RateLimits__CommentsPerMinute: "100000",
     },
     stdio: "inherit",
   });

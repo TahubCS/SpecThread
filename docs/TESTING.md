@@ -116,7 +116,7 @@ currently require network access during the web build.
 ## Current coverage
 
 - Chromium: home/dashboard navigation, keyboard skip link, login/signup navigation,
-  GitHub buttons, labeled dashboard preview tabs and evidence expansion, shared
+  GitHub buttons, the dashboard showing no sample data, shared
   sidebar route transitions, workspace and settings sidebar selection, the profile
   menu (signed out, loading, signed in, and failed log out), and scaffold/auth
   pages at mobile width. Desktop/mobile screenshots are saved inside the ignored
@@ -363,8 +363,13 @@ currently require network access during the web build.
   refreshes the pull request whose commit it ran on, that unsigned, wrongly signed, or forged
   deliveries are refused and change nothing, that the API without the secret answers 503, that
   other events, unlinked items, other repositories and installations, and archived requirements
-  are ignored, and that a body that isn't JSON is refused. `tests/support/api-process.ts` blanks
-  the secret by default.
+  are ignored, and that a body that isn't JSON is refused. It also checks (ADR-093, ADR-095) that
+  `check_suite`, `release`, and `workflow_run` deliveries refresh what they concern (verification
+  runs of active requirements only), that a body over 1 MB is refused with or without a
+  Content-Length, that a delivery repeated under the same `X-GitHub-Delivery` is processed once,
+  and that an API started with the secret asks the fake GitHub to redeliver exactly the failed
+  deliveries of the last three days, across pages. `tests/support/api-process.ts` blanks the
+  secret by default.
 - Evidence thread (ADR-064, US-16 and US-20): tests/api/thread.spec.ts checks
   `buildThread` without a browser: every kind of event oldest first with its wording,
   person, and time; evidence linked after a decision placed after it; GitHub events
@@ -485,12 +490,15 @@ currently require network access during the web build.
   longer has never included; the same tag in another environment; newest deployment first;
   every role reads and outsiders get 404; validation of each field and a tag GitHub doesn't
   have; read-only roles refused; duplicates; a GitHub failure saving nothing; no repository and
-  an archived project; refreshing with a change linked since, keeping who recorded it; a
+  an archived project; a change linked since compared at once and a full refresh finding the
+  same, keeping who recorded it (ADR-095); a pull request merged after recording compared when
+  its requirement is refreshed, meeting the release part; a GitHub failure while comparing a new
+  change leaving the link saved and the release unchanged, compared at the next refresh; a
   different repository; and the migration's RLS, grants, constraints, unique index, and
   rollback. tests/api/releases.spec.ts checks parsing and wording without a browser.
   tests/e2e/releases.spec.ts records through the Releases tab (a missing tag and a GitHub
   failure keep what was typed), reads the release page and the requirement's Deployments,
-  refuses a duplicate, checks phone width, compares again after a new link, an Observer
+  refuses a duplicate, checks phone width, includes a new link without comparing again, an Observer
   reading without recording, and a project without a repository. The migration-history
   counts in evidence, github-repository, and reviews specs include ProjectReleases, and
   tests/e2e/projects.spec.ts lists the Releases tab.
@@ -500,10 +508,12 @@ currently require network access during the web build.
   branch with only the run's ID as input whatever the caller sends, one unfinished run at a
   time, refresh to running and then failed with times and log link, a second passing run,
   Reviewers and Observers refused; a dispatch GitHub refuses (422) or fails (500) kept as
-  not started; a changed repository; an archived requirement; and the migration's RLS,
+  not started; a changed repository; an archived requirement refusing to run or refresh; a
+  run GitHub never lists ending as not started after 30 minutes so another can start
+  (ADR-094); and the migration's RLS,
   grants, constraints, and rollback. The stand-in answers the Actions workflow, dispatch, and
   runs endpoints as GitHub does. tests/api/verification.spec.ts checks parsing, wording, the
-  file-name rule, and the template. tests/e2e/verification.spec.ts sets up the workflow
+  file-name rule, the template, and the note for a run GitHub never listed. tests/e2e/verification.spec.ts sets up the workflow
   (a missing one explained), reads the template, runs it from a requirement, refreshes to
   "Check failed" with the time and log link, an Observer reading without running, phone
   width, and a run GitHub won't start. tests/e2e/projects.spec.ts uses Project activity as its
@@ -677,6 +687,27 @@ team Projects/archive have browser coverage against the disposable database;
 global project flows remain API or scaffold checks owned by Claude. `/health` is liveness, not database
 readiness. `/health/ready` (ADR-061) answers 503 with no detail without a database
 (tests/api/health.spec.ts) and 200 with one (tests/schema/product-api.spec.ts). EF initialization is not proof that live database credentials work.
+
+- Background evidence refresh (ADR-096): tests/schema/evidence.spec.ts checks that
+  `?background=true` answers 202, the status reads updating until the worker saves, then the
+  saved evidence; a GitHub failure reported as 502 in the status; and outsiders and signed-out
+  callers refused. tests/api/evidence-refresh.spec.ts checks the status parser. The browser
+  refresh tests in tests/e2e/evidence.spec.ts run through the background mode unchanged.
+- Rate limits (ADR-097): tests/schema/rate-limits.spec.ts (API on 5150, limits of 8 writes and
+  2 comments a minute) checks a write past the limit refused with 429, Retry-After, and the
+  message, nothing saved; reads and another user unaffected; a signed-out write still 401; and
+  comments limited apart from other writes. Every other API in tests runs with limits of 100000
+  (tests/support/api-process.ts, playwright.config.ts, scripts/start-test-web.mjs).
+- Dashboard (ADR-098): tests/e2e/dashboard.spec.ts checks a Reviewer's waiting requirements
+  with the count and reasons, the owner's changes as recent changes by others, links to My
+  reviews and Inbox, an entry opening its requirement, keyboard focus and phone width, an
+  Observer told they don't decide, and every section explaining a failed read while the page
+  stays usable. tests/api/dashboard-sections.spec.ts checks the first five, the open setup
+  steps, and the setup facts shared with Welcome.
+- Response parsers: tests/api/response-parsers.spec.ts checks the invitation, invitation
+  preview, issued invitation, and notification settings parsers against wrong shapes.
+  `parseTeamProject` is not covered without a browser, because lib/team-projects.ts is
+  server-only.
 
 ## Conventions
 

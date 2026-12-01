@@ -29,8 +29,8 @@ internal static partial class GitHubWebhookEndpoints
     }
 
     private static async Task<IResult> Receive(
-        HttpRequest request, IConfiguration configuration, SpecThreadDbContext db, GitHubWebhookQueue queue, ILoggerFactory loggers,
-        CancellationToken cancel)
+        HttpRequest request, IConfiguration configuration, SpecThreadDbContext db, GitHubWebhookQueue queue, GitHubWebhookDeliveries deliveries,
+        ILoggerFactory loggers, CancellationToken cancel)
     {
         var logger = loggers.CreateLogger("SpecThread.Api.GitHub.Webhooks");
         var secret = configuration["GitHub:WebhookSecret"];
@@ -47,6 +47,12 @@ internal static partial class GitHubWebhookEndpoints
             return TypedResults.Problem("The delivery's signature is missing or wrong.", statusCode: StatusCodes.Status401Unauthorized);
         }
 
+        // A delivery this process already queued is acknowledged without queueing it again, so a
+        // replayed or repeated delivery costs no GitHub reads (ADR-093). Only accepted deliveries are
+        // remembered, so a delivery that failed here is processed when GitHub sends it again.
+        var deliveryId = request.Headers["X-GitHub-Delivery"].ToString();
+        if (deliveries.Seen(deliveryId)) return TypedResults.StatusCode(StatusCodes.Status202Accepted);
+
         var name = request.Headers["X-GitHub-Event"].ToString();
         if (!Handled.Contains(name)) return TypedResults.StatusCode(StatusCodes.Status202Accepted);
         WebhookEvent? delivery;
@@ -59,11 +65,21 @@ internal static partial class GitHubWebhookEndpoints
         {
             return TypedResults.Problem("The delivery isn't JSON.", statusCode: StatusCodes.Status400BadRequest);
         }
-        if (delivery is null) return TypedResults.StatusCode(StatusCodes.Status202Accepted);
+        if (delivery is null)
+        {
+            deliveries.Remember(deliveryId);
+            return TypedResults.StatusCode(StatusCodes.Status202Accepted);
+        }
 
         var work = await FindWorkAsync(db, delivery, cancel);
-        foreach (var item in work) queue.Enqueue(item);
-        logger.LogInformation("GitHub {Event} delivery queued {Count} refreshes.", name, work.Count);
+        var dropped = work.Count(item => queue.Enqueue(item) == GitHubWebhookQueue.Outcome.Dropped);
+        deliveries.Remember(deliveryId);
+        logger.LogInformation("GitHub {Event} delivery queued {Count} refreshes.", name, work.Count - dropped);
+        if (dropped > 0)
+        {
+            // The queue is full: these refreshes are lost until the next delivery or a manual refresh.
+            logger.LogWarning("The webhook queue is full; {Dropped} refreshes from a GitHub {Event} delivery were dropped.", dropped, name);
+        }
         return TypedResults.StatusCode(StatusCodes.Status202Accepted);
     }
 
@@ -102,8 +118,9 @@ internal static partial class GitHubWebhookEndpoints
         return CryptographicOperations.FixedTimeEquals(expected, sent);
     }
 
-    // Reads only the fields the refresh needs. Unexpected shapes are ignored rather than failing
-    // the delivery, since GitHub retries failures and a retry would read the same payload.
+    // Reads only the fields the refresh needs. Unexpected shapes are acknowledged and ignored rather
+    // than failing the delivery: a failed delivery is only sent again by the redelivery sweep
+    // (ADR-093), which would read the same payload. GitHub itself never redelivers on its own.
     private static WebhookEvent? Read(string name, JsonElement root)
     {
         if (Long(Field(Field(root, "repository"), "id")) is not { } repoId) return null;
@@ -216,12 +233,17 @@ internal sealed class GitHubWebhookQueue
     private readonly HashSet<(Guid, bool)> waiting = [];
     private readonly Lock gate = new();
 
-    public void Enqueue(GitHubWebhookWork work)
+    public enum Outcome { Queued, AlreadyWaiting, Dropped }
+
+    // Dropped means the queue was full; the caller logs it (ADR-093).
+    public Outcome Enqueue(GitHubWebhookWork work)
     {
         lock (gate)
         {
-            if (!waiting.Add((work.RequirementId, work.VerificationRuns))) return;
-            if (!channel.Writer.TryWrite(work)) waiting.Remove((work.RequirementId, work.VerificationRuns));
+            if (!waiting.Add((work.RequirementId, work.VerificationRuns))) return Outcome.AlreadyWaiting;
+            if (channel.Writer.TryWrite(work)) return Outcome.Queued;
+            waiting.Remove((work.RequirementId, work.VerificationRuns));
+            return Outcome.Dropped;
         }
     }
 
@@ -235,13 +257,51 @@ internal sealed class GitHubWebhookQueue
     }
 }
 
+// The IDs (X-GitHub-Delivery) of the deliveries this process accepted most recently, so the same
+// delivery is processed once (ADR-093). GitHub gives a redelivery the ID of the delivery it repeats,
+// so a delivery that reached the queue isn't queued again when it is redelivered. Kept in memory
+// and bounded: after a restart, or once an ID is older than the newest Capacity, a repeat is
+// processed again, which only re-reads GitHub.
+internal sealed class GitHubWebhookDeliveries
+{
+    private const int Capacity = 2000;
+    private const int MaxIdLength = 100;
+    private readonly HashSet<string> ids = new(StringComparer.Ordinal);
+    private readonly Queue<string> order = new();
+    private readonly Lock gate = new();
+
+    public bool Seen(string id)
+    {
+        if (!IsUsable(id)) return false;
+        lock (gate) return ids.Contains(id);
+    }
+
+    public void Remember(string id)
+    {
+        if (!IsUsable(id)) return;
+        lock (gate)
+        {
+            if (!ids.Add(id)) return;
+            order.Enqueue(id);
+            if (order.Count > Capacity) ids.Remove(order.Dequeue());
+        }
+    }
+
+    // A missing or oversized header is never remembered, so such deliveries are always processed.
+    private static bool IsUsable(string id) => id.Length is > 0 and <= MaxIdLength;
+}
+
 // Runs the refreshes the webhook queued, one at a time, each in its own scope and database context.
-internal sealed class GitHubWebhookWorker(GitHubWebhookQueue queue, IServiceScopeFactory scopes, ILogger<GitHubWebhookWorker> logger) : BackgroundService
+internal sealed class GitHubWebhookWorker(
+    GitHubWebhookQueue queue, EvidenceRefreshTracker tracker, IServiceScopeFactory scopes, ILoggerFactory loggers, ILogger<GitHubWebhookWorker> logger)
+    : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await foreach (var work in queue.ReadAllAsync(stoppingToken))
         {
+            // Read before GitHub is, so a member's request made after this moment waits for the next refresh (ADR-096).
+            var started = Clock.UtcNow();
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
@@ -257,8 +317,15 @@ internal sealed class GitHubWebhookWorker(GitHubWebhookQueue queue, IServiceScop
                     var outcome = await EvidenceEndpoints.RefreshForWebhookAsync(db, github, work.RequirementId, work.Repository, stoppingToken);
                     if (outcome.Result != EvidenceEndpoints.Recheck.Ready)
                     {
-                        logger.LogWarning("A webhook refresh of linked evidence ended {Result} ({Failure}).", outcome.Result, outcome.Failure);
+                        logger.LogWarning("A background refresh of linked evidence ended {Result} ({Failure}).", outcome.Result, outcome.Failure);
                     }
+                    else
+                    {
+                        // A pull request merged on GitHub is compared with the recorded releases (ADR-095).
+                        await EvidenceEndpoints.CompareRecordedReleasesAsync(db, github, work.Repository, loggers, stoppingToken);
+                    }
+                    var problem = EvidenceEndpoints.ProblemFor(outcome, work.Repository)?.ProblemDetails;
+                    tracker.Finished(work.RequirementId, started, problem?.Status, problem?.Detail);
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -268,7 +335,11 @@ internal sealed class GitHubWebhookWorker(GitHubWebhookQueue queue, IServiceScop
             catch (Exception error)
             {
                 // One failed refresh must not stop the worker; the next delivery or a manual refresh retries it.
-                logger.LogError("A webhook refresh failed with {Error}.", error.GetType().Name);
+                logger.LogError("A background refresh failed with {Error}.", error.GetType().Name);
+                if (!work.VerificationRuns)
+                {
+                    tracker.Finished(work.RequirementId, started, StatusCodes.Status500InternalServerError, "The evidence could not be refreshed. Please try again.");
+                }
             }
         }
     }

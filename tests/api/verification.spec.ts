@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   hasUnfinishedRun, parseVerificationRuns, parseVerificationSettings, VERIFICATION_WORKFLOW_PATTERN, VERIFICATION_WORKFLOW_TEMPLATE,
-  verificationRunText,
+  verificationRunNote, verificationRunText,
 } from "../../app/web/src/lib/verification";
 
 // The predefined verification's parsing and wording (ADR-070, US-15), without a browser.
@@ -47,4 +47,17 @@ test("runs read in the product's words, and only workflow file names are accepte
   expect(VERIFICATION_WORKFLOW_TEMPLATE).toContain("run-name: SpecThread verification ${{ inputs.specthread_run }}");
   expect(VERIFICATION_WORKFLOW_TEMPLATE).toContain("workflow_dispatch:");
   expect(VERIFICATION_WORKFLOW_TEMPLATE).toContain("specthread_run:");
+});
+
+test("a run GitHub never listed is explained, and a run GitHub refused is not", () => {
+  const notStarted = { ...run, status: "completed", result: "not_started", url: null, startedAt: null } as const;
+  // Given up on 30 minutes after it was requested (ADR-094).
+  const expired = { ...notStarted, completedAt: "2026-11-28T10:30:00Z" };
+  expect(verificationRunNote(expired)).toMatch(/^GitHub never showed this run\./);
+  // Refused by GitHub when it was started: no note, the reason was shown then.
+  expect(verificationRunNote({ ...notStarted, completedAt: "2026-11-28T10:00:01Z" })).toBeNull();
+  // Anything GitHub did list, or that hasn't finished, has no note.
+  expect(verificationRunNote({ ...notStarted, result: "passed", url: run.url, startedAt: run.startedAt })).toBeNull();
+  expect(verificationRunNote({ ...expired, url: "https://github.com/acme/web/actions/runs/7" as string | null })).toBeNull();
+  expect(verificationRunNote({ ...expired, status: "requested" as const, result: null, completedAt: null })).toBeNull();
 });

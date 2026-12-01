@@ -30,14 +30,16 @@ handoffs, newest first, are in docs/handoff/archive/2026-09-19-to-2026-11-29.md.
 
 ## Open risks and follow-ups
 
-- Recorded releases on the Releases tab are compared again only by a manual refresh; webhooks
-  refresh linked evidence and verification runs (ADR-086). Webhook refreshes wait in memory, so an
-  API restart drops them until the next delivery or a manual refresh. A first manual refresh of a
-  large requirement can approach Vercel's 60-second limit.
+- Webhook refreshes wait in memory, so an API restart drops those already queued until the next
+  delivery or a manual refresh. Deliveries that failed (timeout, downtime, server error) are asked
+  for again at startup and every 15 minutes, for three days (ADR-093). Recorded releases are
+  compared with new changes as they are linked or refreshed (ADR-095), and the requirement page's
+  refresh runs in the background (ADR-096). Background refresh statuses and per-user rate limits
+  (ADR-097) also live in memory, which assumes one API instance.
 - A pull request lists its first 100 commits (ADR-034); a release comparison is refused above
   300 linked changes (ADR-066).
 - Each user can turn comment emails off in Notification settings (ADR-080). Comment emails are
-  sent individually and have no rate limit (ADR-059).
+  sent individually; each member may post at most 10 comments a minute (ADR-097).
 - Fifteen pages still render `ScaffoldPage`. Two of them are F8 settings pages, Accessibility and
   Your data. Project Settings history is connected (ADR-091).
 - Post-deploy checks named in earlier handoffs that this file can't confirm: the Grafana

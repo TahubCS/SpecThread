@@ -3,7 +3,7 @@ import Link from "next/link";
 import styles from "@/app/welcome/getting-started.module.css";
 import { CheckCircle2, Circle, CircleHelp } from "lucide-react";
 import { loadSetup } from "@/lib/getting-started-data";
-import { progressText, setupSteps, type SetupStep } from "@/lib/getting-started";
+import { progressText, setupFactsOf, setupSteps, type SetupStep } from "@/lib/getting-started";
 
 export const metadata: Metadata = { title: "Welcome" };
 
@@ -18,16 +18,7 @@ function StepStatus({ done }: { done: SetupStep["done"] }) {
  * teams, projects, repositories, and requirements, and links to where it is done. Nothing is stored.
  */
 export default async function WelcomePage() {
-  const { teams, projects, requirements } = await loadSetup("/welcome");
-  const readable = projects.filter(project => project.repository !== "unreadable");
-  const connected = readable.filter(project => project.repository !== null).length;
-  const steps = setupSteps({
-    teams: teams.length,
-    projects: projects.length,
-    connected: connected === 0 && readable.length < projects.length ? null : connected,
-    requirements,
-    firstProjectId: projects.find(project => project.teamRole !== "reviewer" && project.teamRole !== "observer")?.id ?? null,
-  });
+  const steps = setupSteps(setupFactsOf(await loadSetup("/welcome")));
   const finished = steps.every(step => step.done === true);
   return (
     <div className="scaffold-page account-page">

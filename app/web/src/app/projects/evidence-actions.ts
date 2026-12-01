@@ -3,13 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { apiFetch } from "@/lib/api";
 import {
-  EVIDENCE_SEARCH_MAX, evidenceReferenceError, parseEvidence, parseEvidenceList, parseEvidenceSearch, parseEvidenceSuggestions, problemDetail,
+  EVIDENCE_SEARCH_MAX, evidenceReferenceError, parseEvidence, parseEvidenceRefreshStatus, parseEvidenceSearch,
+  parseEvidenceSuggestions, problemDetail,
   type EvidenceSearchItem,
 } from "@/lib/evidence";
 import { fieldError, isUuid } from "@/lib/projects";
 
 export type EvidenceLinkState = { reference: string; error: string | null; linked: number };
 export type EvidenceActionState = { error: string | null };
+/** `updating` is true while a refresh still runs in the background; `requestedAt` tells one answer from the next. */
+export type EvidenceRefreshState = { error: string | null; updating: boolean; requestedAt: number };
 /** `items` is null until a search has been answered. */
 export type EvidenceSearchState = { query: string; items: EvidenceSearchItem[] | null; error: string | null };
 
@@ -20,6 +23,18 @@ const GITHUB_NOT_SET_UP = "GitHub is not set up for this SpecThread deployment y
  * they get longer than an ordinary API call. Keep this below the page's maxDuration (ADR-048).
  */
 const GITHUB_WRITE_TIMEOUT_MS = 55_000;
+/** How long a refresh is waited for before the page shows it as still updating (ADR-096). */
+const REFRESH_WAIT_MS = 8_000;
+const REFRESH_POLL_MS = 400;
+const REFRESH_FAILED = "The evidence could not be refreshed. Please try again.";
+
+/** How a refresh that couldn't save is shown, as when the refresh answered directly. */
+function refreshProblemText(status: number, detail: string | null): string {
+  if (status === 403 || status === 409) return detail ?? REFRESH_FAILED;
+  if (status === 502) return GITHUB_DOWN;
+  if (status === 503) return GITHUB_NOT_SET_UP;
+  return REFRESH_FAILED;
+}
 
 const refresh = (projectId: string, requirementId: string) =>
   revalidatePath(`/projects/${projectId}/requirements/${requirementId}`);
@@ -157,23 +172,51 @@ export async function moveEvidence(
   return { error: null };
 }
 
-/** Reads every linked item from GitHub again and stores what it reports now. */
-export async function refreshEvidence(projectId: string, requirementId: string): Promise<EvidenceActionState> {
-  const failed = "The evidence could not be refreshed. Please try again.";
-  if (!isUuid(projectId) || !isUuid(requirementId)) return { error: failed };
+/**
+ * Refreshes a requirement's links from GitHub (ADR-096). The API runs the refresh on its background
+ * worker; this waits up to REFRESH_WAIT_MS for it, so a small refresh shows its result or error as
+ * before, and otherwise answers `updating`, after which the page asks evidenceRefreshState until it
+ * is done. No request then lasts as long as reading many links from GitHub can.
+ */
+export async function refreshEvidence(projectId: string, requirementId: string): Promise<EvidenceRefreshState> {
+  if (!isUuid(projectId) || !isUuid(requirementId)) return { error: REFRESH_FAILED, updating: false, requestedAt: Date.now() };
   try {
-    const response = await apiFetch(`/requirements/${requirementId}/evidence/refresh`, { method: "POST", timeoutMs: GITHUB_WRITE_TIMEOUT_MS });
-    if (response.status === 409) return { error: problemDetail(await response.json()) ?? failed };
-    if (response.status === 502) return { error: GITHUB_DOWN };
-    if (response.status === 503) return { error: GITHUB_NOT_SET_UP };
-    if (!response.ok) throw new Error(`Refresh evidence returned ${response.status}.`);
-    parseEvidenceList(await response.json());
+    const response = await apiFetch(`/requirements/${requirementId}/evidence/refresh?background=true`, { method: "POST", timeoutMs: GITHUB_WRITE_TIMEOUT_MS });
+    if (response.status === 403 || response.status === 409 || response.status === 502 || response.status === 503) {
+      return { error: refreshProblemText(response.status, problemDetail(await response.json())), updating: false, requestedAt: Date.now() };
+    }
+    if (response.status !== 202) throw new Error(`Refresh evidence returned ${response.status}.`);
+    parseEvidenceRefreshStatus(await response.json());
+    for (const deadline = Date.now() + REFRESH_WAIT_MS; Date.now() < deadline;) {
+      await new Promise(resolve => setTimeout(resolve, REFRESH_POLL_MS));
+      const state = await evidenceRefreshState(projectId, requirementId);
+      if (!state.updating) return state;
+    }
   } catch (error) {
-    console.error("Refresh evidence failed", error);
-    return { error: failed };
+    console.error("Refresh evidence failed", error instanceof Error ? error.name : "unknown error");
+    return { error: REFRESH_FAILED, updating: false, requestedAt: Date.now() };
   }
-  refresh(projectId, requirementId);
-  return { error: null };
+  return { error: null, updating: true, requestedAt: Date.now() };
+}
+
+/**
+ * Whether the refresh the user asked for is still updating (ADR-096). Once it isn't, the page is
+ * revalidated so it shows what was saved, and `error` says why nothing was, in the words the
+ * refresh used before it ran in the background.
+ */
+export async function evidenceRefreshState(projectId: string, requirementId: string): Promise<EvidenceRefreshState> {
+  if (!isUuid(projectId) || !isUuid(requirementId)) return { error: REFRESH_FAILED, updating: false, requestedAt: Date.now() };
+  try {
+    const response = await apiFetch(`/requirements/${requirementId}/evidence/refresh`);
+    if (!response.ok) throw new Error(`Read refresh status returned ${response.status}.`);
+    const status = parseEvidenceRefreshStatus(await response.json());
+    if (status.updating) return { error: null, updating: true, requestedAt: Date.now() };
+    refresh(projectId, requirementId);
+    return { error: status.problem && refreshProblemText(status.problem.status, status.problem.detail), updating: false, requestedAt: Date.now() };
+  } catch (error) {
+    console.error("Read refresh status failed", error instanceof Error ? error.name : "unknown error");
+    return { error: REFRESH_FAILED, updating: false, requestedAt: Date.now() };
+  }
 }
 
 /** Removes one link from a requirement. The issue or pull request on GitHub is not touched. */

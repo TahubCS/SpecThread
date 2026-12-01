@@ -70,7 +70,8 @@ internal static partial class EvidenceEndpoints
 
     // Links the pull request as GitHub reports it now, like any link, marked as a confirmed suggestion.
     private static async Task<Results<Created<EvidenceResponse>, NotFound, ProblemHttpResult>> ConfirmSuggestion(
-        Guid requirementId, Guid suggestionId, ClaimsPrincipal user, SpecThreadDbContext db, IGitHubClient github, CancellationToken cancel)
+        Guid requirementId, Guid suggestionId, ClaimsPrincipal user, SpecThreadDbContext db, IGitHubClient github, ILoggerFactory loggers,
+        CancellationToken cancel)
     {
         var userId = user.CallerId();
         var scope = await FindAsync(db, userId, requirementId, cancel);
@@ -107,6 +108,7 @@ internal static partial class EvidenceEndpoints
         }, cancel);
         if (saved.Problem is not null) return saved.Problem;
         if (saved.Evidence is null) return TypedResults.NotFound();
+        await CompareRecordedReleasesAsync(db, github, repository, loggers, cancel);
         return TypedResults.Created($"/requirements/{requirementId}/evidence/{saved.Evidence.Id}", ToResponse(saved.Evidence));
     }
 

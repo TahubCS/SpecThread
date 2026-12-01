@@ -185,9 +185,68 @@ internal static class ReleaseEndpoints
         return (changes.ToDictionary(e => e.Id, e => included[e.Sha!]), null);
     }
 
+    // Compares the project's recorded releases with the linked changes they haven't been asked about
+    // yet: a change linked, or a pull request merged, since the release was last compared (ADR-095).
+    // Called after a link, a confirmed suggestion, or a refresh (manual or from a webhook) has been
+    // saved, so the release part of Evidence complete (ADR-069) doesn't wait for someone to refresh
+    // the release. Only missing answers are added; answers already there, and changes since unlinked,
+    // stay as the full refresh left them. A failure changes nothing and is returned for the caller to
+    // log; it never undoes what the caller saved. Past MaxComparisons questions nothing is asked, and
+    // the release's own refresh reports the limit as before.
+    internal static async Task<GitHubFailure> CompareNewChangesAsync(
+        SpecThreadDbContext db, IGitHubClient github, ProjectRepository repository, CancellationToken cancel)
+    {
+        var releases = await db.ProjectReleases.AsNoTracking()
+            .Where(r => r.ProjectId == repository.ProjectId && r.RepositoryId == repository.RepositoryId).ToListAsync(cancel);
+        if (releases.Count == 0) return GitHubFailure.None;
+        var changes = (await db.RequirementEvidence.AsNoTracking()
+                .Where(e => e.RepositoryId == repository.RepositoryId && (e.Kind == "commit" || e.Kind == "pull_request"))
+                .Join(db.Requirements.Where(r => r.ProjectId == repository.ProjectId), e => e.RequirementId, r => r.Id, (e, r) => e)
+                .ToListAsync(cancel))
+            .Select(e => (e.Id, Sha: EvidenceEndpoints.ChangeSha(e)))
+            .Where(e => e.Sha is not null)
+            .ToList();
+
+        var unanswered = new Dictionary<Guid, List<(Guid Id, string Sha)>>();
+        foreach (var release in releases)
+        {
+            var known = JsonSerializer.Deserialize<Dictionary<Guid, bool>>(release.Contains, Json) ?? [];
+            var missing = changes.Where(change => !known.ContainsKey(change.Id)).Select(change => (change.Id, change.Sha!)).ToList();
+            if (missing.Count > 0) unanswered[release.Id] = missing;
+        }
+        var questions = unanswered.SelectMany(pair => pair.Value.Select(change => (Release: releases.First(r => r.Id == pair.Key), change.Sha)))
+            .Distinct().ToList();
+        if (questions.Count == 0 || questions.Count > MaxComparisons) return GitHubFailure.None;
+
+        var answers = await EvidenceEndpoints.ReadConcurrentlyAsync(questions,
+            question => github.IsAncestorAsync(repository.InstallationId, repository.RepositoryId, question.Sha, question.Release.Sha, cancel), cancel);
+        if (answers.Find(answer => answer.Failure != GitHubFailure.None) is { } failed) return failed.Failure;
+        var included = new Dictionary<(Guid, string), bool>();
+        for (var index = 0; index < questions.Count; index++) included[(questions[index].Release.Id, questions[index].Sha)] = answers[index].Value;
+
+        // Each release row is locked while its answers are merged, so a concurrent refresh of the same
+        // release can't lose them; one that saves later replaces them with its own full answer.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancel);
+        foreach (var (releaseId, missing) in unanswered)
+        {
+            var asked = releases.First(r => r.Id == releaseId);
+            var row = await db.ProjectReleases.FromSql($"SELECT * FROM public.project_releases WHERE id = {releaseId} FOR UPDATE")
+                .SingleOrDefaultAsync(cancel);
+            if (row is null || row.Sha != asked.Sha || row.RepositoryId != repository.RepositoryId) continue;
+            var map = JsonSerializer.Deserialize<Dictionary<Guid, bool>>(row.Contains, Json) ?? [];
+            var added = missing.Count(change => map.TryAdd(change.Id, included[(releaseId, change.Sha)]));
+            if (added == 0) continue;
+            row.Contains = JsonSerializer.Serialize(map, Json);
+            row.ComparedAt = Clock.UtcNow();
+        }
+        await db.SaveChangesAsync(cancel);
+        await transaction.CommitAsync(cancel);
+        return GitHubFailure.None;
+    }
+
     // The requirements each release includes: those with a linked change, still linked, that the
-    // release's history was found to contain. A change linked after the last comparison is not
-    // included until the release is refreshed. FormerRequirements are those a change was linked to
+    // release's history was found to contain. A change linked or merged since the last comparison is
+    // added by CompareNewChangesAsync once a link or refresh saves it (ADR-095). FormerRequirements are those a change was linked to
     // when the release was found to include it, and has since been removed from or moved away
     // from, named from the link history (ADR-078); a requirement that still includes the release
     // through another change is listed only under Requirements.

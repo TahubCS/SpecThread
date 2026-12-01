@@ -61,7 +61,7 @@ Observers get 403 with "Your role on this team can read this project but not cha
 | GET | `/projects/{projectId}/audit` | member | | 200 `AuditEntry[]`, the newest 200 across the project, including its settings changes (ADR-065, ADR-091) |
 | GET | `/projects/{projectId}/releases` | member | | 200 `ProjectRelease[]`, newest deployment first (ADR-066) |
 | POST | `/projects/{projectId}/releases` | Owner, Admin, Member | `{ tag, environment, deployedOn }` | 201 `ProjectRelease` (400 on a field, including a tag GitHub has no published release for; 409 without a repository, archived, already recorded for that environment, more than 300 changes to compare, or the repository changing; 502/503 GitHub) |
-| GET | `/releases/{releaseId}` | member | | 200 `ProjectRelease` |
+| GET | `/releases/{releaseId}` | member | | 200 `ProjectRelease`. Linking a change, confirming a suggestion, and refreshing a requirement (by hand or from a webhook) also ask GitHub about changes a recorded release hasn't been compared with yet, such as a pull request merged since, and add only those answers, updating `compared` and `comparedAt`; a failure there is logged and never fails the link or refresh (ADR-095) |
 | POST | `/releases/{releaseId}/refresh` | Owner, Admin, Member | | 200 `ProjectRelease`, compared again with every change linked now, keeping included changes since removed (409 archived, no repository, or a different repository) |
 | GET | `/projects/{projectId}/verification` | member | | 200 `VerificationSettings` (ADR-070) |
 | PUT | `/projects/{projectId}/verification` | team Owner, Admin | `{ workflow, branch }` | 200 `VerificationSettings` once GitHub confirms the workflow exists and is active (400 on a field; 409 no repository, disabled, archived) |
@@ -71,7 +71,7 @@ Observers get 403 with "Your role on this team can read this project but not cha
 | POST | `/github/webhooks` | anonymous; signed by GitHub | the GitHub App's webhook delivery | 202 (refreshes are queued; other events and unlinked items are ignored), 400 when the body isn't JSON, 401 without a valid `X-Hub-Signature-256`, 413 over 1 MB, 503 when `GitHub:WebhookSecret` isn't set (ADR-086) |
 | GET | `/requirements/{requirementId}/verification-runs` | member | | 200 `VerificationRun[]`, newest first, at most 50 |
 | POST | `/requirements/{requirementId}/verification-runs` | Owner, Admin, Member | (body ignored) | 201 `VerificationRun` with status `requested`; 409 not set up, set up for another repository, a run still unfinished, archived, or GitHub refused to start it (kept as `not_started`); 502/503 GitHub |
-| POST | `/requirements/{requirementId}/verification-runs/refresh` | Owner, Admin, Member | | 200 `VerificationRun[]` after reading unfinished runs from GitHub |
+| POST | `/requirements/{requirementId}/verification-runs/refresh` | Owner, Admin, Member | | 200 `VerificationRun[]` after reading unfinished runs from GitHub; a run still `requested` 30 minutes after it was requested and not listed by GitHub becomes `completed` with result `not_started` (ADR-094); 409 archived requirement or project |
 | GET | `/projects/{projectId}/export?milestone=` | member, any role | | 200 `ProjectExport`: active requirements, or one milestone's (ADR-068) |
 | GET | `/requirements/{requirementId}/comments` | member | | 200 `Comments` |
 | POST | `/requirements/{requirementId}/comments` | member, any role | `{ body, parentId? }` | 201 `Comment` (409 when archived or the parent was deleted) |
@@ -99,6 +99,8 @@ Observers get 403 with "Your role on this team can read this project but not cha
 | POST | `/requirements/{requirementId}/evidence/{evidenceId}/move` | editor | `{ targetRequirementId }` | 200 `Evidence` |
 | POST | `/requirements/{requirementId}/evidence` | editor | `{ reference }` | 201 `Evidence` |
 | POST | `/requirements/{requirementId}/evidence/refresh` | editor | | 200 `Evidence[]` |
+| POST | `/requirements/{requirementId}/evidence/refresh?background=true` | editor | | 202 `EvidenceRefreshStatus`: the same refresh, queued on the background worker (ADR-096); 409 when the queue is full, besides the refusals above |
+| GET | `/requirements/{requirementId}/evidence/refresh` | member | | 200 `{ updating, finishedAt, problem: { status, detail } \| null }`: whether a refresh asked for in the background hasn't finished, and how the last one ended, with the status and detail the direct refresh would answer (ADR-096) |
 | DELETE | `/requirements/{requirementId}/evidence/{evidenceId}` | editor | | 204 |
 | GET | `/requirements/{requirementId}/reviews` | member | | 200 `Review[]` (newest first) |
 | POST | `/requirements/{requirementId}/reviews` | member except Observer | `{ decision, note?, version }` | 201 `Review` (403 when the requirement's author sends `accepted`, ADR-085) |

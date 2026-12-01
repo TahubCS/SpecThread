@@ -191,6 +191,32 @@ test("a run GitHub won't start is kept as not started, and archived requirements
   await database.pool.query("UPDATE public.project_repositories SET repository_id = repository_id - 100 WHERE project_id = $1", [projectId]);
   await owner.post(`/requirements/${requirementId}/archive`);
   expect((await owner.post(runsPath)).status()).toBe(409);
+  // Refreshing is refused too, like the evidence refresh, until the requirement is restored (ADR-094).
+  const archivedRefresh = await owner.post(`${runsPath}/refresh`);
+  expect(archivedRefresh.status()).toBe(409);
+  expect((await archivedRefresh.json()).detail).toMatch(/archived/i);
+});
+
+test("a run GitHub never lists ends as not started after 30 minutes, and the requirement can run again", async ({ request }) => {
+  const { projectId, requirementId, repositoryId } = await setUp(request);
+  const runsPath = `/requirements/${requirementId}/verification-runs`;
+  await (await as(request, "owner")).put(`/projects/${projectId}/verification`, { workflow: "specthread-verification.yml", branch: "main" });
+  const member = await as(request, "member");
+  const started = await (await member.post(runsPath)).json();
+  // GitHub never lists it, as when the workflow's run name lacks specthread_run.
+  await request.put(`${gitHub}/__github/repositories/${repositoryId}/workflows`, { data: { workflows: [{ file: "specthread-verification.yml" }] } });
+
+  // Within the window it is still waiting, and blocks another run.
+  let [run] = await (await member.post(`${runsPath}/refresh`)).json();
+  expect(run).toMatchObject({ id: started.id, status: "requested", result: null });
+  expect((await member.post(runsPath)).status()).toBe(409);
+
+  // Thirty minutes after it was requested, a refresh gives up on it.
+  await database.pool.query("UPDATE public.verification_runs SET requested_at = requested_at - interval '31 minutes' WHERE id = $1", [started.id]);
+  [run] = await (await member.post(`${runsPath}/refresh`)).json();
+  expect(run).toMatchObject({ id: started.id, status: "completed", result: "not_started", url: null, startedAt: null });
+  expect(Date.parse(run.completedAt) - Date.parse(run.requestedAt)).toBeGreaterThanOrEqual(30 * 60_000);
+  expect((await member.post(runsPath)).status()).toBe(201);
 });
 
 test("the migration protects both tables, constrains their rows, and rolls back only them", async () => {
