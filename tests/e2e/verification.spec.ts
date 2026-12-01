@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { addTestTeamMember, createTestSession, createTestTeam, expect, runTestSql, test } from "./fixtures";
+import { activateWithKeyboard, addTestTeamMember, createTestSession, createTestTeam, expect, runTestSql, test } from "./fixtures";
 import { clearApiFaults } from "../support/api-faults";
 import { clearGitHubFaults, githubId, listGitHubRuns, setGitHubUser, setGitHubWorkflows, updateLatestGitHubRun } from "../support/github";
 
@@ -48,7 +48,8 @@ test("an Owner sets up the workflow, a member runs it for a requirement, and its
   await expect(page.getByRole("heading", { name: "Verification" })).toHaveCount(0);
   await page.goto(`/projects/${projectId}/settings`);
   await expect(page.getByRole("link", { name: /Verification\s*Not set up/ })).toBeVisible();
-  await page.getByRole("link", { name: /Verification\s*Not set up/ }).click();
+  // From the keyboard, as a mouse-free user would.
+  await activateWithKeyboard(page.getByRole("link", { name: /Verification\s*Not set up/ }));
   await expect(page.getByRole("heading", { name: "Verification", level: 1 })).toBeVisible();
   const form = page.getByRole("form", { name: "Verification workflow" });
   await expect(form.getByLabel(/Workflow file in acme\/web/)).toHaveValue("specthread-verification.yml");

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { addTestTeamMember, createTestSession, createTestTeam, expect, runTestSql, test } from "./fixtures";
+import { activateWithKeyboard, addTestTeamMember, createTestSession, createTestTeam, expect, runTestSql, test } from "./fixtures";
 import { clearApiFaults } from "../support/api-faults";
 import { clearGitHubFaults, failGitHub, githubId, setGitHubCommits, setGitHubItems, setGitHubReleases, setGitHubUser, sha } from "../support/github";
 
@@ -65,7 +65,8 @@ test("a tech lead records a release to an environment, sees which requirements i
   const rounding = await createRequirement(page, projectId, "Rounding");
   await link(page, early);
 
-  await page.getByRole("navigation", { name: "Project sections" }).getByRole("link", { name: "Releases" }).click();
+  // From the keyboard, as a mouse-free user would.
+  await activateWithKeyboard(page.getByRole("navigation", { name: "Project sections" }).getByRole("link", { name: "Releases" }));
   await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/releases$`));
   await expect(page.getByText("No releases have been recorded yet.")).toBeVisible();
   const form = page.getByRole("form", { name: "Record a release" });

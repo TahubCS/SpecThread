@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { createTestSession, createTestTeam, expect, runTestSql, test } from "./fixtures";
+import { activateWithKeyboard, createTestSession, createTestTeam, expect, expectFitsPhone, runTestSql, test } from "./fixtures";
 import { clearApiFaults, failApi } from "../support/api-faults";
 
 // The project's Documentation tab (ADR-047): uploading, reading, downloading, and archiving
@@ -53,14 +53,17 @@ test("a team member uploads, downloads, and archives a document from the Documen
   await expect(page.getByText(`${pdf.length} B`)).toBeVisible();
   await expect(page.getByText(/by Document tester$/)).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("document-page.png"), fullPage: true });
+  await expectFitsPhone(page);
 
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download" }).click()]);
+  // Downloading works from the keyboard as well as by clicking.
+  const [download] = await Promise.all([page.waitForEvent("download"), activateWithKeyboard(page.getByRole("link", { name: "Download" }))]);
   expect(download.suggestedFilename()).toBe("Product brief.pdf");
   expect(Buffer.compare(await readFile((await download.path())!), pdf)).toBe(0);
 
   await page.getByRole("link", { name: "Documentation" }).first().click();
   await expect(page.getByRole("list", { name: "Documents" }).getByRole("link")).toHaveText([/^Checkout product brief.*PDF/]);
   await page.screenshot({ path: testInfo.outputPath("documents-list.png"), fullPage: true });
+  await expectFitsPhone(page);
 
   await page.getByRole("list", { name: "Documents" }).getByRole("link").click();
   await page.getByRole("button", { name: "Archive document" }).click();

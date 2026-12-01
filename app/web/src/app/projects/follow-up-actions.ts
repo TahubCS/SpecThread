@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { apiFetch } from "@/lib/api";
 import { problemDetail } from "@/lib/evidence";
 import { fieldError, isUuid } from "@/lib/projects";
+import { errorSummary } from "@/lib/error-summary";
 
 export type FollowUpState = { error: string | null; changed: number };
 
@@ -25,7 +26,7 @@ export async function addFollowUp(
     if (response.status === 409) return fail(problemDetail(await response.json()) ?? failed);
     if (!response.ok) throw new Error(`Add follow-up returned ${response.status}.`);
   } catch (error) {
-    console.error("Add follow-up failed", error);
+    console.error("Add follow-up failed", errorSummary(error));
     return fail(failed);
   }
   // Both requirements show the link, so every page of the project may change.
@@ -47,7 +48,7 @@ export async function removeFollowUp(
     // Already removed, for example by someone else: show the list as it is now.
     if (!response.ok && response.status !== 404) throw new Error(`Remove follow-up returned ${response.status}.`);
   } catch (error) {
-    console.error("Remove follow-up failed", error);
+    console.error("Remove follow-up failed", errorSummary(error));
     return fail(failed);
   }
   revalidatePath(`/projects/${projectId}`, "layout");

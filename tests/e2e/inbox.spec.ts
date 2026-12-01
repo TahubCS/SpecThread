@@ -1,4 +1,4 @@
-import { addTestTeamMember, createTestSession, createTestTeam, expect, test } from "./fixtures";
+import { activateWithKeyboard, addTestTeamMember, createTestSession, createTestTeam, expect, test } from "./fixtures";
 import { clearApiFaults, failApi } from "../support/api-faults";
 
 // The inbox (US-50): other people's changes across the user's projects, from the audit trail.
@@ -61,7 +61,8 @@ test("the inbox shows what others changed, leaves out my own changes, filters by
   await page.screenshot({ path: testInfo.outputPath("inbox.png"), fullPage: true });
 
   // One kind of change at a time; each entry opens its requirement.
-  await page.getByRole("navigation", { name: "Kinds of change" }).getByRole("link", { name: "Comment" }).click();
+  // From the keyboard, as a mouse-free user would.
+  await activateWithKeyboard(page.getByRole("navigation", { name: "Kinds of change" }).getByRole("link", { name: "Comment" }));
   await expect(page).toHaveURL(/area=comment$/);
   await expect(inbox).toHaveText([/^Comment\s*Guest pays: Posted a comment/]);
   await page.getByRole("navigation", { name: "Kinds of change" }).getByRole("link", { name: "Follow-up" }).click();

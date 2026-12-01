@@ -8,6 +8,7 @@ import {
   type EvidenceSearchItem,
 } from "@/lib/evidence";
 import { fieldError, isUuid } from "@/lib/projects";
+import { errorSummary } from "@/lib/error-summary";
 
 export type EvidenceLinkState = { reference: string; error: string | null; linked: number };
 export type EvidenceActionState = { error: string | null };
@@ -64,7 +65,7 @@ export async function linkEvidence(
     if (!response.ok) throw new Error(`Link evidence returned ${response.status}.`);
     parseEvidence(await response.json());
   } catch (error) {
-    console.error("Link evidence failed", error);
+    console.error("Link evidence failed", errorSummary(error));
     return fail(failed);
   }
   refresh(projectId, requirementId);
@@ -95,7 +96,7 @@ export async function searchEvidence(
     if (!response.ok) throw new Error(`Search evidence returned ${response.status}.`);
     return { query, items: parseEvidenceSearch(await response.json()), error: null };
   } catch (error) {
-    console.error("Search evidence failed", error);
+    console.error("Search evidence failed", errorSummary(error));
     return fail(failed);
   }
 }
@@ -112,7 +113,7 @@ export async function findSuggestions(projectId: string, requirementId: string):
     if (!response.ok) throw new Error(`Find suggestions returned ${response.status}.`);
     parseEvidenceSuggestions(await response.json());
   } catch (error) {
-    console.error("Find suggestions failed", error);
+    console.error("Find suggestions failed", errorSummary(error));
     return { error: failed };
   }
   refresh(projectId, requirementId);
@@ -137,7 +138,7 @@ export async function decideSuggestion(
     if (response.status === 503) return { error: GITHUB_NOT_SET_UP };
     if (!response.ok) throw new Error(`Decide suggestion returned ${response.status}.`);
   } catch (error) {
-    console.error("Decide suggestion failed", error);
+    console.error("Decide suggestion failed", errorSummary(error));
     return { error: failed };
   }
   refresh(projectId, requirementId);
@@ -164,7 +165,7 @@ export async function moveEvidence(
     if (!response.ok) throw new Error(`Move evidence returned ${response.status}.`);
     parseEvidence(await response.json());
   } catch (error) {
-    console.error("Move evidence failed", error);
+    console.error("Move evidence failed", errorSummary(error));
     return { error: failed };
   }
   // Both requirements change, along with the counts on the project's lists.
@@ -232,7 +233,7 @@ export async function unlinkEvidence(
     // Already removed by someone else: the page reload below shows the current list.
     if (!response.ok && response.status !== 404) throw new Error(`Unlink evidence returned ${response.status}.`);
   } catch (error) {
-    console.error("Unlink evidence failed", error);
+    console.error("Unlink evidence failed", errorSummary(error));
     return { error: failed };
   }
   refresh(projectId, requirementId);
@@ -265,7 +266,7 @@ export async function linkUnlinkedItem(
     if (!response.ok) throw new Error(`Link unlinked item returned ${response.status}.`);
     parseEvidence(await response.json());
   } catch (error) {
-    console.error("Link unlinked item failed", error);
+    console.error("Link unlinked item failed", errorSummary(error));
     return { error: failed };
   }
   revalidatePath(`/projects/${projectId}/repository/unlinked`);

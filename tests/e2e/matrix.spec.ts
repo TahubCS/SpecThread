@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { addTestTeamMember, createTestSession, createTestTeam, expect, runTestSql, test } from "./fixtures";
+import { activateWithKeyboard, addTestTeamMember, createTestSession, createTestTeam, expect, runTestSql, test } from "./fixtures";
 
 // The traceability matrix (US-49): a row per active requirement, a column per part of the
 // Evidence complete rule and the latest decision.
@@ -64,7 +64,8 @@ test("the overview opens a matrix of every requirement against each part of its 
   await page.getByRole("button", { name: "Filter" }).click();
   await expect(page).toHaveURL(/milestone=Sprint\+2/);
   await expect(table.getByRole("rowheader")).toHaveText(["Order ships"]);
-  await table.getByRole("link", { name: "Order ships" }).click();
+  // From the keyboard, as a mouse-free user would.
+  await activateWithKeyboard(table.getByRole("link", { name: "Order ships" }));
   await expect(page).toHaveURL(new RegExp(`/requirements/${ids[1]}$`));
 
   // At phone width the table scrolls in its own frame; the page doesn't.

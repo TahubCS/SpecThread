@@ -6,6 +6,7 @@ import { apiFetch } from "@/lib/api";
 import { gitHubAccess } from "@/lib/github-data";
 import { fieldError, isUuid } from "@/lib/projects";
 import { parseProjectRepository, parseRepositoryChoice } from "@/lib/repositories";
+import { errorSummary } from "@/lib/error-summary";
 
 export type RepositoryActionState = { error: string | null };
 
@@ -41,7 +42,7 @@ export async function connectRepository(projectId: string, _previous: Repository
     if (!response.ok) throw new Error(`Connect repository returned ${response.status}.`);
     if (!parseProjectRepository(await response.json())) throw new Error("Connect repository returned no repository.");
   } catch (error) {
-    console.error("Connect repository failed", error);
+    console.error("Connect repository failed", errorSummary(error));
     return { error: failed };
   }
   revalidatePath(`/projects/${projectId}`, "layout");
@@ -58,7 +59,7 @@ export async function disconnectRepository(projectId: string): Promise<Repositor
     if (response.status === 409) return { error: ARCHIVED };
     if (!response.ok) throw new Error(`Disconnect repository returned ${response.status}.`);
   } catch (error) {
-    console.error("Disconnect repository failed", error);
+    console.error("Disconnect repository failed", errorSummary(error));
     return { error: failed };
   }
   revalidatePath(`/projects/${projectId}`, "layout");

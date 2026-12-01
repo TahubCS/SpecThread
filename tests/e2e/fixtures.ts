@@ -1,4 +1,4 @@
-import { test as base, expect } from "@playwright/test";
+import { test as base, expect, type Locator, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { randomInt, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -105,3 +105,21 @@ export const test = base.extend<{ signedIn: boolean }, { sessionCookie: TestCook
 });
 
 export { expect };
+
+/**
+ * Checks the page as it is now at phone width (390 px): nothing scrolls sideways. The viewport is
+ * put back afterwards, so later steps still see the desktop layout with its sidebar.
+ */
+export async function expectFitsPhone(page: Page) {
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "fits a 390 px screen").toBe(true);
+  if (size) await page.setViewportSize(size);
+}
+
+/** Activates a link or button from the keyboard: it must take focus, then Enter does what a click would. */
+export async function activateWithKeyboard(control: Locator) {
+  await control.focus();
+  await expect(control).toBeFocused();
+  await control.press("Enter");
+}

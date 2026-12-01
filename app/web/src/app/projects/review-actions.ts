@@ -5,6 +5,7 @@ import { apiFetch } from "@/lib/api";
 import { problemDetail } from "@/lib/evidence";
 import { fieldError, isUuid } from "@/lib/projects";
 import { parseReview, reviewError } from "@/lib/reviews";
+import { errorSummary } from "@/lib/error-summary";
 
 export type ReviewFormState = { errors: { decision?: string; note?: string; form?: string } | null; recorded: number };
 
@@ -36,7 +37,7 @@ export async function recordReview(
     if (!response.ok) throw new Error(`Record review returned ${response.status}.`);
     parseReview(await response.json());
   } catch (error) {
-    console.error("Record review failed", error);
+    console.error("Record review failed", errorSummary(error));
     return fail({ form: failed });
   }
   revalidatePath(`/projects/${projectId}`, "layout");

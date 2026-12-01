@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { addTestTeamMember, createTestSession, createTestTeam, expect, test } from "./fixtures";
+import { activateWithKeyboard, addTestTeamMember, createTestSession, createTestTeam, expect, test } from "./fixtures";
 
 // A project's Reviews page (US-55): what waits for a decision and where decisions stand. The owner
 // creates the work; a Reviewer and an Observer act in their own browser contexts.
@@ -64,7 +64,8 @@ test("the project's Reviews page counts decisions and lists what waits, and a de
   await page.screenshot({ path: testInfo.outputPath("project-reviews.png"), fullPage: true });
 
   // Each entry opens its requirement; once a decision is recorded nothing waits.
-  await waiting(page).getByRole("link", { name: "Invoices are emailed" }).click();
+  // From the keyboard, as a mouse-free user would.
+  await activateWithKeyboard(waiting(page).getByRole("link", { name: "Invoices are emailed" }));
   await expect(page).toHaveURL(urls[2]);
   await record(robert, urls[2], "Reject", "Not what the client asked for.");
   await page.goto(`/projects/${projectId}/reviews`);
