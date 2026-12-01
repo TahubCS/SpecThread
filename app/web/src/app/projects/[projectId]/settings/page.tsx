@@ -45,6 +45,13 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]/
         </span>
         <ChevronRight size={16} aria-hidden="true" />
       </Link>
+      <Link className="settings-link" href={`/projects/${project.id}/settings/audit`}>
+        <span>
+          <strong>Settings history</strong>
+          <span>Project name, archive, and repository changes</span>
+        </span>
+        <ChevronRight size={16} aria-hidden="true" />
+      </Link>
       {project.archivedAt
         ? <p className="notice">This project is archived and can no longer be changed.</p>
         : canManageProject(project)

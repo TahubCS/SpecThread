@@ -1,4 +1,5 @@
 import { decisionText, DECISIONS, type Decision } from "./reviews";
+import { parseProjectEvent, projectEventText, type ProjectEvent } from "./project-events";
 
 /** What a requirement change can be (ADR-065). */
 export const REQUIREMENT_EVENT_ACTIONS = ["created", "edited", "archived", "restored", "milestone_set", "milestone_cleared"] as const;
@@ -14,17 +15,21 @@ export type RequirementEvent = {
   changes: (typeof REQUIREMENT_CHANGES)[number][] | null; milestone: string | null; actor: string; occurredAt: string;
 };
 
-export const AUDIT_AREAS = ["requirement", "evidence", "decision", "follow_up", "comment"] as const;
+export const AUDIT_AREAS = ["requirement", "evidence", "decision", "follow_up", "comment", "project_settings"] as const;
 
 /**
  * One entry of a project's audit trail (docs/API.md): a change to a requirement, its evidence
- * links, its decisions, its follow-up links, or its comments, with who made it and when.
+ * links, its decisions, its follow-up links, its comments, or project settings, with who and when.
  */
-export type AuditEntry = {
-  id: string; requirementId: string; requirementTitle: string; area: (typeof AUDIT_AREAS)[number]; action: string; actor: string;
+type RequirementAuditEntry = {
+  id: string; requirementId: string; requirementTitle: string; area: Exclude<(typeof AUDIT_AREAS)[number], "project_settings">;
+  action: string; actor: string;
   occurredAt: string; version: number | null; changes: RequirementEvent["changes"]; milestone: string | null; label: string | null;
   title: string | null; otherRequirementTitle: string | null;
 };
+export type AuditEntry = RequirementAuditEntry | (ProjectEvent & {
+  area: "project_settings"; requirementId: null; requirementTitle: null;
+});
 
 const isDate = (value: unknown): value is string => typeof value === "string" && !Number.isNaN(Date.parse(value));
 const isVersion = (value: unknown): value is number | null =>
@@ -55,7 +60,12 @@ export function parseAuditTrail(value: unknown): AuditEntry[] {
   if (!Array.isArray(value)) throw new Error("The API returned an unexpected audit trail.");
   return value.map((entry: unknown) => {
     const item = entry as Record<string, unknown> | null;
-    if (typeof item !== "object" || item === null || typeof item.id !== "string" || typeof item.requirementId !== "string" ||
+    if (typeof item !== "object" || item === null) throw new Error("The API returned an unexpected audit trail.");
+    if (item.area === "project_settings") {
+      if (item.requirementId !== null || item.requirementTitle !== null) throw new Error("The API returned an unexpected audit trail.");
+      return { ...parseProjectEvent(item), area: "project_settings", requirementId: null, requirementTitle: null };
+    }
+    if (typeof item.id !== "string" || typeof item.requirementId !== "string" ||
         typeof item.requirementTitle !== "string" || !AUDIT_AREAS.includes(item.area as AuditEntry["area"]) ||
         typeof item.action !== "string" || typeof item.actor !== "string" || !isDate(item.occurredAt) || !isVersion(item.version) ||
         !isChanges(item.changes) || !isText(item.milestone) || !isText(item.label) || !isText(item.title) ||
@@ -63,7 +73,7 @@ export function parseAuditTrail(value: unknown): AuditEntry[] {
       throw new Error("The API returned an unexpected audit trail.");
     }
     return {
-      id: item.id, requirementId: item.requirementId, requirementTitle: item.requirementTitle, area: item.area as AuditEntry["area"],
+      id: item.id, requirementId: item.requirementId, requirementTitle: item.requirementTitle, area: item.area as RequirementAuditEntry["area"],
       action: item.action, actor: item.actor, occurredAt: item.occurredAt, version: item.version, changes: item.changes,
       milestone: item.milestone, label: item.label, title: item.title, otherRequirementTitle: item.otherRequirementTitle,
     };
@@ -102,6 +112,8 @@ const evidenceText: Record<string, string> = {
 /** Says what one audit trail entry was, in the same words the requirement's pages use. */
 export function auditEntryText(entry: AuditEntry): string {
   switch (entry.area) {
+    case "project_settings":
+      return projectEventText(entry);
     case "requirement":
       return requirementEventText({ ...entry, action: entry.action as RequirementEvent["action"] });
     case "evidence": {
@@ -126,4 +138,11 @@ export function auditEntryText(entry: AuditEntry): string {
 
 export const auditAreaText: Record<AuditEntry["area"], string> = {
   requirement: "Requirement", evidence: "Evidence", decision: "Decision", follow_up: "Follow-up", comment: "Comment",
+  project_settings: "Project settings",
 };
+
+export function auditEntryLink(projectId: string, entry: AuditEntry, requirementHistory = false) {
+  return entry.area === "project_settings"
+    ? { href: `/projects/${projectId}/settings/audit`, label: "Settings history" }
+    : { href: `/projects/${projectId}/requirements/${entry.requirementId}${requirementHistory ? "/history" : ""}`, label: entry.requirementTitle };
+}

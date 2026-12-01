@@ -53,7 +53,7 @@ internal static class RequirementEventEndpoints
     }
 
     // The newest changes across a project's requirements, newest first: requirement changes,
-    // evidence link changes, decisions, follow-up links, and comment activity, at most
+    // evidence link changes, decisions, follow-up links, comment activity, and project settings, at most
     // MaxAuditEntries in all. Comment text is not included, only that a comment changed.
     private static async Task<Results<Ok<List<AuditEntryResponse>>, NotFound>> Audit(
         Guid projectId, ClaimsPrincipal user, SpecThreadDbContext db, CancellationToken cancel)
@@ -94,8 +94,11 @@ internal static class RequirementEventEndpoints
             .Select(x => new AuditEntryResponse(x.e.Id, x.e.RequirementId, x.Title, "comment", x.e.Action, x.e.Actor, x.e.OccurredAt,
                 null, null, null, null, null, null))
             .ToListAsync(cancel);
+        var settings = await ProjectEventEndpoints.History(db, projectId, take).ToListAsync(cancel);
 
         var entries = changes.Concat(links).Concat(decisions).Concat(followUps).Concat(comments)
+            .Concat(settings.Select(e => new AuditEntryResponse(e.Id, null, null, "project_settings", e.Action, e.Actor, e.OccurredAt,
+                null, null, null, null, null, null, e.ProjectChange)))
             .OrderByDescending(e => e.OccurredAt).ThenByDescending(e => e.Id)
             .Take(take)
             .ToList();
@@ -111,7 +114,9 @@ internal sealed record RequirementEventResponse(
 // ADR-054 and ADR-056, with the link's Label and Title, and the requirement on the other side of a
 // move), "decision" (Action is the decision; Version is the requirement version decided on),
 // "follow_up" (Action "added" or "removed"; OtherRequirementTitle is the original requirement), or
-// "comment" (Action "created", "edited", or "deleted").
+// "comment" (Action "created", "edited", or "deleted"). Project settings entries have no
+// requirement and carry ProjectChange with their details.
 internal sealed record AuditEntryResponse(
-    Guid Id, Guid RequirementId, string RequirementTitle, string Area, string Action, string Actor, DateTime OccurredAt,
-    int? Version, string[]? Changes, string? Milestone, string? Label, string? Title, string? OtherRequirementTitle);
+    Guid Id, Guid? RequirementId, string? RequirementTitle, string Area, string Action, string Actor, DateTime OccurredAt,
+    int? Version, string[]? Changes, string? Milestone, string? Label, string? Title, string? OtherRequirementTitle,
+    ProjectChange? ProjectChange = null);

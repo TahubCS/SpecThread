@@ -73,6 +73,7 @@ test("each change to a requirement shows who made it and when, and the project a
     /^RequirementGuest checkout, card only: Set the milestone to “Sprint 4”/,
     /^RequirementGuest checkout, card only: Edited the title and acceptance criteria \(version 2\)/,
     /^RequirementGuest checkout, card only: Created the requirement/,
+    /^Project settingsSettings history: Created the projectBy Audit tester/,
   ]);
   await expect(page.getByText("Entries can't be edited or removed.", { exact: false })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("project-audit-trail.png"), fullPage: true });
@@ -93,7 +94,9 @@ test("Observers read the record, and an API without it leaves the other history 
   await context.addCookies([observer.cookie]);
   const reader = await context.newPage();
   await reader.goto(`/projects/${projectId}/audit`);
-  await expect(reader.getByRole("list", { name: "Audit trail" }).getByRole("listitem")).toHaveText([/Created the requirementBy Audit tester/]);
+  await expect(reader.getByRole("list", { name: "Audit trail" }).getByRole("listitem")).toHaveText([
+    /Created the requirementBy Audit tester/, /Created the projectBy Audit tester/,
+  ]);
   await context.close();
 
   // An API older than the record answers 404; the pages say so and show everything else.

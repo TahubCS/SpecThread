@@ -96,6 +96,17 @@ test("the owner connects, replaces, and disconnects a repository GitHub shows th
   expect((await owner.delete(`/projects/${projectId}/repository`)).status()).toBe(204);
   expect((await owner.delete(`/projects/${projectId}/repository`)).status()).toBe(204);
   expect(await (await owner.get(`/projects/${projectId}/repository`)).json()).toEqual({ repository: null });
+
+  const events = await (await owner.get(`/projects/${projectId}/settings/history`)).json();
+  expect(events).toHaveLength(5);
+  expect(events[0]).toMatchObject({ action: "disconnected", actor: "owner", projectChange: { repository: "acme/api" } });
+  expect(events.slice(1, 3)).toEqual(expect.arrayContaining([
+    expect.objectContaining({ action: "connected", actor: "owner", projectChange: expect.objectContaining({ repository: "acme/api" }) }),
+    expect.objectContaining({ action: "disconnected", actor: "owner", projectChange: expect.objectContaining({ repository: "acme/web" }) }),
+  ]));
+  expect(events[3]).toMatchObject({ action: "connected", occurredAt: repository.connectedAt, projectChange: { repository: "acme/web" } });
+  expect(events[4]).toMatchObject({ action: "created" });
+  expect(JSON.stringify(events)).not.toContain("owner-token");
 });
 
 test("only the team Owner or an Admin changes the connection; members read it; others cannot tell the project exists", async ({ request }) => {

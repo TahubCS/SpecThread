@@ -4,7 +4,7 @@ import { buildInbox, inboxArea, INBOX_MAX } from "@/lib/inbox";
 import { loadInboxTrails } from "@/lib/inbox-data";
 import { getTimeZone } from "@/lib/preference-data";
 import { formatDateTime } from "@/lib/projects";
-import { AUDIT_AREAS, auditAreaText, auditEntryText } from "@/lib/requirement-events";
+import { AUDIT_AREAS, auditAreaText, auditEntryLink, auditEntryText } from "@/lib/requirement-events";
 import { requireTeamSession } from "@/lib/teams";
 
 export const metadata: Metadata = { title: "Inbox" };
@@ -12,8 +12,8 @@ export const metadata: Metadata = { title: "Inbox" };
 /**
  * The inbox (US-50): the newest changes other people made across the user's active projects,
  * merged from each project's audit trail (ADR-065) and worded the same way, newest first. It can
- * be limited to one kind of change with `?area=`. Each entry opens its requirement. Comment text
- * is never shown. A project whose trail can't be read is named; the rest still show.
+ * be limited to one kind of change with `?area=`. Each entry opens its requirement or Settings history.
+ * Comment activity shows only the action, actor, and time. Unreadable projects are named.
  */
 export default async function Page({ searchParams }: PageProps<"/notifications">) {
   const session = await requireTeamSession("/notifications");
@@ -51,20 +51,24 @@ export default async function Page({ searchParams }: PageProps<"/notifications">
       ) : (
         <>
           <ol className="audit-list" aria-label="Inbox">
-            {items.map(({ project, entry }) => (
-              <li key={`${project.id}-${entry.area}-${entry.id}`}>
-                <span className="badge">{auditAreaText[entry.area]}</span>
-                <div className="audit-body">
-                  <p className="audit-text">
-                    <Link href={`/projects/${project.id}/requirements/${entry.requirementId}`}>{entry.requirementTitle}</Link>
-                    {": "}{auditEntryText(entry)}
-                  </p>
-                  <p className="audit-meta">
-                    {project.name} · By {nameOf(entry.actor)} · <time dateTime={entry.occurredAt}>{formatDateTime(entry.occurredAt, timeZone)}</time>
-                  </p>
-                </div>
-              </li>
-            ))}
+            {items.map(({ project, entry }) => {
+              const link = auditEntryLink(project.id, entry);
+              const actor = entry.area === "project_settings" ? entry.projectChange.actorName : nameOf(entry.actor);
+              return (
+                <li key={`${project.id}-${entry.area}-${entry.id}`}>
+                  <span className="badge">{auditAreaText[entry.area]}</span>
+                  <div className="audit-body">
+                    <p className="audit-text">
+                      <Link href={link.href}>{link.label}</Link>
+                      {": "}{auditEntryText(entry)}
+                    </p>
+                    <p className="audit-meta">
+                      {project.name} · By {actor} · <time dateTime={entry.occurredAt}>{formatDateTime(entry.occurredAt, timeZone)}</time>
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
           </ol>
           {more && <p className="muted audit-note">Showing the newest {INBOX_MAX} changes. Each project&apos;s audit trail lists more.</p>}
         </>

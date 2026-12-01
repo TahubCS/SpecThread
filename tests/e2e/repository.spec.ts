@@ -75,6 +75,13 @@ test("the owner connects a repository GitHub shows them, sees it across the proj
   await expect(page.getByRole("radio")).toHaveCount(2);
   await page.goto(`/projects/${projectId}`);
   await expect(page.getByRole("complementary", { name: "Project details" }).getByRole("link", { name: "Not connected" })).toBeVisible();
+  await page.goto(`/projects/${projectId}/settings/audit`);
+  const history = page.getByRole("list", { name: "Settings history" }).getByRole("listitem");
+  await expect(history).toHaveText([
+    /^Disconnected the repository acme\/web-shop\s*By Repository tester/,
+    /^Connected the repository acme\/web-shop\s*By Repository tester/,
+    /^Created the project\s*By Repository tester/,
+  ]);
 });
 
 test("an owner without a linked GitHub account is sent to link it first", async ({ page }) => {

@@ -13,6 +13,7 @@ import {
   parseEvidenceHistory, parseEvidenceList, parseEvidenceSuggestions, type Evidence, type EvidenceEvent, type EvidenceSuggestion,
 } from "./evidence";
 import { parseRequirement, type Requirement } from "./requirements";
+import { parseProjectEvents, type ProjectEvent } from "./project-events";
 import { parseAuditTrail, parseRequirementEvents, type AuditEntry, type RequirementEvent } from "./requirement-events";
 import { parseRelease, parseReleases, type ProjectRelease } from "./releases";
 import {
@@ -146,12 +147,18 @@ export const listRequirementEvents = cache(async (requirementId: string): Promis
 
 /**
  * Lists a project's newest changes across its requirements, evidence links, decisions, follow-ups,
- * and comments (ADR-065). Call after `requireProject`. Returns null when an API older than the
+ * comments, and settings (ADR-065, ADR-091). Call after `requireProject`. Returns null when an API older than the
  * audit trail answers 404.
  */
 export const listProjectAudit = cache(async (projectId: string): Promise<AuditEntry[] | null> => {
   const body = isUuid(projectId) ? await read(`/projects/${projectId}/audit`) : null;
   return body === null ? null : parseAuditTrail(body);
+});
+
+/** Lists project settings changes after `requireProject`. An older API returns 404. */
+export const listProjectEvents = cache(async (projectId: string): Promise<ProjectEvent[] | null> => {
+  const body = isUuid(projectId) ? await read(`/projects/${projectId}/settings/history`) : null;
+  return body === null ? null : parseProjectEvents(body);
 });
 
 /**

@@ -6,6 +6,7 @@ public sealed class SpecThreadDbContext(DbContextOptions<SpecThreadDbContext> op
     : DbContext(options)
 {
     public DbSet<Project> Projects => Set<Project>();
+    public DbSet<ProjectEvent> ProjectEvents => Set<ProjectEvent>();
     public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
     public DbSet<Requirement> Requirements => Set<Requirement>();
     public DbSet<AcceptanceCriterion> AcceptanceCriteria => Set<AcceptanceCriterion>();
@@ -224,6 +225,30 @@ public sealed class SpecThreadDbContext(DbContextOptions<SpecThreadDbContext> op
         criteriaVersion.HasIndex(x => new { x.RequirementId, x.Number }).IsUnique();
         criteriaVersion.HasOne<Requirement>().WithMany().HasForeignKey(x => x.RequirementId).OnDelete(DeleteBehavior.Restrict);
         criteriaVersion.HasOne<AuthUser>().WithMany().HasForeignKey(x => x.CreatedBy).OnDelete(DeleteBehavior.Restrict);
+
+        var projectEvent = model.Entity<ProjectEvent>();
+        projectEvent.ToTable("project_events", table =>
+        {
+            table.HasCheckConstraint("ck_project_events_action",
+                "action IN ('created', 'renamed', 'archived', 'restored', 'connected', 'disconnected')");
+            table.HasCheckConstraint("ck_project_events_names",
+                "(old_name IS NOT NULL) = (action = 'renamed') AND (new_name IS NOT NULL) = (action = 'renamed') " +
+                "AND (old_name IS NULL OR (length(btrim(old_name)) > 0 AND length(btrim(new_name)) > 0 AND old_name <> new_name))");
+            table.HasCheckConstraint("ck_project_events_repository",
+                "(repository IS NOT NULL) = (action IN ('connected', 'disconnected')) AND (repository IS NULL OR length(btrim(repository)) > 0)");
+        });
+        projectEvent.HasKey(x => x.Id);
+        projectEvent.Property(x => x.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
+        projectEvent.Property(x => x.ProjectId).HasColumnName("project_id");
+        projectEvent.Property(x => x.Action).HasColumnName("action");
+        projectEvent.Property(x => x.Actor).HasColumnName("actor");
+        projectEvent.Property(x => x.OccurredAt).HasColumnName("occurred_at");
+        projectEvent.Property(x => x.OldName).HasColumnName("old_name").HasMaxLength(200);
+        projectEvent.Property(x => x.NewName).HasColumnName("new_name").HasMaxLength(200);
+        projectEvent.Property(x => x.Repository).HasColumnName("repository");
+        projectEvent.HasIndex(x => new { x.ProjectId, x.OccurredAt, x.Id });
+        projectEvent.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        projectEvent.HasOne<AuthUser>().WithMany().HasForeignKey(x => x.Actor).OnDelete(DeleteBehavior.Restrict);
 
         var repository = model.Entity<ProjectRepository>();
         repository.ToTable("project_repositories", table =>

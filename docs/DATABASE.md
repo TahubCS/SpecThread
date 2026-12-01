@@ -13,13 +13,13 @@ dotnet tool restore
 dotnet build app/api --configuration Release
 ```
 
-`SpecThreadDbContext` maps six Better Auth tables and twenty-seven product tables in
+`SpecThreadDbContext` maps six Better Auth tables and twenty-eight product tables in
 `public`, with the migrations listed under "Combined migration order" below, ending
 with RequirementDocuments, RequirementUpdatedBy, RequirementCriteriaVersions,
 RequirementMilestone, RequirementFollowUps, RequirementCriteriaVersionTexts,
 RequirementEvidenceEvents, RequirementEvidenceSuggestions, TeamReviewerObserverRoles,
-RequirementComments, RequirementEvents, ProjectReleases, ProjectVerification, UserPreferences, and
-NotificationSettings. Startup never calls `EnsureCreated`, `Migrate`, or a database
+RequirementComments, RequirementEvents, ProjectReleases, ProjectVerification, UserPreferences,
+NotificationSettings, and ProjectEvents. Startup never calls `EnsureCreated`, `Migrate`, or a database
 query. `/health` checks process liveness only; `/health/ready` runs `SELECT 1` when
 called and answers 503 if the database can't be reached (ADR-061). Resolving the context without
 `ConnectionStrings:Database` fails explicitly. Playwright verifies this failure
@@ -334,8 +334,8 @@ and then the evidence and review scripts. ProjectDocuments comes after all of th
 then RequirementDocuments, RequirementUpdatedBy, RequirementCriteriaVersions,
 RequirementMilestone, RequirementFollowUps, RequirementCriteriaVersionTexts,
 RequirementEvidenceEvents, RequirementEvidenceSuggestions, TeamReviewerObserverRoles,
-RequirementComments, RequirementEvents, ProjectReleases, ProjectVerification, UserPreferences, and
-NotificationSettings.
+RequirementComments, RequirementEvents, ProjectReleases, ProjectVerification, UserPreferences,
+NotificationSettings, and ProjectEvents.
 
 ## Project documents migration
 
@@ -689,6 +689,28 @@ and -rollback.sql offline. Apply it before deploying the API; the previous API n
 table. Rollback: the rollback script drops the table and every saved setting, so everyone gets
 comment emails again; roll the API back first, since this API reads the table for project member
 lists.
+
+## Project events migration
+
+ProjectEvents (ADR-091) adds `project_events` with the project, action, actor, UTC timestamp,
+and the two names on renames or the repository's full name on connects and disconnects. The
+table has RLS enabled, no browser-role grants or policies, and restrictive foreign keys to
+`projects` and `user`. An index on (project_id, occurred_at, id) supports the history reads. The
+migration inserts each existing project's creation using `owner_user_id` and `created_at`, and
+each current repository connection using `connected_by` and `connected_at`.
+
+```sh
+dotnet ef migrations add ProjectEvents --project app/api --configuration Release
+node scripts/generate-project-events.mjs
+```
+
+The generator adds RLS and the backfill, then writes `schema/project-events.sql` and
+`schema/project-events-rollback.sql` offline. CI applies it after NotificationSettings and before
+deploying the API (ADR-044). The previous API can run against the additive migration. During the
+rollout, the new web shows a Settings history unavailable message if the previous API returns
+404. Roll back the web and API before `dotnet ef database update NotificationSettings --project
+app/api` or applying the rollback script. This deletes project events. Back up the table first to
+retain the full record. Reapplying backfills only project creations and then-current connections.
 
 ## Supabase tooling
 
