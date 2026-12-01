@@ -465,6 +465,15 @@ currently require network access during the web build.
   reads the History page's "Requirement changes" and the overview's Audit trail link to
   the project audit trail, follows an entry to its History page, checks phone width, an
   Observer reading, and an API without the record.
+- Project settings history (ADR-091, US-45). tests/schema/project-settings-history.spec.ts
+  (API on 5149) checks creation, rename with both names, archive and restore, refusals, repeated
+  actions, transaction rollback if the history insert fails, current team access, attribution
+  after a member leaves, project audit entries, RLS, grants, foreign keys, backfill, and rollback.
+  tests/schema/github-repository.spec.ts checks history when connecting, replacing, and
+  disconnecting a repository. tests/api/requirement-events.spec.ts checks parsing, wording, and
+  links. tests/e2e/project-settings-history.spec.ts checks keyboard access at 390px, an Observer
+  following links from Settings, the project audit trail, and filtered Inbox, a failed rename
+  leaving history alone, unavailable reads and retry, and phone and desktop screenshots.
 - Recorded releases meeting the release part (ADR-069): tests/schema/milestones.spec.ts records
   releases for the project directly in the database and checks the list and the single
   requirement agree: one that doesn't contain the merged pull request, or one recorded for
@@ -497,8 +506,8 @@ currently require network access during the web build.
   file-name rule, and the template. tests/e2e/verification.spec.ts sets up the workflow
   (a missing one explained), reads the template, runs it from a requirement, refreshes to
   "Check failed" with the time and log link, an Observer reading without running, phone
-  width, and a run GitHub won't start. tests/e2e/projects.spec.ts now uses Settings history
-  as its scaffold example.
+  width, and a run GitHub won't start. tests/e2e/projects.spec.ts uses Project activity as its
+  scaffold example.
 - Preferences (ADR-075, US-37). tests/schema/preferences.spec.ts (API on 5141): defaults
   before the first save, saving and reading back per user, unknown or Windows-style time zones,
   start pages, and missing values refused with field messages, a team start page only for the

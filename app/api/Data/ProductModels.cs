@@ -11,6 +11,18 @@ public sealed class Project
     public DateTime? ArchivedAt { get; set; }
 }
 
+public sealed class ProjectEvent
+{
+    public Guid Id { get; set; }
+    public Guid ProjectId { get; set; }
+    public required string Action { get; set; }
+    public required string Actor { get; set; }
+    public DateTime OccurredAt { get; set; }
+    public string? OldName { get; set; }
+    public string? NewName { get; set; }
+    public string? Repository { get; set; }
+}
+
 public sealed class ProjectMember
 {
     public Guid ProjectId { get; set; }

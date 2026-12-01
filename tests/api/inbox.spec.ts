@@ -7,7 +7,7 @@ import type { AuditEntry } from "../../app/web/src/lib/requirement-events";
 
 const project = (id: string, archivedAt: string | null = null): Project =>
   ({ id, name: id, ownerUserId: "me", createdAt: "2026-09-01T00:00:00Z", archivedAt, teamId: "t1", teamName: "Acme", teamRole: "member" });
-const entry = (id: string, area: AuditEntry["area"], actor: string, occurredAt: string): AuditEntry => ({
+const entry = (id: string, area: Exclude<AuditEntry["area"], "project_settings">, actor: string, occurredAt: string): AuditEntry => ({
   id, requirementId: "r1", requirementTitle: "Guest pays", area, action: area === "comment" ? "created" : "added", actor, occurredAt,
   version: null, changes: null, milestone: null, label: null, title: null, otherRequirementTitle: null,
 });
@@ -35,6 +35,6 @@ test("the inbox keeps the newest changes up to its limit and says more exist", (
 });
 
 test("only the audit trail's areas are accepted as a filter", () => {
-  for (const area of ["requirement", "evidence", "decision", "follow_up", "comment"]) expect(inboxArea(area)).toBe(area);
+  for (const area of ["requirement", "evidence", "decision", "follow_up", "comment", "project_settings"]) expect(inboxArea(area)).toBe(area);
   for (const value of [undefined, "", "everything", ["comment"]]) expect(inboxArea(value)).toBeNull();
 });

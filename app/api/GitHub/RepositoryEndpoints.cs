@@ -94,19 +94,26 @@ internal static class RepositoryEndpoints
         if (!await db.CanManageTeam(locked.TeamId, userId, cancel)) return ProjectEndpoints.ManagersOnly();
         if (locked.ArchivedAt is not null) return ProjectEndpoints.Archived();
 
+        var selection = found.Value!;
+        var at = Clock.UtcNow();
         var repository = await db.ProjectRepositories.SingleOrDefaultAsync(r => r.ProjectId == projectId, cancel);
         if (repository is null)
         {
             repository = new ProjectRepository { ProjectId = projectId, Owner = "", Name = "", ConnectedBy = userId };
             db.ProjectRepositories.Add(repository);
         }
-        repository.InstallationId = found.Value!.InstallationId;
-        repository.RepositoryId = found.Value.RepositoryId;
-        repository.Owner = found.Value.Owner;
-        repository.Name = found.Value.Name;
-        repository.IsPrivate = found.Value.IsPrivate;
+        else if (repository.RepositoryId != selection.RepositoryId)
+        {
+            ProjectEventEndpoints.Record(db, projectId, "disconnected", userId, at, repository: $"{repository.Owner}/{repository.Name}");
+        }
+        repository.InstallationId = selection.InstallationId;
+        repository.RepositoryId = selection.RepositoryId;
+        repository.Owner = selection.Owner;
+        repository.Name = selection.Name;
+        repository.IsPrivate = selection.IsPrivate;
         repository.ConnectedBy = userId;
-        repository.ConnectedAt = Clock.UtcNow();
+        repository.ConnectedAt = at;
+        ProjectEventEndpoints.Record(db, projectId, "connected", userId, at, repository: $"{repository.Owner}/{repository.Name}");
         try
         {
             await db.SaveChangesAsync(cancel);
@@ -132,8 +139,13 @@ internal static class RepositoryEndpoints
         if (!await db.CanManageTeam(project.TeamId, userId, cancel)) return ProjectEndpoints.ManagersOnly();
         if (project.ArchivedAt is not null) return ProjectEndpoints.Archived();
 
-        // Idempotent: disconnecting a project with no repository succeeds.
-        await db.ProjectRepositories.Where(r => r.ProjectId == projectId).ExecuteDeleteAsync(cancel);
+        var repository = await db.ProjectRepositories.SingleOrDefaultAsync(r => r.ProjectId == projectId, cancel);
+        if (repository is not null)
+        {
+            db.ProjectRepositories.Remove(repository);
+            ProjectEventEndpoints.Record(db, projectId, "disconnected", userId, Clock.UtcNow(), repository: $"{repository.Owner}/{repository.Name}");
+            await db.SaveChangesAsync(cancel);
+        }
         await transaction.CommitAsync(cancel);
         return TypedResults.NoContent();
     }

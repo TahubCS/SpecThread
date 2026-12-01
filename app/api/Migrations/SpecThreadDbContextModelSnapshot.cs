@@ -458,6 +458,62 @@ namespace SpecThread.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SpecThread.Api.Data.ProjectEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("action");
+
+                    b.Property<string>("Actor")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("actor");
+
+                    b.Property<string>("NewName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("new_name");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<string>("OldName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("old_name");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("Repository")
+                        .HasColumnType("text")
+                        .HasColumnName("repository");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Actor");
+
+                    b.HasIndex("ProjectId", "OccurredAt", "Id");
+
+                    b.ToTable("project_events", "public", t =>
+                        {
+                            t.HasCheckConstraint("ck_project_events_action", "action IN ('created', 'renamed', 'archived', 'restored', 'connected', 'disconnected')");
+
+                            t.HasCheckConstraint("ck_project_events_names", "(old_name IS NOT NULL) = (action = 'renamed') AND (new_name IS NOT NULL) = (action = 'renamed') AND (old_name IS NULL OR (length(btrim(old_name)) > 0 AND length(btrim(new_name)) > 0 AND old_name <> new_name))");
+
+                            t.HasCheckConstraint("ck_project_events_repository", "(repository IS NOT NULL) = (action IN ('connected', 'disconnected')) AND (repository IS NULL OR length(btrim(repository)) > 0)");
+                        });
+                });
+
             modelBuilder.Entity("SpecThread.Api.Data.ProjectMember", b =>
                 {
                     b.Property<Guid>("ProjectId")
@@ -1850,6 +1906,21 @@ namespace SpecThread.Api.Migrations
                     b.HasOne("SpecThread.Api.Data.Team", null)
                         .WithMany()
                         .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SpecThread.Api.Data.ProjectEvent", b =>
+                {
+                    b.HasOne("SpecThread.Api.Data.AuthUser", null)
+                        .WithMany()
+                        .HasForeignKey("Actor")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SpecThread.Api.Data.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

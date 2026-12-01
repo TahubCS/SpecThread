@@ -18,6 +18,7 @@ internal static class ProjectEndpoints
         projects.MapPost("/", Create).WithName("CreateProject")
             .ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status409Conflict).Produces(StatusCodes.Status404NotFound);
         projects.MapGet("/{projectId:guid}", Get).WithName("GetProject");
+        projects.MapGet("/{projectId:guid}/settings/history", ProjectEventEndpoints.List).WithName("ListProjectSettingsHistory");
         projects.MapPatch("/{projectId:guid}", Rename).WithName("RenameProject")
             .ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status409Conflict);
         projects.MapPost("/{projectId:guid}/archive", Archive).WithName("ArchiveProject").ProducesProblem(StatusCodes.Status403Forbidden);
@@ -62,6 +63,7 @@ internal static class ProjectEndpoints
         if (!await db.CanManageTeam(teamId, userId, cancel)) return ManagersOnly();
         var project = new Project { Id = Guid.NewGuid(), Name = name!, TeamId = teamId, OwnerUserId = userId, CreatedAt = Clock.UtcNow() };
         db.Projects.Add(project);
+        ProjectEventEndpoints.Record(db, project.Id, "created", userId, project.CreatedAt);
         await db.SaveChangesAsync(cancel);
         var response = await Response(db, project.Id, userId, cancel);
         await transaction.CommitAsync(cancel);
@@ -87,7 +89,11 @@ internal static class ProjectEndpoints
         if (project is null) return TypedResults.NotFound();
         if (!await db.CanManageTeam(project.TeamId, userId, cancel)) return ManagersOnly();
         if (project.ArchivedAt is not null) return Archived();
-        project.Name = name!;
+        if (project.Name != name)
+        {
+            ProjectEventEndpoints.Record(db, projectId, "renamed", userId, Clock.UtcNow(), oldName: project.Name, newName: name);
+            project.Name = name!;
+        }
         await db.SaveChangesAsync(cancel);
         var response = await Response(db, projectId, userId, cancel);
         await transaction.CommitAsync(cancel);
@@ -108,7 +114,12 @@ internal static class ProjectEndpoints
         var project = await LockProjectForCaller(db, projectId, userId, cancel);
         if (project is null) return TypedResults.NotFound();
         if (!await db.CanManageTeam(project.TeamId, userId, cancel)) return ManagersOnly();
-        project.ArchivedAt = archived ? project.ArchivedAt ?? Clock.UtcNow() : null;
+        if (archived != project.ArchivedAt.HasValue)
+        {
+            var at = Clock.UtcNow();
+            project.ArchivedAt = archived ? at : null;
+            ProjectEventEndpoints.Record(db, projectId, archived ? "archived" : "restored", userId, at);
+        }
         await db.SaveChangesAsync(cancel);
         var response = await Response(db, projectId, userId, cancel);
         await transaction.CommitAsync(cancel);

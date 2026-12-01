@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { listMembers, listProjectAudit, requireProject } from "@/lib/project-data";
 import { formatDateTime } from "@/lib/projects";
-import { auditAreaText, auditEntryText } from "@/lib/requirement-events";
+import { auditAreaText, auditEntryLink, auditEntryText } from "@/lib/requirement-events";
 
 export const metadata: Metadata = { title: "Project audit trail" };
 
@@ -12,8 +12,8 @@ const MAX_ENTRIES = 200;
 
 /**
  * The project's audit trail (ADR-065, US-21): its newest changes across requirements, evidence
- * links, decisions, follow-ups, and comments, newest first, each with who made it and when in
- * UTC. Every member reads it; nobody can change or remove an entry. Comment text is not shown.
+ * links, decisions, follow-ups, comments, and settings, each with who made it and when.
+ * Every member reads it. Comment activity shows only the action, actor, and time.
  */
 export default async function Page({ params }: PageProps<"/projects/[projectId]/audit">) {
   const timeZone = await getTimeZone();
@@ -41,24 +41,28 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]/
           : (
             <>
               <ol className="audit-list" aria-label="Audit trail">
-                {entries.map(entry => (
-                  <li key={`${entry.area}-${entry.id}`}>
-                    <span className="badge">{auditAreaText[entry.area]}</span>
-                    <div className="audit-body">
-                      <p className="audit-text">
-                        <Link href={`/projects/${project.id}/requirements/${entry.requirementId}/history`}>{entry.requirementTitle}</Link>
-                        {": "}{auditEntryText(entry)}
-                      </p>
-                      <p className="audit-meta">
-                        By {nameOf(entry.actor)} · <time dateTime={entry.occurredAt}>{formatDateTime(entry.occurredAt, timeZone)}</time>
-                      </p>
-                    </div>
-                  </li>
-                ))}
+                {entries.map(entry => {
+                  const link = auditEntryLink(project.id, entry, true);
+                  const actor = entry.area === "project_settings" ? entry.projectChange.actorName : nameOf(entry.actor);
+                  return (
+                    <li key={`${entry.area}-${entry.id}`}>
+                      <span className="badge">{auditAreaText[entry.area]}</span>
+                      <div className="audit-body">
+                        <p className="audit-text">
+                          <Link href={link.href}>{link.label}</Link>
+                          {": "}{auditEntryText(entry)}
+                        </p>
+                        <p className="audit-meta">
+                          By {actor} · <time dateTime={entry.occurredAt}>{formatDateTime(entry.occurredAt, timeZone)}</time>
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })}
               </ol>
               {entries.length >= MAX_ENTRIES && (
                 <p className="muted audit-note">
-                  Showing the newest {MAX_ENTRIES} changes. Each requirement&apos;s History page lists all of its own.
+                  Showing the newest {MAX_ENTRIES} changes. Requirement History and Settings history list their full records.
                 </p>
               )}
             </>

@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import {
-  auditEntryText, parseAuditTrail, parseRequirementEvents, requirementEventText, type AuditEntry,
+  auditEntryLink, auditEntryText, parseAuditTrail, parseRequirementEvents, requirementEventText, type AuditEntry,
 } from "../../app/web/src/lib/requirement-events";
+import { parseProjectEvents, projectEventText } from "../../app/web/src/lib/project-events";
 
 // Parsing and wording of the requirement change record and the project audit trail (ADR-065, US-21).
 
@@ -40,7 +41,7 @@ test("each change is described in plain words", () => {
   expect(text({ action: "milestone_set", changes: null, milestone: "Sprint 2" })).toBe("Set the milestone to “Sprint 2”");
   expect(text({ action: "milestone_cleared", changes: null })).toBe("Cleared the milestone");
 
-  const audit = (changes: Partial<AuditEntry>) => auditEntryText({ ...entry, ...changes });
+  const audit = (changes: Partial<Exclude<AuditEntry, { area: "project_settings" }>>) => auditEntryText({ ...entry, ...changes });
   expect(audit({})).toBe("Created the requirement");
   expect(audit({ area: "evidence", action: "added", label: "#4", title: "Guests cannot pay" })).toBe("Linked #4 “Guests cannot pay”");
   expect(audit({ area: "evidence", action: "removed", label: "v1.2", title: "Spring" })).toBe("Removed v1.2 “Spring”");
@@ -54,4 +55,26 @@ test("each change is described in plain words", () => {
   expect(audit({ area: "comment", action: "created" })).toBe("Posted a comment");
   expect(audit({ area: "comment", action: "edited" })).toBe("Edited a comment");
   expect(audit({ area: "comment", action: "deleted" })).toBe("Deleted a comment");
+});
+
+test("project settings entries validate action details and link to Settings history", () => {
+  const renamed = {
+    id: "3ffabb68-30e3-40a2-8a34-8926d50a086b", action: "renamed", actor: "u1", occurredAt: "2026-11-30T20:00:00Z",
+    projectChange: { actorName: "Danielle", oldName: "Checkout", newName: "Payments", repository: null },
+  };
+  const auditRecord = { ...renamed, area: "project_settings", requirementId: null, requirementTitle: null };
+  const [change] = parseProjectEvents([renamed]);
+  const [audit] = parseAuditTrail([auditRecord]);
+  expect(change).toEqual(renamed);
+  expect(audit).toEqual(auditRecord);
+  expect(auditEntryText(audit)).toBe("Renamed the project from “Checkout” to “Payments”");
+  expect(auditEntryLink("project-id", audit)).toEqual({ href: "/projects/project-id/settings/audit", label: "Settings history" });
+  expect(projectEventText(parseProjectEvents([{ ...renamed, action: "disconnected",
+    projectChange: { actorName: "Danielle", oldName: null, newName: null, repository: "acme/payments" } }])[0]))
+    .toBe("Disconnected the repository acme/payments");
+  for (const bad of [null, { ...renamed, occurredAt: "soon" }, { ...renamed, action: "connected" },
+    { ...renamed, projectChange: { ...renamed.projectChange, oldName: null } }]) {
+    expect(() => parseProjectEvents([bad])).toThrow("unexpected project change record");
+  }
+  expect(() => parseAuditTrail([{ ...auditRecord, requirementId: "r1" }])).toThrow("unexpected audit trail");
 });

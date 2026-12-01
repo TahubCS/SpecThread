@@ -16,7 +16,8 @@ const release: ProjectRelease = {
 test("releases are accepted only in the documented shape", () => {
   expect(parseReleases([{ ...release, extra: 1 }])).toEqual([release]);
   // An API older than ADR-078 sends no former requirements; they read as none.
-  const { formerRequirements: _omitted, ...older } = release;
+  const older: Partial<ProjectRelease> = { ...release };
+  delete older.formerRequirements;
   expect(parseRelease(older)).toEqual(release);
   const former = [{ id: "r2", title: "Search", archivedAt: null, changes: [{ evidenceId: "e2", kind: "commit", label: "abc1234", title: "Index" }] }];
   expect(parseRelease({ ...release, formerRequirements: former }).formerRequirements).toEqual(former);

@@ -164,7 +164,7 @@ test("the project audit trail lists the newest changes across requirements, link
   const response = await (await as(request, "observer")).get(`/projects/${projectId}/audit`);
   expect(response.status()).toBe(200);
   const entries = await response.json();
-  expect(entries.map((entry: { area: string; action: string; requirementTitle: string; actor: string }) =>
+  expect(entries.map((entry: { area: string; action: string; requirementTitle: string | null; actor: string }) =>
     [entry.area, entry.action, entry.requirementTitle, entry.actor])).toEqual([
     ["comment", "created", "First", "reviewer"],
     ["decision", "accepted", "First", "reviewer"],
@@ -172,6 +172,7 @@ test("the project audit trail lists the newest changes across requirements, link
     ["evidence", "added", "First", "member"],
     ["requirement", "created", "Second", "member"],
     ["requirement", "created", "First", "member"],
+    ["project_settings", "created", null, "owner"],
   ]);
   expect(entries[2]).toMatchObject({ otherRequirementTitle: "First" });
   expect(entries[3]).toMatchObject({ label: "#4", title: "Guests cannot pay" });

@@ -67,7 +67,7 @@ test("every reserved page participates in navigation", async () => {
     "projects/[projectId]/insights", "projects/[projectId]/verification", "projects/[projectId]/verification/[runId]",
     "projects/[projectId]/releases", "projects/[projectId]/releases/[releaseId]",
     "settings", "settings/notifications", "notifications",
-    "projects/[projectId]/settings/verification",
+    "projects/[projectId]/settings/verification", "projects/[projectId]/settings/audit",
     "settings/integrations",
     "projects/[projectId]/exports",
     "projects/[projectId]/milestones",

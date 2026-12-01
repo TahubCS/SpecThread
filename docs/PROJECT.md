@@ -132,13 +132,20 @@ scope. Acceptance criteria (ADR-065): each of these changes stores the user and 
 audit entries can't be edited or deleted by users. Every member reads a requirement's changes on
 its History page and the project's newest changes on its audit trail.
 
+Story: see project settings history
+
+As a team member, I want to see who created, renamed, archived, or restored my project and who
+connected or disconnected its GitHub repository. Settings history lists every recorded change
+newest first with the actor and time. Renames include both names. The same changes appear in
+the project audit trail and are read-only (ADR-091, US-45).
+
 Story: an inbox of other people's changes
 
 As a tech lead (Danielle), I want one inbox listing the latest changes other people made across my
 projects so that I see new decisions, links, edits, follow-ups, and comments without opening
-each audit trail. Source: MVP audit scope. Acceptance criteria (ADR-084, US-50): newest first,
-my own changes left out, filterable by kind, each opening its requirement, comment text never
-shown, at most 100 with a note when there are more.
+each audit trail. Source: MVP audit scope. Acceptance criteria (ADR-084, ADR-091, US-50): newest
+first, my own changes left out, filterable by kind, each opening its requirement or Settings
+history, comment text never shown, at most 100 with a note when there are more.
 
 Story: record a release or deployment
 
