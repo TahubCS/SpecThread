@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePrefersReducedMotion } from "./landing-page";
+import { usePrefersReducedMotion } from "./motion-preference";
 
 type Phase = "scattered" | "gathered" | "accepted";
 

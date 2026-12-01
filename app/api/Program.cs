@@ -103,6 +103,7 @@ app.MapTeamEndpoints();
 app.MapTeamManagementEndpoints();
 app.MapInvitationEndpoints();
 app.MapPreferenceEndpoints();
+app.MapPersonalDataEndpoints();
 app.MapNotificationEndpoints();
 
 app.Run();

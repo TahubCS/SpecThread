@@ -1,7 +1,7 @@
 .counts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin: 12px 0 24px; padding: 0; list-style: none; }
-.counts li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--app-line); border-radius: 10px; color: var(--app-text-2); font-size: 13px; }
-.counts strong { color: var(--app-text); font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.reason { margin: 4px 0 0; color: var(--app-text-3); font-size: 13px; }
+.counts li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--app-line); border-radius: 10px; color: var(--app-text-2); font-size: 0.8125rem; }
+.counts strong { color: var(--app-text); font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.reason { margin: 4px 0 0; color: var(--app-text-3); font-size: 0.8125rem; }
 .waiting { margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--app-line); }
 .waiting > li { padding: 10px 0; border-top: 1px solid var(--app-line); }
 .waiting a { color: var(--app-text); font-weight: 500; overflow-wrap: anywhere; }

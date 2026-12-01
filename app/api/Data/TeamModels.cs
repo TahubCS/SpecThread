@@ -35,6 +35,10 @@ public sealed class UserPreferences
     public required string TimeZone { get; set; }
     public required string StartPage { get; set; }
     public Guid? StartTeamId { get; set; }
+    public string Theme { get; set; } = "light";
+    public string ReduceMotion { get; set; } = "system";
+    public string TextSize { get; set; } = "default";
+    public bool UnderlineLinks { get; set; }
     public bool ShowArchivedRequirements { get; set; }
     public DateTime UpdatedAt { get; set; }
 }

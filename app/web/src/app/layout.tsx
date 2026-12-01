@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { displayAppearance } from "@/lib/preference-data";
+import { MotionPreference } from "@/components/motion-preference";
 import { AppFrame } from "@/components/app-frame";
 import "./globals.css";
 import "./app-shell.css";
@@ -22,15 +24,20 @@ export const metadata: Metadata = {
 };
 
 /** Wraps pages in the shared app frame with global fonts and a skip-to-content link. */
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const { theme, reduceMotion, textSize, underlineLinks } = await displayAppearance();
   return (
     <html
       lang="en"
+      data-theme={theme}
+      data-motion={reduceMotion}
+      data-text-size={textSize}
+      data-underline-links={underlineLinks || undefined}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <a className="skip-link" href="#main-content">Skip to content</a>
-        <AppFrame>{children}</AppFrame>
+        <MotionPreference value={reduceMotion}><AppFrame>{children}</AppFrame></MotionPreference>
       </body>
     </html>
   );

@@ -9,7 +9,7 @@ const team = "0b9e6c1e-2f43-4c3c-9b51-3b6f0c1f8a11";
 
 test("preferences are accepted only in the documented shape", () => {
   expect(parsePreferences({ ...DEFAULT_PREFERENCES })).toEqual(DEFAULT_PREFERENCES);
-  const saved = { timeZone: "Asia/Tokyo", startPage: "team", startTeamId: team, showArchivedRequirements: true, updatedAt: "2026-11-30T10:00:00Z" };
+  const saved = { reduceMotion: "system", textSize: "default", underlineLinks: false, theme: "light", timeZone: "Asia/Tokyo", startPage: "team", startTeamId: team, showArchivedRequirements: true, updatedAt: "2026-11-30T10:00:00Z" };
   expect(parsePreferences(saved)).toEqual(saved);
   for (const bad of [
     null, {}, { ...saved, timeZone: "" }, { ...saved, timeZone: "A".repeat(65) }, { ...saved, startPage: "settings" },

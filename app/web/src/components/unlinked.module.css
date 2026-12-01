@@ -4,10 +4,10 @@
 .title { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 500; overflow-wrap: anywhere; }
 .title svg { flex: none; }
 .title a { color: var(--app-text); }
-.meta { margin: 2px 0 0; color: var(--app-text-3); font-size: 13px; }
-.link { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+.meta { margin: 2px 0 0; color: var(--app-text-3); font-size: 0.8125rem; }
+.link { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.8125rem; }
 .link select { max-width: 260px; }
-.error { flex-basis: 100%; margin: 0; color: var(--app-danger); font-size: 13px; }
+.error { flex-basis: 100%; margin: 0; color: var(--app-danger); font-size: 0.8125rem; }
 @media (max-width: 720px) {
   .item { grid-template-columns: minmax(0, 1fr); }
   .link select { max-width: 100%; flex: 1 1 180px; }

@@ -66,6 +66,16 @@ export function PreferencesForm({ initial, timeZones, teams }: {
         </label>
         {state.errors.showArchivedRequirements && <p role="alert" className="notice notice-error">{state.errors.showArchivedRequirements}</p>}
       </div>
+      <div className="field">
+        <label htmlFor="theme">Theme</label>
+        <select id="theme" name="theme" defaultValue={state.theme} aria-invalid={Boolean(state.errors.theme)}
+          aria-describedby={state.errors.theme ? "theme-error" : undefined}>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+          <option value="system">System</option>
+        </select>
+        {state.errors.theme && <p id="theme-error" role="alert" className="notice notice-error">{state.errors.theme}</p>}
+      </div>
       <div className="form-actions">
         <button className="button" type="submit" disabled={pending}>{pending ? "Saving..." : "Save preferences"}</button>
         {state.saved && !pending && <span role="status" className="muted">Saved</span>}

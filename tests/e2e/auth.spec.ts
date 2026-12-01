@@ -120,7 +120,7 @@ test("Google sign-in requests the Google provider", async ({ page }) => {
   const alert = page.getByRole("main").getByRole("alert");
   await expect(alert).toHaveText("Unable to start Google sign-in. Please try again.");
   // Errors use a distinct color from neutral status notices.
-  await expect(alert).toHaveCSS("color", "rgb(255, 201, 204)");
+  await expect(alert).toHaveCSS("color", "rgb(131, 38, 52)");
   expect(body).toMatchObject({ provider: "google", callbackURL: "/start", errorCallbackURL: "/auth/error" });
 });
 

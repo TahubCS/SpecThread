@@ -1,8 +1,9 @@
 "use client";
 
+import { usePrefersReducedMotion } from "./motion-preference";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Menu, Pause, Play, RotateCw } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 
@@ -77,21 +78,6 @@ function useInView<T extends Element>(threshold = 0.4) {
     return () => observer.disconnect();
   }, [threshold]);
   return [ref, inView] as const;
-}
-
-const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
-
-/** Subscribes to reduced-motion preference changes and returns a listener cleanup function. */
-function subscribeToReducedMotion(onChange: () => void) {
-  const query = window.matchMedia(reducedMotionQuery);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-/** Tracks the visitor's reduced-motion preference; the server render assumes motion is allowed. */
-export function usePrefersReducedMotion() {
-  return useSyncExternalStore(subscribeToReducedMotion,
-    () => window.matchMedia(reducedMotionQuery).matches, () => false);
 }
 
 /** Renders the decorative thread mark at the requested width, preserving its aspect ratio. */

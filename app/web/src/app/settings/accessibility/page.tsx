@@ -1,6 +1,18 @@
-import { ScaffoldPage } from "@/components/scaffold-page";
+import type { Metadata } from "next";
+import { getPreferences } from "@/lib/preference-data";
+import { AccessibilityForm } from "./form";
 
-/** Renders the "Accessibility settings" placeholder with scaffold navigation and no connected product data or actions. */
-export default function Page() {
-  return <ScaffoldPage title="Accessibility settings" description="Adjust display and accessibility preferences." />;
+export const metadata: Metadata = { title: "Accessibility settings", robots: { index: false, follow: false } };
+
+export default async function AccessibilityPage() {
+  const { reduceMotion, textSize, underlineLinks } = await getPreferences();
+  return (
+    <div className="scaffold-page account-page">
+      <header className="scaffold-heading">
+        <h1>Accessibility settings</h1>
+        <p>Choose how motion, text, and links appear on every device.</p>
+      </header>
+      <AccessibilityForm initial={{ reduceMotion, textSize, underlineLinks }} />
+    </div>
+  );
 }
