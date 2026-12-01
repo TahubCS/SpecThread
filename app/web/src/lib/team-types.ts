@@ -87,3 +87,29 @@ export function parseTeamMembers(value: unknown): TeamMember[] {
     return member as TeamMember;
   });
 }
+
+/** A project as a team page lists it (`/teams/{id}/projects`, docs/API.md). */
+export type TeamProject = {
+  id: string;
+  teamId: string;
+  name: string;
+  teamName: string;
+  teamRole: TeamRole;
+  requirementCount: number;
+  createdAt: string;
+  archivedAt: string | null;
+};
+
+/** Validates one of a team's projects, checking it belongs to `teamId` and is archived exactly when `archived` asks for archived ones. */
+export function parseTeamProject(item: unknown, teamId: string, archived: boolean): TeamProject {
+  if (!item || typeof item !== "object") throw new Error("Invalid project response.");
+  const project = item as Record<string, unknown>;
+  if (typeof project.id !== "string" || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(project.id) ||
+      project.teamId !== teamId || typeof project.name !== "string" || !project.name ||
+      typeof project.teamName !== "string" || !project.teamName || !isTeamRole(project.teamRole) ||
+      typeof project.requirementCount !== "number" || !Number.isSafeInteger(project.requirementCount) || project.requirementCount < 0 ||
+      typeof project.createdAt !== "string" || !Number.isFinite(Date.parse(project.createdAt)) ||
+      (archived ? typeof project.archivedAt !== "string" || !Number.isFinite(Date.parse(project.archivedAt)) : project.archivedAt !== null))
+    throw new Error("Invalid project response.");
+  return project as TeamProject;
+}

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FolderKanban } from "lucide-react";
 import { formatDate } from "@/lib/projects";
-import type { TeamProject } from "@/lib/team-projects";
+import type { TeamProject } from "@/lib/team-types";
 import styles from "./teams.module.css";
 import { RestoreProjectButton } from "./restore-project-button";
 
