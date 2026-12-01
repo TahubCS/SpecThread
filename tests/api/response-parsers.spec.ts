@@ -3,6 +3,7 @@ import {
   parseInvitation, parseInvitationPreview, parseInvitations, parseIssuedInvitation,
 } from "../../app/web/src/lib/invitation-types";
 import { parseNotificationSettings } from "../../app/web/src/lib/notification-settings";
+import { parseTeamProject } from "../../app/web/src/lib/team-types";
 
 // API responses are untrusted at the web app's boundary (AGENTS.md): these parsers accept only the
 // documented shapes (docs/API.md), without a browser.
@@ -47,5 +48,23 @@ test("notification settings are accepted only in the documented shape", () => {
     .toEqual({ commentEmails: false, updatedAt: "2026-11-30T10:00:00Z" });
   for (const value of [null, {}, { commentEmails: "yes", updatedAt: null }, { commentEmails: true }, { commentEmails: true, updatedAt: "soon" }]) {
     expect(() => parseNotificationSettings(value), JSON.stringify(value)).toThrow("unexpected notification settings");
+  }
+});
+
+test("a team's project is accepted only in the documented shape, for that team, and archived only when asked for", () => {
+  const project = {
+    id, teamId, name: "Checkout", teamName: "Acme", teamRole: "member", requirementCount: 3,
+    createdAt: "2026-10-01T10:00:00Z", archivedAt: null,
+  };
+  expect(parseTeamProject(project, teamId, false)).toEqual(project);
+  const archived = { ...project, archivedAt: "2026-11-01T10:00:00Z" };
+  expect(parseTeamProject(archived, teamId, true)).toEqual(archived);
+  // Another team's project, or the wrong archive state, is refused, so a page never shows it in the wrong place.
+  expect(() => parseTeamProject(project, "2d8b8b65-8c58-4dab-9f7a-4b0e1c3d4e5f", false)).toThrow("Invalid project response.");
+  expect(() => parseTeamProject(project, teamId, true)).toThrow("Invalid project response.");
+  expect(() => parseTeamProject(archived, teamId, false)).toThrow("Invalid project response.");
+  for (const value of [null, "x", { ...project, id: "p1" }, { ...project, name: "" }, { ...project, teamName: "" }, { ...project, teamRole: "boss" },
+    { ...project, requirementCount: -1 }, { ...project, requirementCount: 1.5 }, { ...project, requirementCount: "3" }, { ...project, createdAt: "soon" }]) {
+    expect(() => parseTeamProject(value, teamId, false), JSON.stringify(value)).toThrow("Invalid project response.");
   }
 });

@@ -7,7 +7,7 @@ import type { IntegrationProject, RepositoryState } from "./integrations";
 import { parseProjects } from "./projects";
 import { parseProjectRepository } from "./repositories";
 import { enabledProviders } from "./sign-in-methods";
-import { parseTeamProject } from "./team-projects";
+import { parseTeamProject } from "./team-types";
 import { getTeams, requireTeamSession } from "./teams";
 
 const PATH = "/settings/integrations";
