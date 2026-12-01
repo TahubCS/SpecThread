@@ -1,0 +1,11 @@
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin: 12px 0 24px; padding: 0; list-style: none; }
+.tiles li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--app-line); border-radius: 10px; color: var(--app-text-2); font-size: 13px; }
+.tiles strong { color: var(--app-text); font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.section { margin: 0 0 24px; }
+.section h2 { margin: 0 0 8px; font-size: 15px; }
+.section p { margin: 0 0 6px; color: var(--app-text-2); }
+.weeks { width: 100%; max-width: 420px; border-collapse: collapse; font-size: 13px; }
+.weeks :is(th, td) { padding: 6px 8px; border-top: 1px solid var(--app-line); text-align: left; }
+.weeks td:last-child, .weeks th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.weeks caption { padding: 0 0 6px; text-align: left; color: var(--app-text-3); }
+.section p a { color: var(--app-text); text-decoration: underline; text-underline-offset: 2px; }
