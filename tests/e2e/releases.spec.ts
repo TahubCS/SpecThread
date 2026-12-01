@@ -120,7 +120,7 @@ test("a tech lead records a release to an environment, sees which requirements i
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
 
-test("comparing again includes requirements linked since, and Observers read releases without recording", async ({ page, browser }) => {
+test("work linked after recording is included without comparing again, and Observers read releases without recording", async ({ page, browser }) => {
   const projectId = await createProject(page);
   await connect(projectId);
   const later = await createRequirement(page, projectId, "Later work");
@@ -134,8 +134,10 @@ test("comparing again includes requirements linked since, and Observers read rel
 
   await page.goto(later);
   await link(page, "9");
+  // Linking compares the new change with the recorded release at once (ADR-095).
   await page.goto(releaseUrl);
-  await expect(page.getByRole("heading", { name: "Includes no requirements" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Includes 1 requirement" })).toBeVisible();
+  // Comparing again asks GitHub about every linked change and finds the same.
   await page.getByRole("button", { name: "Compare again" }).click();
   await expect(page.getByRole("heading", { name: "Includes 1 requirement" })).toBeVisible();
   await expect(page.getByText(/^Compared 1 linked change with GitHub on /)).toBeVisible();

@@ -171,17 +171,20 @@ test("refreshing compares the release with changes linked since, and keeps who r
   const release = await (await member.post(`/projects/${projectId}/releases`, { tag: "v2.0", environment: "Production", deployedOn: "2026-10-06" })).json();
   expect(release.requirements.map((requirement: { title: string }) => requirement.title)).toEqual(["Checkout", "Search"]);
 
-  // A change linked after recording is not included until the release is compared again.
+  // A change linked after recording is compared as soon as it is linked (ADR-095), without a refresh.
   expect((await member.post(`/requirements/${docs}/evidence`, { reference: late })).status()).toBe(201);
-  const stale = await (await member.get(`/releases/${release.id}`)).json();
-  expect(stale.requirements.map((requirement: { title: string }) => requirement.title)).toEqual(["Checkout", "Search"]);
+  const current = await (await member.get(`/releases/${release.id}`)).json();
+  expect(current.requirements.map((requirement: { title: string }) => requirement.title)).toEqual(["Checkout", "Docs", "Search"]);
+  expect(current.compared).toBe(release.compared + 1);
+  expect(Date.parse(current.comparedAt)).toBeGreaterThan(Date.parse(release.comparedAt));
+  // Refreshing asks GitHub about every linked change again and finds the same.
   const refreshed = await owner.post(`/releases/${release.id}/refresh`);
   expect(refreshed.status()).toBe(200);
   const after = await refreshed.json();
   expect(after.requirements.map((requirement: { id: string }) => requirement.id)).toEqual(expect.arrayContaining([search, docs]));
   expect(after.requirements.map((requirement: { title: string }) => requirement.title)).toEqual(["Checkout", "Docs", "Search"]);
-  expect(after).toMatchObject({ recordedBy: "member", recordedAt: release.recordedAt, compared: stale.compared + 1 });
-  expect(Date.parse(after.comparedAt)).toBeGreaterThan(Date.parse(release.comparedAt));
+  expect(after).toMatchObject({ recordedBy: "member", recordedAt: release.recordedAt, compared: current.compared });
+  expect(Date.parse(after.comparedAt)).toBeGreaterThanOrEqual(Date.parse(current.comparedAt));
 
   for (const role of ["reviewer", "observer"]) expect((await (await as(request, role)).post(`/releases/${release.id}/refresh`)).status(), role).toBe(403);
   expect((await (await as(request, "outsider")).post(`/releases/${release.id}/refresh`)).status()).toBe(404);
@@ -252,4 +255,46 @@ test("the migration protects the table, constrains its rows, and rolls back only
   expect(await count(`SELECT count(*)::int AS count FROM "__EFMigrationsHistory"`)).toBe(history - 1);
   expect(await count("SELECT count(*)::int AS count FROM public.requirement_evidence")).toBe(requirements);
   await database.pool.query(await readFile("docs/schema/project-releases.sql", "utf8"));
+});
+
+test("a pull request merged after a release was recorded meets the release part once it is refreshed, with no release refresh (ADR-095)", async ({ request }) => {
+  const { projectId, repositoryId } = await setUp(request);
+  const member = await as(request, "member");
+  // #11 is open when it is linked and when v2.0 is recorded, so the release isn't asked about it.
+  const openPull = { number: 11, pull: true, title: "Add card retries", state: "open", user: "linus", created_at: "2026-10-01T10:00:00Z",
+    updated_at: "2026-10-01T10:00:00Z", commits: [{ sha: sha("c0ffee1"), message: "Retry", date: "2026-10-01T09:00:00Z" }] };
+  const issue = { number: 3, title: "Docs are thin", state: "open", user: "ada", created_at: "2026-09-01T10:00:00Z", updated_at: "2026-09-01T10:00:00Z" };
+  await request.put(`${gitHub}/__github/repositories/${repositoryId}/items`, { data: { items: [issue, openPull] } });
+  const retries = await (await member.post(`/projects/${projectId}/requirements`, { title: "Retries", acceptanceCriteria: ["Done"] })).json();
+  for (const reference of ["3", "11"]) expect((await member.post(`/requirements/${retries.id}/evidence`, { reference })).status(), reference).toBe(201);
+  const release = await (await member.post(`/projects/${projectId}/releases`, { tag: "v2.0", environment: "Production", deployedOn: "2026-10-06" })).json();
+  expect(release.requirements.map((requirement: { title: string }) => requirement.title)).not.toContain("Retries");
+
+  // GitHub merges #11 into a commit v2.0 includes; refreshing the requirement compares it with the recorded release.
+  await request.put(`${gitHub}/__github/repositories/${repositoryId}/items`, { data: { items: [issue,
+    { ...openPull, state: "closed", merged: true, merge_sha: late, closed_at: "2026-10-02T10:00:00Z", updated_at: "2026-10-02T10:00:00Z" }] } });
+  expect((await member.post(`/requirements/${retries.id}/evidence/refresh`)).status()).toBe(200);
+  const current = await (await member.get(`/releases/${release.id}`)).json();
+  expect(current.requirements.map((requirement: { title: string }) => requirement.title)).toContain("Retries");
+  const listed = await (await member.get(`/projects/${projectId}/requirements`)).json();
+  expect(listed.find((requirement: { id: string }) => requirement.id === retries.id).evidenceMissing).not.toContain("release");
+});
+
+test("when GitHub can't compare a new change, the link is still saved and the release keeps its answers (ADR-095)", async ({ request }) => {
+  const { projectId, repositoryId, docs } = await setUp(request);
+  const member = await as(request, "member");
+  const release = await (await member.post(`/projects/${projectId}/releases`, { tag: "v2.0", environment: "Production", deployedOn: "2026-10-06" })).json();
+  await request.post(`${gitHub}/__github/faults`, { data: { bearer: "installation", path: `^/repositories/${repositoryId}/compare/`, status: 500 } });
+  try {
+    expect((await member.post(`/requirements/${docs}/evidence`, { reference: late })).status()).toBe(201);
+    const unchanged = await (await member.get(`/releases/${release.id}`)).json();
+    expect(unchanged.compared).toBe(release.compared);
+    expect(unchanged.requirements.map((requirement: { title: string }) => requirement.title)).toEqual(["Checkout", "Search"]);
+  } finally {
+    await request.delete(`${gitHub}/__github/faults?${new URLSearchParams({ bearer: "installation", path: `^/repositories/${repositoryId}/compare/` })}`);
+  }
+  // The next link or refresh asks again.
+  expect((await member.post(`/requirements/${docs}/evidence/refresh`)).status()).toBe(200);
+  const after = await (await member.get(`/releases/${release.id}`)).json();
+  expect(after.requirements.map((requirement: { title: string }) => requirement.title)).toEqual(["Checkout", "Docs", "Search"]);
 });

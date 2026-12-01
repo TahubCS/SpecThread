@@ -49,6 +49,10 @@ internal sealed record GitHubMention(int Number, string Title, string State, str
 // limit, so one that is not listed may still mention the issue.
 internal sealed record GitHubMentions(List<GitHubMention> Items, bool Truncated);
 
+// One attempt to deliver the app webhook, as GitHub lists it (ADR-093). StatusCode is what the API
+// answered; 0 when GitHub got no answer, for example after its 10-second timeout.
+internal sealed record GitHubWebhookDelivery(long Id, string Guid, DateTime DeliveredAt, int StatusCode);
+
 // One run of an automated check on a commit. Result is "passed", "failed", "running", "skipped",
 // "cancelled", or "neutral". Kind is "check" (a check run) or "status" (an older commit status).
 // Superseded means a later run of the same check exists on the commit (ADR-063).
@@ -147,6 +151,13 @@ internal interface IGitHubClient
     // when the issue can't be read.
     Task<GitHubResult<GitHubMentions>> ListMentionsAsync(
         long installationId, long repositoryId, string owner, string name, int issueNumber, CancellationToken cancel);
+
+    // The app webhook's delivery attempts since `since`, newest first, acting as the app itself
+    // (ADR-093). Reads at most MaxDeliveryPages pages of 100.
+    Task<GitHubResult<List<GitHubWebhookDelivery>>> ListWebhookDeliveriesAsync(DateTime since, CancellationToken cancel);
+
+    // Asks GitHub to send one delivery attempt again, acting as the app itself (ADR-093).
+    Task<GitHubFailure> RedeliverWebhookAsync(long deliveryId, CancellationToken cancel);
 }
 
 internal sealed class GitHubClient(HttpClient http, IConfiguration configuration, ILogger<GitHubClient> logger) : IGitHubClient
@@ -160,6 +171,8 @@ internal sealed class GitHubClient(HttpClient http, IConfiguration configuration
     private const int MaxCommitMessageLength = 300;
     private const int MaxCheckNameLength = 200;
     private const int MaxReleaseNameLength = 300;
+    private const int MaxDeliveryPages = 10;
+    private const int MaxDeliveryGuidLength = 100;
 
     // Installation tokens created by this instance. A client lives for one API request, so a
     // refresh of many items asks GitHub for a token once per installation, not once per item.
@@ -788,15 +801,24 @@ internal sealed class GitHubClient(HttpClient http, IConfiguration configuration
     private async Task<(GitHubFailure Failure, JsonDocument? Body)> SendAsync(
         HttpMethod method, string path, string bearer, object? body, CancellationToken cancel)
     {
+        var (failure, document, _) = await SendPageAsync(method, path, bearer, body, cancel);
+        return (failure, document);
+    }
+
+    // As SendAsync, also returning the `cursor` of the Link header's next page, for the lists
+    // GitHub pages with a cursor rather than page numbers. Null when there is no next page.
+    private async Task<(GitHubFailure Failure, JsonDocument? Body, string? NextCursor)> SendPageAsync(
+        HttpMethod method, string path, string bearer, object? body, CancellationToken cancel)
+    {
         var baseAddress = ReadBaseAddress();
-        if (baseAddress is null) return (GitHubFailure.NotConfigured, null);
+        if (baseAddress is null) return (GitHubFailure.NotConfigured, null, null);
         try
         {
             using var request = new HttpRequestMessage(method, new Uri(baseAddress, path));
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
             if (body is not null) request.Content = JsonContent.Create(body);
             using var response = await http.SendAsync(request, cancel);
-            if (response.StatusCode == HttpStatusCode.Unauthorized) return (GitHubFailure.TokenRejected, null);
+            if (response.StatusCode == HttpStatusCode.Unauthorized) return (GitHubFailure.TokenRejected, null, null);
             if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden or HttpStatusCode.UnprocessableEntity)
             {
                 // A 403 with no remaining quota (the primary limit) or with retry-after (a
@@ -804,22 +826,93 @@ internal sealed class GitHubClient(HttpClient http, IConfiguration configuration
                 var exhausted = response.Headers.TryGetValues("x-ratelimit-remaining", out var remaining) && remaining.FirstOrDefault() == "0";
                 var limited = exhausted || (response.StatusCode == HttpStatusCode.Forbidden && response.Headers.RetryAfter is not null);
                 if (limited) logger.LogWarning("GitHub rate limited {Method} {Path}.", method, path.Split('?')[0]);
-                return (limited ? GitHubFailure.Unavailable : GitHubFailure.NotFound, null);
+                return (limited ? GitHubFailure.Unavailable : GitHubFailure.NotFound, null, null);
             }
             if (!response.IsSuccessStatusCode)
             {
                 logger.LogWarning("GitHub answered {Status} for {Method} {Path}.", (int)response.StatusCode, method, path.Split('?')[0]);
-                return (GitHubFailure.Unavailable, null);
+                return (GitHubFailure.Unavailable, null, null);
             }
-            if (response.StatusCode == HttpStatusCode.NoContent) return (GitHubFailure.None, null);
+            // 202 Accepted (a redelivery) carries nothing the API reads.
+            if (response.StatusCode is HttpStatusCode.NoContent or HttpStatusCode.Accepted) return (GitHubFailure.None, null, null);
+            var next = response.Headers.TryGetValues("Link", out var links) ? NextCursor(string.Join(',', links)) : null;
             await using var stream = await response.Content.ReadAsStreamAsync(cancel);
-            return (GitHubFailure.None, await JsonDocument.ParseAsync(stream, cancellationToken: cancel));
+            return (GitHubFailure.None, await JsonDocument.ParseAsync(stream, cancellationToken: cancel), next);
         }
         catch (Exception error) when (error is HttpRequestException or JsonException || (error is TaskCanceledException && !cancel.IsCancellationRequested))
         {
             logger.LogWarning("GitHub request failed for {Method} {Path}: {Reason}", method, path.Split('?')[0], error.GetType().Name);
-            return (GitHubFailure.Unavailable, null);
+            return (GitHubFailure.Unavailable, null, null);
         }
+    }
+
+    // The `cursor` query value of the rel="next" link in a Link header, or null.
+    private static string? NextCursor(string header)
+    {
+        foreach (var part in header.Split(','))
+        {
+            var pieces = part.Split(';');
+            if (pieces.Length < 2 || !pieces.Skip(1).Any(piece => piece.Trim() == "rel=\"next\"")) continue;
+            var target = pieces[0].Trim().TrimStart('<').TrimEnd('>');
+            if (!Uri.TryCreate(target, UriKind.Absolute, out var uri)) return null;
+            foreach (var pair in uri.Query.TrimStart('?').Split('&'))
+            {
+                var equals = pair.IndexOf('=');
+                if (equals > 0 && pair[..equals] == "cursor") return Uri.UnescapeDataString(pair[(equals + 1)..]);
+            }
+        }
+        return null;
+    }
+
+    public async Task<GitHubResult<List<GitHubWebhookDelivery>>> ListWebhookDeliveriesAsync(DateTime since, CancellationToken cancel)
+    {
+        var appToken = CreateAppToken();
+        if (appToken is null) return GitHubResult<List<GitHubWebhookDelivery>>.Fail(GitHubFailure.NotConfigured);
+        var found = new List<GitHubWebhookDelivery>();
+        string? cursor = null;
+        for (var page = 0; page < MaxDeliveryPages; page++)
+        {
+            var path = $"app/hook/deliveries?per_page={PageSize}" + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}");
+            var (failure, body, next) = await SendPageAsync(HttpMethod.Get, path, appToken, null, cancel);
+            if (failure == GitHubFailure.TokenRejected) return GitHubResult<List<GitHubWebhookDelivery>>.Fail(GitHubFailure.NotConfigured);
+            if (failure != GitHubFailure.None) return GitHubResult<List<GitHubWebhookDelivery>>.Fail(failure);
+            var reachedOlder = false;
+            using (body)
+            {
+                var root = body!.RootElement;
+                if (root.ValueKind != JsonValueKind.Array) return GitHubResult<List<GitHubWebhookDelivery>>.Fail(GitHubFailure.Unavailable);
+                foreach (var entry in root.EnumerateArray())
+                {
+                    // An entry of an unexpected shape is skipped, so it is never redelivered.
+                    if (entry.ValueKind != JsonValueKind.Object ||
+                        !entry.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.Number || !id.TryGetInt64(out var deliveryId) ||
+                        !entry.TryGetProperty("guid", out var guid) || guid.GetStringOrNull() is not { Length: > 0 and <= MaxDeliveryGuidLength } value ||
+                        ReadDate(entry, "delivered_at") is not { } deliveredAt ||
+                        !entry.TryGetProperty("status_code", out var code) || code.ValueKind != JsonValueKind.Number || !code.TryGetInt32(out var status))
+                    {
+                        continue;
+                    }
+                    if (deliveredAt < since)
+                    {
+                        reachedOlder = true;
+                        continue;
+                    }
+                    found.Add(new GitHubWebhookDelivery(deliveryId, value, deliveredAt, status));
+                }
+            }
+            if (reachedOlder || next is null) break;
+            cursor = next;
+        }
+        return GitHubResult<List<GitHubWebhookDelivery>>.Ok(found);
+    }
+
+    public async Task<GitHubFailure> RedeliverWebhookAsync(long deliveryId, CancellationToken cancel)
+    {
+        var appToken = CreateAppToken();
+        if (appToken is null) return GitHubFailure.NotConfigured;
+        var (failure, body) = await SendAsync(HttpMethod.Post, $"app/hook/deliveries/{deliveryId}/attempts", appToken, cancel);
+        body?.Dispose();
+        return failure == GitHubFailure.TokenRejected ? GitHubFailure.NotConfigured : failure;
     }
 
     public async Task<GitHubResult<GitHubWorkflow>> GetWorkflowAsync(long installationId, long repositoryId, string workflow, CancellationToken cancel)

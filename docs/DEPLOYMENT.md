@@ -125,6 +125,12 @@ Without the secret the API refuses deliveries with 503 and everything else works
 check it, open the app's Advanced tab: recent deliveries should answer 202. A 401 means the two
 secrets differ.
 
+GitHub never redelivers a failed delivery on its own. While the secret is set, the API lists the
+app's deliveries of the last three days at startup and every 15 minutes and asks GitHub to send
+again those that got no answer, timed out, or failed with a server error (ADR-093). They show in
+Recent Deliveries as redeliveries. Ones refused with 401, 400, or 413 are not sent again: fix the
+cause and redeliver them by hand.
+
 The API needs the app's ID, private key, and public name. Locally:
 
 ```powershell
@@ -245,6 +251,7 @@ migration and deploy wait for approval. To deploy by hand, apply the migrations 
      * `ASPNETCORE_ENVIRONMENT`: `Production`
      * `Auth__Issuer`: The web app's exact origin, matching Vercel's `BETTER_AUTH_URL` (e.g. `https://spec-thread.com`). Required for authenticated endpoints; see ADR-015.
      * `ConnectionStrings__Database`: Your Supabase Npgsql connection string (e.g. `Host=aws-0-us-west-2.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.hgcjtecsglksdbsmtcxt;Password=<PASSWORD>;SSL Mode=VerifyFull;`)
+     * `RateLimits__WritesPerMinute` and `RateLimits__CommentsPerMinute` (optional): how many writes, and how many new comments, each signed-in user may make a minute; 60 and 10 when unset (ADR-097). A value that isn't a positive whole number stops the API at startup.
 5. Click **Deploy Web Service**.
 
 ### TLS & Root CA Verification

@@ -9,6 +9,7 @@ using SpecThread.Api.GitHub;
 using SpecThread.Api.Observability;
 using SpecThread.Api.Preferences;
 using SpecThread.Api.Projects;
+using SpecThread.Api.RateLimiting;
 using SpecThread.Api.Requirements;
 using SpecThread.Api.Teams;
 
@@ -20,6 +21,7 @@ builder.AddSpecThreadObservability();
 
 builder.Services.AddOpenApi();
 builder.AddSpecThreadAuthentication();
+builder.AddSpecThreadRateLimits();
 builder.Services.AddDbContext<SpecThreadDbContext>(options =>
 {
     var connectionString = builder.Configuration.GetConnectionString("Database");
@@ -45,12 +47,19 @@ builder.Services.AddDbContext<SpecThreadDbContext>(options =>
 builder.Services.AddHttpClient<IGitHubClient, GitHubClient>(GitHubClient.Configure);
 // GitHub webhook deliveries queue refreshes that run after the delivery is answered (ADR-086).
 builder.Services.AddSingleton<GitHubWebhookQueue>();
+builder.Services.AddSingleton<GitHubWebhookDeliveries>();
+// Background refreshes a member asks for run on the same worker (ADR-096).
+builder.Services.AddSingleton<EvidenceRefreshTracker>();
 builder.Services.AddHostedService<GitHubWebhookWorker>();
+// Deliveries GitHub couldn't make are asked for again, since GitHub never redelivers on its own (ADR-093).
+builder.Services.AddHostedService<GitHubWebhookRedelivery>();
 
 var app = builder.Build();
 
 app.UseAuthentication();
 app.UseAuthorization();
+// After authentication, so writes are counted per signed-in user (ADR-097).
+app.UseRateLimiter();
 
 if (app.Environment.IsDevelopment())
 {

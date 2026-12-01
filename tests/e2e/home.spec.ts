@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 
-test("home offers sign up and the dashboard preview renders", async ({ page }, testInfo) => {
+test("home offers sign up and the dashboard renders", async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
@@ -19,29 +19,13 @@ test("home offers sign up and the dashboard preview renders", async ({ page }, t
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
   await page.goto("/dashboard");
-  await expect(page.getByText("Preview · Sample requirements, no project data connected")).toBeVisible();
+  // Real data only (ADR-098): no sample requirements.
+  await expect(page.getByText(/Sample requirements/)).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Your work" })).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: "New project" })).toHaveAttribute("href", "/projects/new");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.screenshot({ path: testInfo.outputPath("dashboard-desktop.png"), fullPage: true });
   expect(errors).toEqual([]);
-});
-
-test("dashboard preview switches views and expands an evidence thread", async ({ page }) => {
-  await page.goto("/dashboard");
-  await expect(page.getByRole("list", { name: "Evidence path for ST-104" })).toBeVisible();
-  await page.getByRole("button", { name: /ST-098 Connect GitHub repository/ }).click();
-  await expect(page.getByRole("list", { name: "Evidence path for ST-098" })).toBeVisible();
-  await expect(page.getByText("Pull request evidence missing")).toBeVisible();
-  await page.getByRole("tab", { name: "Recent" }).click();
-  await expect(page.getByRole("region", { name: /Recently updated/ })).toBeVisible();
-  await expect(page.getByRole("region", { name: /Needs review/ })).toHaveCount(0);
-  await page.getByRole("tab", { name: "All" }).click();
-  await expect(page.getByRole("region", { name: /All requirements/ })).toBeVisible();
-  await page.getByRole("tab", { name: "Attention" }).click();
-  await expect(page.getByRole("region", { name: /Needs review/ })).toBeVisible();
-  await page.getByRole("heading", { name: /Missing evidence/ }).getByRole("button").click();
-  await expect(page.getByRole("button", { name: /ST-098 Connect GitHub repository/ })).toHaveCount(0);
 });
 
 test("app navigation keeps the sidebar while routes change", async ({ page }) => {

@@ -37,6 +37,10 @@ import { createVerify } from "node:crypto";
 //   POST   /__github/faults          { bearer: <token> | "app" | "installation", path, status?, body?, headers?, close?, times? }
 //   DELETE /__github/faults?bearer=<token | app | installation>&path=<the same path>
 //   GET    /__github/requests?path=<regex>   { count }: GitHub API requests made so far whose path matches
+//   PUT    /__github/hook/deliveries { deliveries: [{ id, guid, delivered_at, status_code }] }: the app webhook's
+//                                    delivery attempts, as GET /app/hook/deliveries lists them (newest first,
+//                                    paged with a cursor in the Link header, as GitHub does)
+//   GET    /__github/hook/redeliveries   { ids }: the delivery attempts SpecThread asked GitHub to send again
 //
 // The app reads issues and pull requests with the installation token it is given here, so
 // faults for those calls use the bearer "installation". Faults for "app" and "installation"
@@ -49,6 +53,8 @@ async function readBody(request) {
   for await (const chunk of request) chunks.push(chunk);
   return Buffer.concat(chunks).toString();
 }
+
+const gitHubOrigin = request => `http://${request.headers.host}`;
 
 /** Verifies an RS256 app token against the test key and returns its claims, or null. */
 function appClaims(token, publicKey) {
@@ -80,6 +86,8 @@ export function startFakeGitHub({ port, appId, publicKey }) {
   const installationToken = "ghs_test_installation_token";
   const faults = [];
   const requests = [];
+  let hookDeliveries = [];
+  const redeliveries = [];
   const send = (response, status, body, headers = {}) => {
     response.writeHead(status, { ...headers, "content-type": "application/json" });
     response.end(body === undefined ? "" : JSON.stringify(body));
@@ -127,6 +135,10 @@ export function startFakeGitHub({ port, appId, publicKey }) {
           releases.set(Number(url.pathname.split("/")[3]), JSON.parse(body).releases);
         } else if (request.method === "PUT" && /^\/__github\/repositories\/\d+\/checks\/[0-9a-f]{40}$/.test(url.pathname)) {
           checks.set(`${url.pathname.split("/")[3]}/${url.pathname.split("/")[5]}`, JSON.parse(body));
+        } else if (request.method === "PUT" && url.pathname === "/__github/hook/deliveries") {
+          hookDeliveries = JSON.parse(body).deliveries;
+        } else if (request.method === "GET" && url.pathname === "/__github/hook/redeliveries") {
+          return send(response, 200, { ids: redeliveries });
         } else if (request.method === "POST" && url.pathname === "/__github/faults") {
           const fault = JSON.parse(body);
           faults.push({ ...fault, path: new RegExp(fault.path) });
@@ -161,6 +173,22 @@ export function startFakeGitHub({ port, appId, publicKey }) {
         return installed
           ? send(response, 201, { token: installationToken, expires_at: new Date(Date.now() + 3_600_000).toISOString() })
           : send(response, 404, { message: "Not Found" });
+      }
+
+      if (url.pathname === "/app/hook/deliveries" && request.method === "GET") {
+        if (appClaims(bearer, publicKey)?.iss !== String(appId)) return send(response, 401, { message: "Bad credentials" });
+        const listed = [...hookDeliveries].sort((a, b) => Date.parse(b.delivered_at) - Date.parse(a.delivered_at));
+        const size = Number(url.searchParams.get("per_page") ?? 30);
+        const start = Number(url.searchParams.get("cursor") ?? 0);
+        const next = start + size < listed.length ? { link: `<${gitHubOrigin(request)}/app/hook/deliveries?per_page=${size}&cursor=${start + size}>; rel="next"` } : {};
+        return send(response, 200, listed.slice(start, start + size).map(entry => ({ redelivery: false, event: "pull_request", ...entry })), next);
+      }
+      const redelivery = /^\/app\/hook\/deliveries\/(\d+)\/attempts$/.exec(url.pathname);
+      if (redelivery && request.method === "POST") {
+        if (appClaims(bearer, publicKey)?.iss !== String(appId)) return send(response, 401, { message: "Bad credentials" });
+        if (!hookDeliveries.some(entry => entry.id === Number(redelivery[1]))) return send(response, 404, { message: "Not Found" });
+        redeliveries.push(Number(redelivery[1]));
+        return send(response, 202, {});
       }
 
       const releasePath = /^\/repositories\/(\d+)\/(releases\/tags|commits\/tags)\/(.+)$/.exec(url.pathname);

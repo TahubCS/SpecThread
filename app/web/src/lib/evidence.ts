@@ -229,6 +229,29 @@ export function pullRequestsWithUnreadCommits(evidence: Pick<Evidence, "kind" | 
 }
 
 /** Reads the `detail` of a problem-details body, or null when there is none. */
+/**
+ * A background refresh of a requirement's links (ADR-096): whether one the user asked for is still
+ * updating, and how the last one ended. `problem` holds the status and detail the refresh answered
+ * when it couldn't save; null when it was saved or none has finished.
+ */
+export type EvidenceRefreshStatus = { updating: boolean; finishedAt: string | null; problem: { status: number; detail: string | null } | null };
+
+/** Validates a refresh status from an API response. Throws when the shape is not the documented one. */
+export function parseEvidenceRefreshStatus(value: unknown): EvidenceRefreshStatus {
+  const item = value as Record<string, unknown> | null;
+  const problem = item?.problem as Record<string, unknown> | null | undefined;
+  if (typeof item !== "object" || item === null || typeof item.updating !== "boolean" ||
+      (item.finishedAt !== null && (typeof item.finishedAt !== "string" || Number.isNaN(Date.parse(item.finishedAt)))) ||
+      (problem !== null && (typeof problem !== "object" || problem === undefined || !Number.isInteger(problem.status) ||
+        (problem.detail !== null && typeof problem.detail !== "string")))) {
+    throw new Error("The API returned an unexpected refresh status.");
+  }
+  return {
+    updating: item.updating, finishedAt: item.finishedAt as string | null,
+    problem: problem === null ? null : { status: problem.status as number, detail: problem.detail as string | null },
+  };
+}
+
 export function problemDetail(problem: unknown): string | null {
   const detail = (problem as { detail?: unknown } | null)?.detail;
   return typeof detail === "string" && detail ? detail : null;

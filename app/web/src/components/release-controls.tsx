@@ -54,7 +54,7 @@ export function RefreshReleaseButton({ projectId, releaseId }: { projectId: stri
   return (
     <>
       <form className="evidence-refresh" action={action}>
-        <span className="muted">Changes linked since the last comparison are included once it is compared again.</span>
+        <span className="muted">New links and newly merged pull requests are compared as they are linked or refreshed. Compare again asks GitHub about every linked change.</span>
         <button className="button secondary" type="submit" disabled={pending}>
           <RefreshCw size={14} aria-hidden="true" /> {pending ? "Comparing..." : "Compare again"}
         </button>

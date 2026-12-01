@@ -70,6 +70,7 @@ export async function startTestDatabase() {
     await pool.query(await readSql("docs/schema/user-preferences.sql"));
     await pool.query(await readSql("docs/schema/notification-settings.sql"));
     await pool.query(await readSql("docs/schema/project-events.sql"));
+    await pool.query(await readSql("docs/schema/webhook-lookup-indexes.sql"));
     return { name, connectionString, pool, stop };
   } catch (error) {
     await stop();

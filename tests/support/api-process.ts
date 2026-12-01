@@ -11,7 +11,9 @@ export async function startApi(port: number, env: Record<string, string>) {
     env: {
       ...process.env, ConnectionStrings__Database: "", Auth__Issuer: "",
       GitHub__AppId: "", GitHub__PrivateKey: "", GitHub__AppSlug: "", GitHub__WebhookSecret: "",
-      OTEL_EXPORTER_OTLP_ENDPOINT: "", OTEL_EXPORTER_OTLP_HEADERS: "", ...env,
+      OTEL_EXPORTER_OTLP_ENDPOINT: "", OTEL_EXPORTER_OTLP_HEADERS: "",
+      // Tests write quickly as one user; the limits themselves are tested with low values (ADR-097).
+      RateLimits__WritesPerMinute: "100000", RateLimits__CommentsPerMinute: "100000", ...env,
     },
     stdio: "ignore",
   });

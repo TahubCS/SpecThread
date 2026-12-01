@@ -266,6 +266,8 @@ public sealed class SpecThreadDbContext(DbContextOptions<SpecThreadDbContext> op
         repository.Property(x => x.ConnectedBy).HasColumnName("connected_by");
         repository.Property(x => x.ConnectedAt).HasColumnName("connected_at").HasDefaultValueSql("now()");
         repository.HasOne<Project>().WithOne().HasForeignKey<ProjectRepository>(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        // A webhook delivery finds the projects connected to its repository (ADR-093).
+        repository.HasIndex(x => x.RepositoryId);
         repository.HasOne<AuthUser>().WithMany().HasForeignKey(x => x.ConnectedBy).OnDelete(DeleteBehavior.Restrict);
 
         var evidence = model.Entity<RequirementEvidence>();
@@ -320,6 +322,11 @@ public sealed class SpecThreadDbContext(DbContextOptions<SpecThreadDbContext> op
         evidence.HasIndex(x => new { x.RequirementId, x.RepositoryId, x.Number }).IsUnique();
         evidence.HasIndex(x => new { x.RequirementId, x.RepositoryId, x.Sha }).IsUnique().HasFilter("kind = 'commit'");
         evidence.HasIndex(x => new { x.RequirementId, x.RepositoryId, x.Tag }).IsUnique().HasFilter("kind = 'release'");
+        // Webhook deliveries name a repository and an item, commit, or tag, not a requirement (ADR-093).
+        evidence.HasIndex(x => new { x.RepositoryId, x.Number });
+        evidence.HasIndex(x => new { x.RepositoryId, x.Sha });
+        evidence.HasIndex(x => new { x.RepositoryId, x.MergeSha });
+        evidence.HasIndex(x => new { x.RepositoryId, x.Tag });
         evidence.HasOne<Requirement>().WithMany().HasForeignKey(x => x.RequirementId).OnDelete(DeleteBehavior.Restrict);
         evidence.HasOne<AuthUser>().WithMany().HasForeignKey(x => x.LinkedBy).OnDelete(DeleteBehavior.Restrict);
 
@@ -601,6 +608,8 @@ public sealed class SpecThreadDbContext(DbContextOptions<SpecThreadDbContext> op
         run.Property(x => x.CompletedAt).HasColumnName("completed_at");
         run.Property(x => x.CheckedAt).HasColumnName("checked_at");
         run.HasIndex(x => new { x.RequirementId, x.RequestedAt });
+        // A workflow_run delivery finds the repository's unfinished runs (ADR-093).
+        run.HasIndex(x => new { x.RepositoryId, x.Status });
         run.HasOne<Requirement>().WithMany().HasForeignKey(x => x.RequirementId).OnDelete(DeleteBehavior.Restrict);
         run.HasOne<AuthUser>().WithMany().HasForeignKey(x => x.RequestedBy).OnDelete(DeleteBehavior.Restrict);
     }

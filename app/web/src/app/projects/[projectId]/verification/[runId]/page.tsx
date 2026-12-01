@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { getTimeZone } from "@/lib/preference-data";
 import { listMembers, requireProject, requireProjectVerificationRun } from "@/lib/project-data";
 import { formatDateTime } from "@/lib/projects";
-import { verificationRunText } from "@/lib/verification";
+import { verificationRunNote, verificationRunText } from "@/lib/verification";
 import styles from "../verification.module.css";
 
 export const metadata: Metadata = { title: "Verification run" };
@@ -24,6 +24,7 @@ export default async function Page({ params }: PageProps<"/projects/[projectId]/
       <header className="project-page-heading">
         <h1 id="page-title">{verificationRunText(run)}</h1>
       </header>
+      {verificationRunNote(run) && <p className="notice" role="status">{verificationRunNote(run)}</p>}
       <dl className={styles.details}>
         <dt>Requirement</dt>
         <dd><Link href={`${base}/requirements/${run.requirementId}`}>{requirementTitle}</Link>{requirementArchived && " (archived)"}</dd>
