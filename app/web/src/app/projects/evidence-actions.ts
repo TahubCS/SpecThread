@@ -195,3 +195,37 @@ export async function unlinkEvidence(
   refresh(projectId, requirementId);
   return { error: null };
 }
+
+/**
+ * Links an issue or pull request from the project's Unlinked activity page (US-54) to the active
+ * requirement chosen in the form, as linking on the requirement page does. The item then leaves
+ * the list.
+ */
+export async function linkUnlinkedItem(
+  projectId: string, number: number, _previous: EvidenceActionState, formData: FormData,
+): Promise<EvidenceActionState> {
+  const failed = "The link could not be added. Please try again.";
+  const requirementId = String(formData.get("requirementId") ?? "");
+  if (!requirementId) return { error: "Choose a requirement." };
+  if (!isUuid(projectId) || !isUuid(requirementId) || !Number.isInteger(number) || number < 1) return { error: failed };
+
+  try {
+    const response = await apiFetch(`/requirements/${requirementId}/evidence`, {
+      method: "POST", body: JSON.stringify({ reference: String(number) }), timeoutMs: GITHUB_WRITE_TIMEOUT_MS,
+    });
+    // 404: the requirement was archived or removed from view meanwhile.
+    if (response.status === 404) return { error: "That requirement can't be linked to any more. Reload and choose another." };
+    if (response.status === 400) return { error: fieldError(await response.json(), "reference") ?? failed };
+    if (response.status === 403 || response.status === 409) return { error: problemDetail(await response.json()) ?? failed };
+    if (response.status === 502) return { error: GITHUB_DOWN };
+    if (response.status === 503) return { error: GITHUB_NOT_SET_UP };
+    if (!response.ok) throw new Error(`Link unlinked item returned ${response.status}.`);
+    parseEvidence(await response.json());
+  } catch (error) {
+    console.error("Link unlinked item failed", error);
+    return { error: failed };
+  }
+  revalidatePath(`/projects/${projectId}/repository/unlinked`);
+  refresh(projectId, requirementId);
+  return { error: null };
+}

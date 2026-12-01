@@ -39,7 +39,7 @@ internal sealed record GitHubItem(
 }
 
 // An issue or pull request found by searching titles. State is "open", "closed", or "merged".
-internal sealed record GitHubSearchItem(int Number, string Kind, string Title, string State, string? Author, string Url);
+internal sealed record GitHubSearchItem(int Number, string Kind, string Title, string State, string? Author, string Url, DateTimeOffset? UpdatedAt = null);
 
 // A pull request of the repository that mentions an issue. Body is its description, for finding
 // the reference in; it is read for this request only and is never stored or logged.
@@ -125,6 +125,10 @@ internal interface IGitHubClient
     Task<GitHubResult<List<GitHubSearchItem>>> SearchItemsAsync(
         long installationId, string owner, string name, IReadOnlyList<string> words, CancellationToken cancel);
 
+    // The issues and pull requests of owner/name updated most recently, newest first, at most
+    // MaxRecentItems of them (ADR-087).
+    Task<GitHubResult<List<GitHubSearchItem>>> ListRecentItemsAsync(long installationId, string owner, string name, CancellationToken cancel);
+
     // Whether the repository has an active GitHub Actions workflow with this file name, acting as
     // the app (ADR-070). NotFound when it has none, or the app lacks the Actions permission.
     Task<GitHubResult<GitHubWorkflow>> GetWorkflowAsync(long installationId, long repositoryId, string workflow, CancellationToken cancel);
@@ -152,6 +156,7 @@ internal sealed class GitHubClient(HttpClient http, IConfiguration configuration
     private const int MaxListedRepositories = 500;
     private const int MaxSearchPages = 30;
     public const int MaxSearchResults = 20;
+    public const int MaxRecentItems = 50;
     private const int MaxCommitMessageLength = 300;
     private const int MaxCheckNameLength = 200;
     private const int MaxReleaseNameLength = 300;
@@ -584,7 +589,23 @@ internal sealed class GitHubClient(HttpClient http, IConfiguration configuration
             .Where(word => word.Length > 0).Select(word => $"\"{word}\""));
         if (terms.Length == 0) return GitHubResult<List<GitHubSearchItem>>.Ok([]);
         var query = Uri.EscapeDataString($"{terms} repo:{owner}/{name} in:title");
-        var (failure, body) = await SendAsync(HttpMethod.Get, $"search/issues?q={query}&per_page={MaxSearchResults}", token.Value!, cancel);
+        return await SearchAsync(token.Value!, owner, name, $"search/issues?q={query}&per_page={MaxSearchResults}", MaxSearchResults, cancel);
+    }
+
+    public async Task<GitHubResult<List<GitHubSearchItem>>> ListRecentItemsAsync(long installationId, string owner, string name, CancellationToken cancel)
+    {
+        var token = await CreateInstallationTokenAsync(installationId, cancel);
+        if (token.Failure != GitHubFailure.None) return GitHubResult<List<GitHubSearchItem>>.Fail(token.Failure);
+        var query = Uri.EscapeDataString($"repo:{owner}/{name}");
+        return await SearchAsync(
+            token.Value!, owner, name, $"search/issues?q={query}&sort=updated&order=desc&per_page={MaxRecentItems}", MaxRecentItems, cancel);
+    }
+
+    // Reads one page of GitHub's issue search, keeping only items of owner/name.
+    private async Task<GitHubResult<List<GitHubSearchItem>>> SearchAsync(
+        string token, string owner, string name, string path, int limit, CancellationToken cancel)
+    {
+        var (failure, body) = await SendAsync(HttpMethod.Get, path, token, cancel);
         // 422: GitHub can't search that repository, for example after a rename. Nothing is found.
         if (failure == GitHubFailure.NotFound) return GitHubResult<List<GitHubSearchItem>>.Ok([]);
         if (failure != GitHubFailure.None) return GitHubResult<List<GitHubSearchItem>>.Fail(AsInstallation(failure));
@@ -612,9 +633,11 @@ internal sealed class GitHubClient(HttpClient http, IConfiguration configuration
                 if (!repositoryUrl.EndsWith(expected, StringComparison.OrdinalIgnoreCase)) continue;
                 var pull = entry.TryGetProperty("pull_request", out var marker) && marker.ValueKind == JsonValueKind.Object;
                 var merged = pull && marker.TryGetProperty("merged_at", out var mergedAt) && mergedAt.ValueKind == JsonValueKind.String;
+                DateTimeOffset? updated = entry.TryGetProperty("updated_at", out var updatedAt) && updatedAt.ValueKind == JsonValueKind.String &&
+                    updatedAt.TryGetDateTimeOffset(out var when) ? when.ToUniversalTime() : null;
                 found.Add(new GitHubSearchItem(read, pull ? "pull_request" : "issue", title.GetString()!,
-                    merged ? "merged" : state.GetString()!, ReadLogin(entry, "user"), url.GetString()!));
-                if (found.Count == MaxSearchResults) break;
+                    merged ? "merged" : state.GetString()!, ReadLogin(entry, "user"), url.GetString()!, updated));
+                if (found.Count == limit) break;
             }
             return GitHubResult<List<GitHubSearchItem>>.Ok(found);
         }
