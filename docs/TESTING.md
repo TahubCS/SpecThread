@@ -716,9 +716,9 @@ readiness. `/health/ready` (ADR-061) answers 503 with no detail without a databa
   API status messages and drops parse error text, network causes, and anything else, and scans
   app/web/src so no code logs a raw error object.
 - Response parsers: tests/api/response-parsers.spec.ts checks the invitation, invitation
-  preview, issued invitation, and notification settings parsers against wrong shapes.
-  `parseTeamProject` is not covered without a browser, because lib/team-projects.ts is
-  server-only.
+  preview, issued invitation, notification settings, and team project parsers against wrong
+  shapes, and that a team project is refused for another team or the wrong archive state.
+  `parseTeamProject` lives in lib/team-types.ts so it can be tested without the server.
 
 ## Conventions
 

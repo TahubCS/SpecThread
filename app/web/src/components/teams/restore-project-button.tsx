@@ -2,7 +2,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { restoreTeamProject } from "@/app/teams/[teamId]/archive/actions";
-import type { TeamProject } from "@/lib/team-projects";
+import type { TeamProject } from "@/lib/team-types";
 import { TeamConfirmation } from "./team-confirmation";
 import styles from "./teams.module.css";
 
