@@ -1,4 +1,4 @@
-# ADR-100: Offer a caller-scoped personal data download
+ADR-100: Offer a caller-scoped personal data download
 
 Status: Accepted
 

@@ -1,4 +1,4 @@
-# ADR-099: Apply account display preferences before rendering
+ADR-099: Apply account display preferences before rendering
 
 Status: Accepted
 
